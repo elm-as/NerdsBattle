@@ -121,7 +121,7 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          _buildScoreColumn('TOI', state.playerScore, AppPalette.move),
+          _buildScoreColumn('TOI (${state.playerElo})', state.playerScore, AppPalette.move),
           Column(
             children: [
               Container(
@@ -150,7 +150,7 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
               ),
             ],
           ),
-          _buildScoreColumn(state.opponentName, state.opponentScore, AppPalette.loss),
+          _buildScoreColumn('${state.opponentName} (${state.opponentElo})', state.opponentScore, AppPalette.loss),
         ],
       ),
     );
@@ -264,7 +264,16 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
             Text(title, style: AppTypography.display.copyWith(color: titleColor, fontSize: 36)),
             const SizedBox(height: 12),
             Text('${state.playerScore} - ${state.opponentScore} contre ${state.opponentName}', style: AppTypography.body),
-            const SizedBox(height: 24),
+            const SizedBox(height: 8),
+            Text(
+              state.matchInsight,
+              textAlign: TextAlign.center,
+              style: AppTypography.body.copyWith(
+                color: AppPalette.inkSoft,
+                fontSize: 13,
+              ),
+            ),
+            const SizedBox(height: 20),
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(

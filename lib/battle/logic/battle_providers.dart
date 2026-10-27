@@ -89,6 +89,23 @@ class BattleNotifier extends Notifier<BattleState> {
     _opponentTimer?.cancel();
     _matchmakingTimeout?.cancel();
 
+    int playerElo = 1000;
+    final user = _client?.auth.currentUser;
+    if (user != null) {
+      try {
+        final profile = await _client!
+            .from('profiles')
+            .select('elo')
+            .eq('id', user.id)
+            .maybeSingle();
+        if (profile != null && profile['elo'] != null) {
+          playerElo = (profile['elo'] as num).toInt();
+        }
+      } catch (_) {
+        // Tolérance réseau
+      }
+    }
+
     final questions = await _questionsRepo.fetchBattleQuestions(count: 5);
 
     state = BattleState(
@@ -101,13 +118,14 @@ class BattleNotifier extends Notifier<BattleState> {
       opponentScore: 0,
       opponentName: _getMatchingTitle(mode, roomCode),
       opponentElo: 1000,
+      playerElo: playerElo,
     );
 
     if (mode == BattleMode.solo) {
       Future.delayed(const Duration(milliseconds: 600), () {
         _startBattleWithOpponent(
           name: 'Entraînement',
-          elo: 1000,
+          elo: playerElo,
           isRealtime: false,
         );
       });
@@ -121,7 +139,7 @@ class BattleNotifier extends Notifier<BattleState> {
     final connected = await _realtimeService.joinChannel(
       channelId: channelId,
       playerName: _client?.auth.currentUser?.email?.split('@').first ?? 'Joueur',
-      playerElo: 1200,
+      playerElo: playerElo,
     );
 
     if (mode == BattleMode.ranked) {
@@ -143,7 +161,10 @@ class BattleNotifier extends Notifier<BattleState> {
 
   void _startWithFallbackBot() {
     final opponentName = _botNames[_random.nextInt(_botNames.length)];
-    final opponentElo = 950 + _random.nextInt(150);
+    // Écart réaliste autour du niveau de l'élève (-90 à +90)
+    final eloGap = _random.nextInt(181) - 90;
+    final opponentElo = max(400, state.playerElo + eloGap);
+
     _startBattleWithOpponent(
       name: opponentName,
       elo: opponentElo,

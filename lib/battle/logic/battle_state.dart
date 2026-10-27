@@ -1,4 +1,5 @@
 import '../../quiz/data/quiz_question.dart';
+import 'elo_calculator.dart';
 
 enum BattleStatus { matching, active, finished }
 enum BattleOutcome { victory, defeat, draw }
@@ -14,6 +15,7 @@ class BattleState {
     required this.opponentScore,
     required this.opponentName,
     required this.opponentElo,
+    this.playerElo = 1000,
     this.mode = BattleMode.ranked,
     this.roomCode,
     this.isRealtime = false,
@@ -32,6 +34,7 @@ class BattleState {
   final int opponentScore;
   final String opponentName;
   final int opponentElo;
+  final int playerElo;
   final int? selectedAnswer;
   final int? opponentAnswer;
   final int secondsLeft;
@@ -53,15 +56,18 @@ class BattleState {
 
   int get eloDelta {
     if (mode == BattleMode.solo) return 0;
-    switch (outcome) {
-      case BattleOutcome.victory:
-        return 25;
-      case BattleOutcome.defeat:
-        return -15;
-      case BattleOutcome.draw:
-        return 5;
-    }
+    return EloCalculator.calculateDelta(
+      playerElo: playerElo,
+      opponentElo: opponentElo,
+      outcome: outcome,
+    );
   }
+
+  String get matchInsight => EloCalculator.describeMatchPerformance(
+        playerElo: playerElo,
+        opponentElo: opponentElo,
+        outcome: outcome,
+      );
 
   int get xpGained => playerScore * 20 + (outcome == BattleOutcome.victory ? 50 : 10);
 
@@ -76,6 +82,7 @@ class BattleState {
     int? opponentScore,
     String? opponentName,
     int? opponentElo,
+    int? playerElo,
     int? selectedAnswer,
     int? opponentAnswer,
     int? secondsLeft,
@@ -92,6 +99,7 @@ class BattleState {
       opponentScore: opponentScore ?? this.opponentScore,
       opponentName: opponentName ?? this.opponentName,
       opponentElo: opponentElo ?? this.opponentElo,
+      playerElo: playerElo ?? this.playerElo,
       selectedAnswer: clearAnswers ? null : (selectedAnswer ?? this.selectedAnswer),
       opponentAnswer: clearAnswers ? null : (opponentAnswer ?? this.opponentAnswer),
       secondsLeft: secondsLeft ?? this.secondsLeft,

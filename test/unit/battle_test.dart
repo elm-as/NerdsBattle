@@ -29,10 +29,11 @@ void main() {
         opponentScore: 2,
         opponentName: 'Bot',
         opponentElo: 1000,
+        playerElo: 1000,
       );
 
       expect(state.outcome, BattleOutcome.victory);
-      expect(state.eloDelta, 25);
+      expect(state.eloDelta, 16);
       expect(state.xpGained, 4 * 20 + 50);
     });
 
@@ -45,10 +46,11 @@ void main() {
         opponentScore: 3,
         opponentName: 'Bot',
         opponentElo: 1000,
+        playerElo: 1000,
       );
 
       expect(state.outcome, BattleOutcome.defeat);
-      expect(state.eloDelta, -15);
+      expect(state.eloDelta, -16);
       expect(state.xpGained, 1 * 20 + 10);
     });
 
