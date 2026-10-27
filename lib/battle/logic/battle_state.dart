@@ -2,6 +2,7 @@ import '../../quiz/data/quiz_question.dart';
 
 enum BattleStatus { matching, active, finished }
 enum BattleOutcome { victory, defeat, draw }
+enum BattleMode { ranked, solo, friend }
 
 /// État immuable d'un duel en cours.
 class BattleState {
@@ -13,12 +14,18 @@ class BattleState {
     required this.opponentScore,
     required this.opponentName,
     required this.opponentElo,
+    this.mode = BattleMode.ranked,
+    this.roomCode,
+    this.isRealtime = false,
     this.selectedAnswer,
     this.opponentAnswer,
     this.secondsLeft = 15,
   });
 
   final BattleStatus status;
+  final BattleMode mode;
+  final String? roomCode;
+  final bool isRealtime;
   final List<QuizQuestion> questions;
   final int currentIndex;
   final int playerScore;
@@ -45,6 +52,7 @@ class BattleState {
   }
 
   int get eloDelta {
+    if (mode == BattleMode.solo) return 0;
     switch (outcome) {
       case BattleOutcome.victory:
         return 25;
@@ -59,6 +67,9 @@ class BattleState {
 
   BattleState copyWith({
     BattleStatus? status,
+    BattleMode? mode,
+    String? roomCode,
+    bool? isRealtime,
     List<QuizQuestion>? questions,
     int? currentIndex,
     int? playerScore,
@@ -72,6 +83,9 @@ class BattleState {
   }) {
     return BattleState(
       status: status ?? this.status,
+      mode: mode ?? this.mode,
+      roomCode: roomCode ?? this.roomCode,
+      isRealtime: isRealtime ?? this.isRealtime,
       questions: questions ?? this.questions,
       currentIndex: currentIndex ?? this.currentIndex,
       playerScore: playerScore ?? this.playerScore,

@@ -188,7 +188,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ),
           const SizedBox(height: 14),
           DropdownButtonFormField<String>(
-            value: _levels.contains(_selectedLevel) ? _selectedLevel : _levels.first,
+            initialValue: _levels.contains(_selectedLevel) ? _selectedLevel : _levels.first,
             decoration: const InputDecoration(labelText: 'Classe / Série'),
             dropdownColor: AppPalette.panelRaised,
             items: _levels

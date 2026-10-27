@@ -8,14 +8,20 @@ class LeaderboardRepository {
 
   Future<List<LeaderboardEntry>> fetchTopPlayers({String? levelFilter}) async {
     try {
-      var query = _client
-          .from('profiles')
-          .select('id, name, elo, level_id')
-          .order('elo', ascending: false)
-          .limit(50);
-
+      final PostgrestTransformBuilder query;
       if (levelFilter != null && levelFilter.isNotEmpty) {
-        query = query.eq('level_id', levelFilter);
+        query = _client
+            .from('profiles')
+            .select('id, name, elo, level_id')
+            .eq('level_id', levelFilter)
+            .order('elo', ascending: false)
+            .limit(50);
+      } else {
+        query = _client
+            .from('profiles')
+            .select('id, name, elo, level_id')
+            .order('elo', ascending: false)
+            .limit(50);
       }
 
       final rows = await query;

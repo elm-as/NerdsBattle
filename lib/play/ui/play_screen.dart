@@ -5,6 +5,7 @@ import '../../design_system/app_palette.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/widgets/board_pattern.dart';
 import '../../design_system/widgets/pressable_button.dart';
+import 'friend_room_dialog.dart';
 
 class PlayScreen extends StatelessWidget {
   const PlayScreen({super.key});
@@ -29,7 +30,7 @@ class PlayScreen extends StatelessWidget {
                   badgeColor: AppPalette.gold,
                   buttonLabel: 'Lancer un duel',
                   tone: PressableTone.gold,
-                  onPressed: () => context.push('/battle'),
+                  onPressed: () => context.push('/battle?mode=ranked'),
                 ),
                 const SizedBox(height: 16),
                 _buildModeCard(
@@ -39,7 +40,7 @@ class PlayScreen extends StatelessWidget {
                   badgeColor: AppPalette.move,
                   buttonLabel: 'S\'entraîner',
                   tone: PressableTone.move,
-                  onPressed: () => context.push('/battle'),
+                  onPressed: () => context.push('/battle?mode=solo'),
                 ),
                 const SizedBox(height: 16),
                 _buildModeCard(
@@ -49,7 +50,7 @@ class PlayScreen extends StatelessWidget {
                   badgeColor: AppPalette.inkSoft,
                   buttonLabel: 'Rejoindre ou créer',
                   tone: PressableTone.panel,
-                  onPressed: () => context.push('/battle'),
+                  onPressed: () => FriendRoomDialog.show(context),
                 ),
               ],
             ),

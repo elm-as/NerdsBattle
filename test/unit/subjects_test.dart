@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nerdsbattle_app/subjects/data/subject_model.dart';
 import 'package:nerdsbattle_app/subjects/data/subjects_registry.dart';
 import 'package:nerdsbattle_app/subjects/data/syllabus_repository.dart';
 

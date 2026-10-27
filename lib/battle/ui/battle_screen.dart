@@ -10,7 +10,14 @@ import '../logic/battle_providers.dart';
 import '../logic/battle_state.dart';
 
 class BattleScreen extends ConsumerStatefulWidget {
-  const BattleScreen({super.key});
+  const BattleScreen({
+    super.key,
+    this.mode = BattleMode.ranked,
+    this.roomCode,
+  });
+
+  final BattleMode mode;
+  final String? roomCode;
 
   @override
   ConsumerState<BattleScreen> createState() => _BattleScreenState();
@@ -21,7 +28,10 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(battleNotifierProvider.notifier).startMatchmaking();
+      ref.read(battleNotifierProvider.notifier).startMatchmaking(
+            mode: widget.mode,
+            roomCode: widget.roomCode,
+          );
     });
   }
 
@@ -95,8 +105,15 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
   }
 
   Widget _buildScoreBar(BattleState state) {
+    final modeLabel = state.mode == BattleMode.solo
+        ? 'ENTRAÎNEMENT'
+        : (state.isRealtime ? 'EN DIRECT' : 'DUEL CLASSÉ');
+    final modeColor = state.mode == BattleMode.solo
+        ? AppPalette.move
+        : (state.isRealtime ? AppPalette.moveLight : AppPalette.gold);
+
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: const BoxDecoration(
         color: AppPalette.panel,
         border: Border(bottom: BorderSide(color: AppPalette.border)),
@@ -105,14 +122,33 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           _buildScoreColumn('TOI', state.playerScore, AppPalette.move),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppPalette.night,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: AppPalette.border),
-            ),
-            child: Text('${state.secondsLeft}s', style: AppTypography.number.copyWith(color: AppPalette.gold)),
+          Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: modeColor.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  modeLabel,
+                  style: AppTypography.label.copyWith(color: modeColor, fontSize: 10),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppPalette.night,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppPalette.border),
+                ),
+                child: Text(
+                  '${state.secondsLeft}s',
+                  style: AppTypography.number.copyWith(color: AppPalette.gold),
+                ),
+              ),
+            ],
           ),
           _buildScoreColumn(state.opponentName, state.opponentScore, AppPalette.loss),
         ],
@@ -246,8 +282,11 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
             ),
             const SizedBox(height: 32),
             PressableButton(
-              label: 'Rejouer un duel',
-              onPressed: () => ref.read(battleNotifierProvider.notifier).startMatchmaking(),
+              label: widget.mode == BattleMode.solo ? 'Nouvelle session solo' : 'Rejouer un duel',
+              onPressed: () => ref.read(battleNotifierProvider.notifier).startMatchmaking(
+                    mode: widget.mode,
+                    roomCode: widget.roomCode,
+                  ),
             ),
             const SizedBox(height: 12),
             PressableButton(

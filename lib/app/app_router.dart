@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../auth/logic/auth_providers.dart';
 import '../auth/ui/sign_in_screen.dart';
+import '../battle/logic/battle_state.dart';
 import '../battle/ui/battle_screen.dart';
 import '../home/ui/home_screen.dart';
 import '../leaderboard/ui/leaderboard_screen.dart';
@@ -29,7 +29,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/battle',
-        builder: (_, _) => const BattleScreen(),
+        builder: (context, state) {
+          final modeStr = state.uri.queryParameters['mode'];
+          final room = state.uri.queryParameters['room'];
+          final mode = modeStr == 'solo'
+              ? BattleMode.solo
+              : (modeStr == 'friend' ? BattleMode.friend : BattleMode.ranked);
+          return BattleScreen(mode: mode, roomCode: room);
+        },
       ),
       GoRoute(
         path: '/courses/:slug',

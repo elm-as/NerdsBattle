@@ -51,5 +51,39 @@ void main() {
       expect(state.eloDelta, -15);
       expect(state.xpGained, 1 * 20 + 10);
     });
+
+    test('mode solo ne modifie jamais l\'Elo mais octroie l\'XP', () {
+      const state = BattleState(
+        status: BattleStatus.finished,
+        mode: BattleMode.solo,
+        questions: [],
+        currentIndex: 0,
+        playerScore: 5,
+        opponentScore: 0,
+        opponentName: 'Entraînement',
+        opponentElo: 1000,
+      );
+
+      expect(state.outcome, BattleOutcome.victory);
+      expect(state.eloDelta, 0);
+      expect(state.xpGained, 5 * 20 + 50);
+    });
+
+    test('mode ami conserve le code de salon', () {
+      const state = BattleState(
+        status: BattleStatus.matching,
+        mode: BattleMode.friend,
+        roomCode: 'NB-7788',
+        questions: [],
+        currentIndex: 0,
+        playerScore: 0,
+        opponentScore: 0,
+        opponentName: 'En attente...',
+        opponentElo: 1000,
+      );
+
+      expect(state.mode, BattleMode.friend);
+      expect(state.roomCode, 'NB-7788');
+    });
   });
 }
