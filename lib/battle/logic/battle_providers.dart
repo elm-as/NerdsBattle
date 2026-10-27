@@ -7,26 +7,15 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../quiz/data/sample_questions.dart';
 import 'battle_state.dart';
 
-final battleNotifierProvider = StateNotifierProvider<BattleNotifier, BattleState>(
-  (ref) => BattleNotifier(Supabase.instance.client),
-);
+final battleNotifierProvider =
+    NotifierProvider<BattleNotifier, BattleState>(BattleNotifier.new);
 
-class BattleNotifier extends StateNotifier<BattleState> {
-  BattleNotifier(this._client)
-      : super(const BattleState(
-          status: BattleStatus.matching,
-          questions: [],
-          currentIndex: 0,
-          playerScore: 0,
-          opponentScore: 0,
-          opponentName: 'Recherche...',
-          opponentElo: 1000,
-        ));
-
-  final SupabaseClient _client;
+class BattleNotifier extends Notifier<BattleState> {
   Timer? _questionTimer;
   Timer? _opponentTimer;
   final _random = Random();
+
+  SupabaseClient get _client => Supabase.instance.client;
 
   static const _botNames = [
     'Awa Touré',
@@ -37,10 +26,21 @@ class BattleNotifier extends StateNotifier<BattleState> {
   ];
 
   @override
-  void dispose() {
-    _questionTimer?.cancel();
-    _opponentTimer?.cancel();
-    super.dispose();
+  BattleState build() {
+    ref.onDispose(() {
+      _questionTimer?.cancel();
+      _opponentTimer?.cancel();
+    });
+
+    return const BattleState(
+      status: BattleStatus.matching,
+      questions: [],
+      currentIndex: 0,
+      playerScore: 0,
+      opponentScore: 0,
+      opponentName: 'Recherche...',
+      opponentElo: 1000,
+    );
   }
 
   void startMatchmaking() {
