@@ -6,8 +6,11 @@ import '../../design_system/app_palette.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/widgets/board_pattern.dart';
 import '../../design_system/widgets/pressable_button.dart';
+import '../../monetization/logic/monetization_providers.dart';
 import '../../profile/logic/profile_providers.dart';
 import '../../profile/ui/player_card.dart';
+import '../../retention/logic/retention_providers.dart';
+import '../../retention/ui/daily_challenge_card.dart';
 import '../../subjects/data/subjects_registry.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -16,6 +19,8 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(currentProfileProvider);
+    final retention = ref.watch(retentionNotifierProvider);
+    final monetization = ref.watch(monetizationNotifierProvider);
 
     return Scaffold(
       backgroundColor: AppPalette.canvas,
@@ -23,7 +28,7 @@ class HomeScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            _buildTopBar(),
+            _buildTopBar(retention.streakDays, monetization.isPremium),
             const SizedBox(height: 18),
             profile.when(
               data: (value) => value == null ? const SizedBox.shrink() : PlayerCard(profile: value),
@@ -32,7 +37,7 @@ class HomeScreen extends ConsumerWidget {
                   style: AppTypography.body.copyWith(color: AppPalette.loss)),
             ),
             const SizedBox(height: 20),
-            _buildStreakBanner(),
+            const DailyChallengeCard(),
             const SizedBox(height: 24),
             const _BattleHero(),
             const SizedBox(height: 28),
@@ -43,11 +48,28 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildTopBar() {
+  Widget _buildTopBar(int streakDays, bool isPremium) {
     return Row(
       children: [
         Text('NERDSBATTLE', style: AppTypography.label.copyWith(color: AppPalette.move)),
         const Spacer(),
+        if (isPremium) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppPalette.gold.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: AppPalette.gold.withValues(alpha: 0.4)),
+            ),
+            child: Row(
+              children: [
+                const Text('👑 ', style: TextStyle(fontSize: 12)),
+                Text('PREMIUM', style: AppTypography.label.copyWith(color: AppPalette.gold, fontSize: 10)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(
@@ -59,7 +81,7 @@ class HomeScreen extends ConsumerWidget {
             children: [
               const Text('🔥', style: TextStyle(fontSize: 14)),
               const SizedBox(width: 4),
-              Text('4j', style: AppTypography.number.copyWith(fontSize: 13, color: AppPalette.gold)),
+              Text('${streakDays}j', style: AppTypography.number.copyWith(fontSize: 13, color: AppPalette.gold)),
               const SizedBox(width: 12),
               const Icon(Icons.bolt_rounded, size: 16, color: AppPalette.moveLight),
               Text('450', style: AppTypography.number.copyWith(fontSize: 13, color: AppPalette.moveLight)),
@@ -70,39 +92,6 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildStreakBanner() {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppPalette.panelRaised,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppPalette.border),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: AppPalette.gold.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: const Text('🔥', style: TextStyle(fontSize: 20)),
-          ),
-          const SizedBox(width: 12),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('SÉRIE ACTIVE : 4 JOURS', style: AppTypography.label),
-                SizedBox(height: 2),
-                Text('Fais un duel aujourd\'hui pour préserver ta flamme.', style: AppTypography.body),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildQuickSubjects(BuildContext context) {
     final topSubjects = SubjectsRegistry.all.take(4).toList();

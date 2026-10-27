@@ -5,7 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../../design_system/app_palette.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/widgets/board_pattern.dart';
+import '../../design_system/widgets/kid_ad_dialog.dart';
 import '../../design_system/widgets/pressable_button.dart';
+import '../../monetization/logic/monetization_providers.dart';
+import '../../retention/logic/retention_providers.dart';
 import '../logic/battle_providers.dart';
 import '../logic/battle_state.dart';
 
@@ -37,6 +40,19 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<BattleState>(battleNotifierProvider, (previous, next) {
+      if (previous?.status != BattleStatus.finished && next.status == BattleStatus.finished) {
+        ref.read(retentionNotifierProvider.notifier).recordDuel();
+        final shouldShowAd = ref.read(monetizationNotifierProvider.notifier).onDuelCompleted();
+        if (shouldShowAd) {
+          Future.delayed(const Duration(milliseconds: 900), () {
+            if (!context.mounted) return;
+            KidAdDialog.show(context);
+          });
+        }
+      }
+    });
+
     final state = ref.watch(battleNotifierProvider);
 
     return Scaffold(

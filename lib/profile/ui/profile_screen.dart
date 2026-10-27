@@ -5,7 +5,9 @@ import '../../auth/logic/auth_providers.dart';
 import '../../design_system/app_palette.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/widgets/board_pattern.dart';
+import '../../design_system/widgets/premium_pass_modal.dart';
 import '../../design_system/widgets/pressable_button.dart';
+import '../../monetization/logic/monetization_providers.dart';
 import '../data/player_profile.dart';
 import '../logic/profile_providers.dart';
 
@@ -65,6 +67,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final profileAsync = ref.watch(currentProfileProvider);
+    final monetization = ref.watch(monetizationNotifierProvider);
 
     return Scaffold(
       backgroundColor: AppPalette.canvas,
@@ -88,9 +91,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   padding: const EdgeInsets.all(20),
                   children: [
                     _buildHeader(profile),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
                     _buildStatsRow(profile),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 18),
+                    _buildPremiumBanner(context, monetization.isPremium),
+                    const SizedBox(height: 20),
                     _buildForm(profile),
                     const SizedBox(height: 28),
                     _buildBadgesSection(),
@@ -106,6 +111,64 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildPremiumBanner(BuildContext context, bool isPremium) {
+    if (isPremium) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: AppPalette.panelRaised,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppPalette.gold),
+        ),
+        child: Row(
+          children: [
+            const Text('👑', style: TextStyle(fontSize: 24)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('MEMBRE PREMIUM À VIE', style: AppTypography.label.copyWith(color: AppPalette.gold)),
+                  const SizedBox(height: 2),
+                  const Text('Toutes les publicités sont désactivées.', style: AppTypography.body),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppPalette.panel,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppPalette.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Text('👑', style: TextStyle(fontSize: 20)),
+              const SizedBox(width: 10),
+              Text('PASS SANS PUB (À VIE)', style: AppTypography.label.copyWith(color: AppPalette.gold)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          const Text('Supprime toutes les publicités et débloque la couronne dorée.', style: AppTypography.body),
+          const SizedBox(height: 14),
+          PressableButton(
+            label: 'Passer en Premium (2 500 FCFA)',
+            tone: PressableTone.gold,
+            onPressed: () => PremiumPassModal.show(context),
+          ),
+        ],
       ),
     );
   }
