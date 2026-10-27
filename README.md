@@ -11,9 +11,15 @@ et seulement 3 dépendances (`flutter_riverpod`, `go_router`, `supabase_flutter`
 2. `flutter run --dart-define-from-file=env.json`
 
 ## Structure (par domaine)
-- `lib/app/` : routage
-- `lib/config/` : environnement
-- `lib/design_system/` : palette, typographie, thème, widgets de base
-- `lib/auth/`, `lib/profile/`, `lib/home/` : chaque domaine se découpe en `data/` → `logic/` → `ui/`
+- `lib/app/` : routage `go_router` (`StatefulShellRoute`) et shell de navigation `MainScaffold`
+- `lib/config/` : environnement Supabase et clés
+- `lib/design_system/` : palette sombre échiquier, typographie (Archivo & JetBrainsMono), bouton physique `PressableButton`, damier peint `BoardPattern`
+- `lib/home/` : tableau de bord élève (série 🔥, XP, duel rapide, raccourcis matières)
+- `lib/play/` : modes de jeu (Duel classé 1v1, Entraînement solo, Défi d'ami)
+- `lib/quiz/` & `lib/battle/` : questions officielles, moteur de duel, matchmaking, timer et écran de match
+- `lib/subjects/` : registre des matières officielles, syllabus et fiches de révision de cours
+- `lib/leaderboard/` : classement national et podium des meilleurs élèves par Elo
+- `lib/profile/` : identité joueur, édition du pseudo, choix de la série/classe, badges et déconnexion
 
-Conventions : fichiers en `snake_case` (norme Dart), 350 lignes max par fichier.
+Conventions : fichiers en `snake_case`, séparation stricte data/logic/ui, 350 lignes max par fichier.
+Test suite : 17 tests unitaires et widgets validés.
