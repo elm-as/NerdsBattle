@@ -16,4 +16,15 @@ class ProfileRepository {
         .maybeSingle();
     return row == null ? null : PlayerProfile.fromJson(row);
   }
+
+  Future<void> updateProfile({
+    required String userId,
+    required String name,
+    required String levelId,
+  }) async {
+    await _client.from('profiles').update({
+      'name': name,
+      'level_id': levelId,
+    }).eq('id', userId);
+  }
 }
