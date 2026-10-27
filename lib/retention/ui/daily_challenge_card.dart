@@ -21,11 +21,17 @@ class DailyChallengeCard extends ConsumerWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: AppPalette.panelRaised,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: progress.isChestUnlocked ? AppPalette.gold : AppPalette.border,
-          width: progress.isChestUnlocked ? 1.6 : 1,
+          color: progress.isChestUnlocked ? AppPalette.duoYellow : AppPalette.border,
+          width: 2,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: progress.isChestUnlocked ? AppPalette.duoYellowShadow : AppPalette.borderShadow,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

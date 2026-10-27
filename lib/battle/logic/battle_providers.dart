@@ -269,6 +269,11 @@ class BattleNotifier extends Notifier<BattleState> {
     Future.delayed(const Duration(milliseconds: 1200), _advanceNextQuestion);
   }
 
+  void advanceNextQuestionImmediately() {
+    _questionTimer?.cancel();
+    _advanceNextQuestion();
+  }
+
   void _advanceNextQuestion() {
     final nextIndex = state.currentIndex + 1;
     if (nextIndex >= state.questions.length) {

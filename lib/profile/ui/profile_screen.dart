@@ -4,13 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/logic/auth_providers.dart';
 import '../../design_system/app_palette.dart';
 import '../../design_system/app_typography.dart';
-import '../../design_system/widgets/board_pattern.dart';
 import '../../design_system/widgets/premium_pass_modal.dart';
 import '../../design_system/widgets/pressable_button.dart';
 import '../../monetization/logic/monetization_providers.dart';
 import '../data/player_profile.dart';
 import '../logic/profile_providers.dart';
 
+/// Écran de profil joueur avec esthétique gamifiée Duolingo.
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
@@ -72,44 +72,39 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Scaffold(
       backgroundColor: AppPalette.canvas,
       body: SafeArea(
-        child: Stack(
-          children: [
-            const Positioned.fill(child: BoardPattern(color: Color(0x06F0D9B5))),
-            profileAsync.when(
-              loading: () => const Center(
-                child: CircularProgressIndicator(color: AppPalette.move),
-              ),
-              error: (_, _) => const Center(
-                child: Text('Erreur de chargement du profil.', style: AppTypography.body),
-              ),
-              data: (profile) {
-                if (profile == null) {
-                  return const Center(child: Text('Aucun profil.', style: AppTypography.body));
-                }
-                _initFields(profile);
-                return ListView(
-                  padding: const EdgeInsets.all(20),
-                  children: [
-                    _buildHeader(profile),
-                    const SizedBox(height: 20),
-                    _buildStatsRow(profile),
-                    const SizedBox(height: 18),
-                    _buildPremiumBanner(context, monetization.isPremium),
-                    const SizedBox(height: 20),
-                    _buildForm(profile),
-                    const SizedBox(height: 28),
-                    _buildBadgesSection(),
-                    const SizedBox(height: 32),
-                    PressableButton(
-                      label: 'Se déconnecter',
-                      tone: PressableTone.panel,
-                      onPressed: () => ref.read(authRepositoryProvider).signOut(),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ],
+        child: profileAsync.when(
+          loading: () => const Center(
+            child: CircularProgressIndicator(color: AppPalette.duoGreen, strokeWidth: 3),
+          ),
+          error: (_, _) => const Center(
+            child: Text('Erreur de chargement du profil.', style: AppTypography.body),
+          ),
+          data: (profile) {
+            if (profile == null) {
+              return const Center(child: Text('Aucun profil.', style: AppTypography.body));
+            }
+            _initFields(profile);
+            return ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+              children: [
+                _buildHeader(profile),
+                const SizedBox(height: 18),
+                _buildStatsRow(profile),
+                const SizedBox(height: 18),
+                _buildPremiumBanner(context, monetization.isPremium),
+                const SizedBox(height: 20),
+                _buildForm(profile),
+                const SizedBox(height: 24),
+                _buildBadgesSection(),
+                const SizedBox(height: 28),
+                PressableButton(
+                  label: 'Se déconnecter',
+                  tone: PressableTone.panel,
+                  onPressed: () => ref.read(authRepositoryProvider).signOut(),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -118,21 +113,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget _buildPremiumBanner(BuildContext context, bool isPremium) {
     if (isPremium) {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
           color: AppPalette.panelRaised,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppPalette.gold),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppPalette.duoYellow, width: 2),
+          boxShadow: const [BoxShadow(color: AppPalette.borderShadow, offset: Offset(0, 3))],
         ),
         child: Row(
           children: [
-            const Text('👑', style: TextStyle(fontSize: 24)),
-            const SizedBox(width: 12),
+            const Text('👑', style: TextStyle(fontSize: 26)),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('MEMBRE PREMIUM À VIE', style: AppTypography.label.copyWith(color: AppPalette.gold)),
+                  Text('MEMBRE PREMIUM À VIE', style: AppTypography.label.copyWith(color: AppPalette.duoYellow, fontWeight: FontWeight.w900)),
                   const SizedBox(height: 2),
                   const Text('Toutes les publicités sont désactivées.', style: AppTypography.body),
                 ],
@@ -144,28 +140,29 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppPalette.panel,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppPalette.border),
+        color: AppPalette.panelRaised,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppPalette.border, width: 2),
+        boxShadow: const [BoxShadow(color: AppPalette.borderShadow, offset: Offset(0, 4))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const Text('👑', style: TextStyle(fontSize: 20)),
+              const Text('👑', style: TextStyle(fontSize: 22)),
               const SizedBox(width: 10),
-              Text('PASS SANS PUB (À VIE)', style: AppTypography.label.copyWith(color: AppPalette.gold)),
+              Text('PASS SANS PUB (À VIE)', style: AppTypography.label.copyWith(color: AppPalette.duoYellow, fontWeight: FontWeight.w900)),
             ],
           ),
           const SizedBox(height: 6),
-          const Text('Supprime toutes les publicités et débloque la couronne dorée.', style: AppTypography.body),
-          const SizedBox(height: 14),
+          const Text('Supprime 100% des publicités et débloque le badge couronne VIP.', style: AppTypography.body),
+          const SizedBox(height: 16),
           PressableButton(
             label: 'Passer en Premium (2 500 FCFA)',
-            tone: PressableTone.gold,
+            tone: PressableTone.yellow,
             onPressed: () => PremiumPassModal.show(context),
           ),
         ],
@@ -179,23 +176,24 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Row(
       children: [
         Container(
-          width: 56,
-          height: 56,
+          width: 62,
+          height: 62,
           decoration: BoxDecoration(
-            color: AppPalette.boardLight,
-            borderRadius: BorderRadius.circular(12),
+            color: AppPalette.duoGreen,
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: const [BoxShadow(color: AppPalette.duoGreenShadow, offset: Offset(0, 3))],
           ),
           alignment: Alignment.center,
-          child: Text(initial, style: AppTypography.display.copyWith(color: AppPalette.night, fontSize: 28)),
+          child: Text(initial, style: AppTypography.display.copyWith(color: AppPalette.canvas, fontSize: 30, fontWeight: FontWeight.w900)),
         ),
         const SizedBox(width: 16),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(profile.name, style: AppTypography.title.copyWith(fontSize: 20)),
+              Text(profile.name, style: AppTypography.title.copyWith(fontSize: 20, fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
-              Text(profile.levelId ?? 'Terminale C', style: AppTypography.body.copyWith(color: AppPalette.inkMute)),
+              Text(profile.levelId ?? 'Terminale C', style: AppTypography.body.copyWith(color: AppPalette.inkSoft)),
             ],
           ),
         ),
@@ -205,18 +203,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   Widget _buildStatsRow(PlayerProfile profile) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       decoration: BoxDecoration(
-        color: AppPalette.panel,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppPalette.border),
+        color: AppPalette.panelRaised,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppPalette.border, width: 2),
+        boxShadow: const [BoxShadow(color: AppPalette.borderShadow, offset: Offset(0, 3))],
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _buildStatItem('ELO', '${profile.elo}', AppPalette.gold),
-          _buildStatItem('RANG', '#12', AppPalette.moveLight),
-          _buildStatItem('SÉRIE', '4j 🔥', AppPalette.ink),
+          _buildStatItem('ELO', '${profile.elo}', AppPalette.duoBlue),
+          _buildStatItem('LIGUE', 'Saphir 💎', AppPalette.duoYellow),
+          _buildStatItem('SÉRIE', '🔥 5j', AppPalette.duoOrange),
         ],
       ),
     );
@@ -225,9 +224,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget _buildStatItem(String label, String value, Color color) {
     return Column(
       children: [
-        Text(value, style: AppTypography.number.copyWith(fontSize: 22, color: color)),
-        const SizedBox(height: 2),
-        Text(label, style: AppTypography.label.copyWith(fontSize: 11)),
+        Text(value, style: AppTypography.number.copyWith(fontSize: 18, color: color, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 3),
+        Text(label, style: AppTypography.label.copyWith(fontSize: 10, fontWeight: FontWeight.w800)),
       ],
     );
   }
@@ -236,9 +235,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppPalette.panel,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppPalette.border),
+        color: AppPalette.panelRaised,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppPalette.border, width: 2),
+        boxShadow: const [BoxShadow(color: AppPalette.borderShadow, offset: Offset(0, 3))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -267,6 +267,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           const SizedBox(height: 18),
           PressableButton(
             label: 'Enregistrer les modifications',
+            tone: PressableTone.green,
             isLoading: _isSaving,
             onPressed: () => _handleSave(profile),
           ),
@@ -283,11 +284,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         SizedBox(height: 12),
         Row(
           children: [
-            _BadgeChip(name: 'Premier Coup', icon: Icons.sports_esports_outlined),
+            _BadgeChip(name: 'Premier Duel', emoji: '⚔️'),
             SizedBox(width: 8),
-            _BadgeChip(name: 'Érudit Maths', icon: Icons.functions_rounded),
+            _BadgeChip(name: 'Génie Maths', emoji: '📐'),
             SizedBox(width: 8),
-            _BadgeChip(name: 'Série 5 Victoires', icon: Icons.local_fire_department_outlined),
+            _BadgeChip(name: 'Flamme 5j', emoji: '🔥'),
           ],
         ),
       ],
@@ -296,26 +297,27 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 }
 
 class _BadgeChip extends StatelessWidget {
-  const _BadgeChip({required this.name, required this.icon});
+  const _BadgeChip({required this.name, required this.emoji});
 
   final String name;
-  final IconData icon;
+  final String emoji;
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
         decoration: BoxDecoration(
-          color: AppPalette.panel,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppPalette.border),
+          color: AppPalette.panelRaised,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppPalette.border, width: 1.5),
+          boxShadow: const [BoxShadow(color: AppPalette.borderShadow, offset: Offset(0, 2))],
         ),
         child: Column(
           children: [
-            Icon(icon, color: AppPalette.gold, size: 24),
+            Text(emoji, style: const TextStyle(fontSize: 24)),
             const SizedBox(height: 6),
-            Text(name, style: AppTypography.label.copyWith(fontSize: 10), textAlign: TextAlign.center),
+            Text(name, style: AppTypography.label.copyWith(fontSize: 10, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
           ],
         ),
       ),

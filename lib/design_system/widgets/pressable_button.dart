@@ -4,11 +4,17 @@ import 'package:flutter/services.dart';
 import '../app_palette.dart';
 import '../app_typography.dart';
 
-/// Variantes visuelles d'un bouton physique.
+/// Variantes visuelles d'un bouton 3D physique style Duolingo.
 enum PressableTone {
-  move(AppPalette.move, AppPalette.moveDeep, AppPalette.night),
-  gold(AppPalette.gold, AppPalette.goldDeep, AppPalette.night),
-  panel(AppPalette.panelRaised, AppPalette.panelShadow, AppPalette.ink);
+  move(AppPalette.duoGreen, AppPalette.duoGreenShadow, AppPalette.canvas),
+  green(AppPalette.duoGreen, AppPalette.duoGreenShadow, AppPalette.canvas),
+  gold(AppPalette.duoYellow, AppPalette.duoYellowShadow, AppPalette.canvas),
+  yellow(AppPalette.duoYellow, AppPalette.duoYellowShadow, AppPalette.canvas),
+  blue(AppPalette.duoBlue, AppPalette.duoBlueShadow, AppPalette.ink),
+  red(AppPalette.duoRed, AppPalette.duoRedShadow, AppPalette.ink),
+  purple(AppPalette.duoPurple, AppPalette.duoPurpleShadow, AppPalette.ink),
+  panel(AppPalette.panelRaised, AppPalette.border, AppPalette.ink),
+  white(AppPalette.ink, Color(0xFFD3DCE0), AppPalette.canvas);
 
   const PressableTone(this.face, this.edge, this.ink);
   final Color face;
@@ -16,8 +22,8 @@ enum PressableTone {
   final Color ink;
 }
 
-/// Bouton « pièce d'échecs » : une tranche visible qui s'enfonce au toucher.
-/// Pas d'ombre floutée ni de ripple, pour rester net et peu coûteux à peindre.
+/// Bouton 3D tactile inspiré de Duolingo : une tranche inférieure épaisse (4px)
+/// qui s'enfonce physiquement au toucher avec retour haptique.
 class PressableButton extends StatefulWidget {
   const PressableButton({
     super.key,
@@ -27,6 +33,7 @@ class PressableButton extends StatefulWidget {
     this.leading,
     this.isLoading = false,
   });
+
 
   final String label;
   final VoidCallback? onPressed;

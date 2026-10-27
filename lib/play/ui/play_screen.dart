@@ -3,10 +3,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../design_system/app_palette.dart';
 import '../../design_system/app_typography.dart';
-import '../../design_system/widgets/board_pattern.dart';
 import '../../design_system/widgets/pressable_button.dart';
 import 'friend_room_dialog.dart';
 
+/// Écran de sélection des modes de duel style Duolingo.
 class PlayScreen extends StatelessWidget {
   const PlayScreen({super.key});
 
@@ -15,44 +15,42 @@ class PlayScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppPalette.canvas,
       body: SafeArea(
-        child: Stack(
+        child: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
           children: [
-            const Positioned.fill(child: BoardPattern(color: Color(0x06F0D9B5))),
-            ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                _buildHeader(),
-                const SizedBox(height: 24),
-                _buildModeCard(
-                  title: 'Duel Classé 1v1',
-                  subtitle: 'Affronte un élève en temps réel. Gain ou perte d\'Elo en jeu.',
-                  badge: 'COMPÉTITIF',
-                  badgeColor: AppPalette.gold,
-                  buttonLabel: 'Lancer un duel',
-                  tone: PressableTone.gold,
-                  onPressed: () => context.push('/battle?mode=ranked'),
-                ),
-                const SizedBox(height: 16),
-                _buildModeCard(
-                  title: 'Entraînement Solo',
-                  subtitle: 'Révise à ton rythme. Zéro pression, conserve ton classement et gagne de l\'XP.',
-                  badge: 'SANS PRESSION',
-                  badgeColor: AppPalette.move,
-                  buttonLabel: 'S\'entraîner',
-                  tone: PressableTone.move,
-                  onPressed: () => context.push('/battle?mode=solo'),
-                ),
-                const SizedBox(height: 16),
-                _buildModeCard(
-                  title: 'Défi Direct d\'Ami',
-                  subtitle: 'Partage un code de salon et joue contre ton camarade de classe.',
-                  badge: 'ENTRE AMIS',
-                  badgeColor: AppPalette.inkSoft,
-                  buttonLabel: 'Rejoindre ou créer',
-                  tone: PressableTone.panel,
-                  onPressed: () => FriendRoomDialog.show(context),
-                ),
-              ],
+            _buildHeader(),
+            const SizedBox(height: 22),
+            _buildModeCard(
+              title: 'Duel Classé 1v1',
+              subtitle: 'Affronte un élève en temps réel. Gain ou perte d\'Elo pour grimper dans les ligues !',
+              badge: 'COMPÉTITIF • EN DIRECT',
+              badgeColor: AppPalette.duoBlue,
+              iconEmoji: '⚔️',
+              buttonLabel: 'Lancer un duel',
+              tone: PressableTone.blue,
+              onPressed: () => context.push('/battle?mode=ranked'),
+            ),
+            const SizedBox(height: 16),
+            _buildModeCard(
+              title: 'Entraînement Solo',
+              subtitle: 'Révise sans stress. Zéro impact sur ton classement Elo, gagne de l\'XP et allume ta flamme.',
+              badge: 'SANS PRESSION',
+              badgeColor: AppPalette.duoGreen,
+              iconEmoji: '🧠',
+              buttonLabel: 'S\'entraîner solo',
+              tone: PressableTone.green,
+              onPressed: () => context.push('/battle?mode=solo'),
+            ),
+            const SizedBox(height: 16),
+            _buildModeCard(
+              title: 'Défi Entre Amis',
+              subtitle: 'Crée un salon privé avec un code secret et défie directement ton camarade de classe.',
+              badge: 'SALON PRIVÉ',
+              badgeColor: AppPalette.duoYellow,
+              iconEmoji: '🤝',
+              buttonLabel: 'Rejoindre ou créer',
+              tone: PressableTone.yellow,
+              onPressed: () => FriendRoomDialog.show(context),
             ),
           ],
         ),
@@ -61,12 +59,19 @@ class PlayScreen extends StatelessWidget {
   }
 
   Widget _buildHeader() {
-    return const Column(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('ARÈNE DE JEU', style: AppTypography.label),
-        SizedBox(height: 6),
-        Text('Choisis ton mode', style: AppTypography.display),
+        Row(
+          children: [
+            Text(
+              'ARÈNE DES NERDS',
+              style: AppTypography.label.copyWith(color: AppPalette.duoBlue, fontWeight: FontWeight.w900),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        const Text('Choisis ton combat', style: AppTypography.display),
       ],
     );
   }
@@ -76,6 +81,7 @@ class PlayScreen extends StatelessWidget {
     required String subtitle,
     required String badge,
     required Color badgeColor,
+    required String iconEmoji,
     required String buttonLabel,
     required PressableTone tone,
     required VoidCallback onPressed,
@@ -83,9 +89,15 @@ class PlayScreen extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppPalette.panel,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppPalette.border),
+        color: AppPalette.panelRaised,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppPalette.border, width: 2),
+        boxShadow: const [
+          BoxShadow(
+            color: AppPalette.borderShadow,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -93,23 +105,35 @@ class PlayScreen extends StatelessWidget {
           Row(
             children: [
               Container(
+                width: 38,
+                height: 38,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: badgeColor.withValues(alpha: 0.15),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: badgeColor, width: 1.5),
+                ),
+                child: Text(iconEmoji, style: const TextStyle(fontSize: 18)),
+              ),
+              const SizedBox(width: 10),
+              Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: badgeColor.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   badge,
-                  style: AppTypography.label.copyWith(color: badgeColor, fontSize: 11),
+                  style: AppTypography.label.copyWith(color: badgeColor, fontSize: 10, fontWeight: FontWeight.w900),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Text(title, style: AppTypography.title.copyWith(fontSize: 19)),
+          const SizedBox(height: 14),
+          Text(title, style: AppTypography.title.copyWith(fontSize: 19, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
-          Text(subtitle, style: AppTypography.body),
-          const SizedBox(height: 20),
+          Text(subtitle, style: AppTypography.body.copyWith(fontSize: 14)),
+          const SizedBox(height: 18),
           PressableButton(
             label: buttonLabel,
             tone: tone,

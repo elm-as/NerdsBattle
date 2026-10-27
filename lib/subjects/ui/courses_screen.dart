@@ -3,10 +3,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../design_system/app_palette.dart';
 import '../../design_system/app_typography.dart';
-import '../../design_system/widgets/board_pattern.dart';
 import '../data/subjects_registry.dart';
 import '../data/syllabus_repository.dart';
 
+/// Écran des fiches de cours style Guidebook Duolingo.
 class CoursesScreen extends StatefulWidget {
   const CoursesScreen({super.key});
 
@@ -25,17 +25,13 @@ class _CoursesScreenState extends State<CoursesScreen> {
     return Scaffold(
       backgroundColor: AppPalette.canvas,
       body: SafeArea(
-        child: Stack(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Positioned.fill(child: BoardPattern(color: Color(0x06F0D9B5))),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildHeader(),
-                _buildSubjectChips(),
-                Expanded(child: _buildCourseList(courses)),
-              ],
-            ),
+            _buildHeader(),
+            _buildSubjectChips(),
+            const SizedBox(height: 10),
+            Expanded(child: _buildCourseList(courses)),
           ],
         ),
       ),
@@ -43,14 +39,21 @@ class _CoursesScreenState extends State<CoursesScreen> {
   }
 
   Widget _buildHeader() {
-    return const Padding(
-      padding: EdgeInsets.fromLTRB(20, 20, 20, 12),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('COURS & FICHES', style: AppTypography.label),
-          SizedBox(height: 6),
-          Text('Programme officiel', style: AppTypography.display),
+          Row(
+            children: [
+              Text(
+                'GUIDES & FICHES DU BAC',
+                style: AppTypography.label.copyWith(color: AppPalette.duoYellow, fontWeight: FontWeight.w900),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          const Text('Programme officiel', style: AppTypography.display),
         ],
       ),
     );
@@ -58,7 +61,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
 
   Widget _buildSubjectChips() {
     return SizedBox(
-      height: 48,
+      height: 46,
       child: ListView.separated(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         scrollDirection: Axis.horizontal,
@@ -68,20 +71,44 @@ class _CoursesScreenState extends State<CoursesScreen> {
           final subject = SubjectsRegistry.all[index];
           final isSelected = subject.id == _selectedSubjectId;
 
-          return ChoiceChip(
-            label: Text(subject.shortName),
-            selected: isSelected,
-            onSelected: (_) => setState(() => _selectedSubjectId = subject.id),
-            selectedColor: subject.flatColor,
-            backgroundColor: AppPalette.panel,
-            labelStyle: AppTypography.label.copyWith(
-              color: isSelected ? AppPalette.night : AppPalette.ink,
-              fontWeight: FontWeight.w700,
+          return GestureDetector(
+            onTap: () => setState(() => _selectedSubjectId = subject.id),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 100),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: isSelected ? subject.flatColor : AppPalette.panelRaised,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: isSelected ? subject.flatColor : AppPalette.border,
+                  width: 1.8,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: isSelected ? AppPalette.borderShadow : AppPalette.borderShadow,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    subject.icon,
+                    size: 16,
+                    color: isSelected ? AppPalette.canvas : subject.flatColor,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    subject.shortName,
+                    style: AppTypography.label.copyWith(
+                      color: isSelected ? AppPalette.canvas : AppPalette.ink,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            side: BorderSide(
-              color: isSelected ? subject.flatColor : AppPalette.border,
-            ),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           );
         },
       ),
@@ -103,35 +130,48 @@ class _CoursesScreenState extends State<CoursesScreen> {
       itemCount: courses.length,
       itemBuilder: (context, index) {
         final course = courses[index];
-        final subject = SubjectsRegistry.findById(course.subjectId);
+        final subject = SubjectsRegistry.findById(course.subjectId as String);
 
         return Container(
           margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(
-            color: AppPalette.panel,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppPalette.border),
+            color: AppPalette.panelRaised,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppPalette.border, width: 2),
+            boxShadow: const [
+              BoxShadow(
+                color: AppPalette.borderShadow,
+                offset: Offset(0, 3),
+              ),
+            ],
           ),
           child: ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             leading: Container(
-              width: 40,
-              height: 40,
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
                 color: subject.flatColor.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: subject.flatColor, width: 1.5),
               ),
-              child: Icon(subject.icon, color: subject.flatColor),
+              child: Icon(subject.icon, color: subject.flatColor, size: 22),
             ),
-            title: Text(course.title, style: AppTypography.title),
+            title: Text(course.title as String, style: AppTypography.title.copyWith(fontSize: 16, fontWeight: FontWeight.w800)),
             subtitle: Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                '${course.estimatedMinutes} min de lecture',
-                style: AppTypography.body.copyWith(color: AppPalette.inkMute, fontSize: 13),
+              child: Row(
+                children: [
+                  const Icon(Icons.access_time_rounded, size: 13, color: AppPalette.inkMute),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${course.estimatedMinutes} min • Fiche essentielle',
+                    style: AppTypography.body.copyWith(color: AppPalette.inkMute, fontSize: 12),
+                  ),
+                ],
               ),
             ),
-            trailing: const Icon(Icons.chevron_right_rounded, color: AppPalette.inkMute),
+            trailing: const Icon(Icons.chevron_right_rounded, color: AppPalette.inkSoft),
             onTap: () => context.push('/courses/${course.slug}'),
           ),
         );

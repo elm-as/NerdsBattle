@@ -1,6 +1,7 @@
 # NerdsBattle — app mobile (Flutter)
 
 Portage natif de NerdsBattle (révisions en duel, Supabase). Android et iOS uniquement.
+UI/UX gamifiée et tactile inspirée des meilleures mécaniques de Duolingo (sentier d'apprentissage en serpentin, boutons 3D physiques, ligues compétitives, mascotte NerdOwi et banderoles de validation immédiate).
 
 ## Pourquoi Flutter
 Rendu natif fluide sur des téléphones d'entrée de gamme, un seul code pour Android et iOS,
@@ -11,18 +12,17 @@ et seulement 3 dépendances (`flutter_riverpod`, `go_router`, `supabase_flutter`
 2. `flutter run --dart-define-from-file=env.json`
 
 ## Structure (par domaine)
-- `lib/app/` : routage `go_router` (`StatefulShellRoute`) et shell de navigation `MainScaffold`
+- `lib/app/` : routage `go_router` (`StatefulShellRoute`) et barre de navigation tactile Duolingo `MainScaffold`
 - `lib/config/` : environnement Supabase et clés
-- `lib/design_system/` : palette sombre échiquier, typographie (Archivo & JetBrainsMono), bouton physique `PressableButton`, damier peint `BoardPattern`
-- `lib/home/` : tableau de bord élève (série 🔥, XP, duel rapide, raccourcis matières)
-- `lib/play/` : modes de jeu (Duel classé 1v1, Entraînement solo, Défi d'ami avec salon privé et code à partager)
-- `lib/quiz/` & `lib/battle/` : questions Supabase avec fallback local, moteur de duel temps réel (WebSockets), matchmaking dynamique, système Elo à rareté progressive (Novice K=40 jusqu'à Grand Maître K=10, déflation du gain au sommet), timer 15s et écran de match
-- `lib/subjects/` : registre des matières officielles, syllabus et fiches de révision de cours
-- `lib/leaderboard/` : classement national et podium des meilleurs élèves par Elo
-- `lib/retention/` : engagement quotidien, Question du Jour, coffre de révision (3 duels), série de flammes 🔥 et gel de streak
+- `lib/design_system/` : palette vibrante Duolingo (`duoGreen`, `duoBlue`, `duoOrange`, `duoYellow`, `duoRed`, `duoPurple`), typographie (Archivo & JetBrainsMono), boutons 3D `PressableButton`, barre de statut `DuoTopBar`
+- `lib/home/` : sentier d'apprentissage en serpentin `DuoPathWidget`, étapes 3D `DuoPathNode`, mascotte `DuoMascotCard` (NerdOwi)
+- `lib/play/` : arène de combat avec cartes 3D épaisses (Duel classé 1v1, Entraînement solo, Salons privés entre amis)
+- `lib/quiz/` & `lib/battle/` : barre de progression animée `BattleProgressBar`, cartes de choix 3D `BattleOptionCard`, tiroir de résultat immédiat `BattleResultDrawer`, moteur Elo adaptatif à rareté progressive (K=40 à K=10)
+- `lib/subjects/` : registre des matières officielles, fiches de révision et guidebooks
+- `lib/leaderboard/` : ligues Duolingo (Ligue Saphir, etc.), zone de promotion et podium 3D
+- `lib/retention/` : engagement quotidien, coffre de révision (3 duels), série de flammes 🔥 et gel de streak
 - `lib/monetization/` : spots publicitaires kid-friendly de 5s (fréquence 1/3 duels) et Pass Premium à vie (paiement unique)
-- `lib/profile/` : identité joueur, statut Premium, badges, séries et déconnexion
+- `lib/profile/` : profil élève, ligue, badges 3D débloqués, statistiques et statut VIP
 
-Conventions : fichiers en `snake_case`, séparation stricte data/logic/ui, 350 lignes max par fichier.
-Test suite : 34 tests unitaires et widgets validés à 100%.
-
+Conventions : charte ELMAS.md respectée, séparation stricte data/logic/ui, 350 lignes max par fichier.
+Test suite : 37 tests unitaires et widgets validés à 100%.
