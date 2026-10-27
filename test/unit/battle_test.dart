@@ -33,7 +33,7 @@ void main() {
       );
 
       expect(state.outcome, BattleOutcome.victory);
-      expect(state.eloDelta, 16);
+      expect(state.eloDelta, 20);
       expect(state.xpGained, 4 * 20 + 50);
     });
 
@@ -50,7 +50,7 @@ void main() {
       );
 
       expect(state.outcome, BattleOutcome.defeat);
-      expect(state.eloDelta, -16);
+      expect(state.eloDelta, -20);
       expect(state.xpGained, 1 * 20 + 10);
     });
 

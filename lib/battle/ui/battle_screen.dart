@@ -284,7 +284,11 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                  _buildStat('ELO', '${state.eloDelta >= 0 ? '+' : ''}${state.eloDelta}', AppPalette.gold),
+                  _buildStat(
+                    state.mode == BattleMode.solo ? 'ELO' : 'ELO • ${state.playerTier.label.toUpperCase()}',
+                    state.mode == BattleMode.solo ? '0' : '${state.eloDelta >= 0 ? '+' : ''}${state.eloDelta}',
+                    AppPalette.gold,
+                  ),
                   _buildStat('XP', '+${state.xpGained}', AppPalette.moveLight),
                 ],
               ),

@@ -63,6 +63,9 @@ class BattleState {
     );
   }
 
+  EloTier get playerTier => EloCalculator.resolveTier(playerElo);
+  EloTier get opponentTier => EloCalculator.resolveTier(opponentElo);
+
   String get matchInsight => EloCalculator.describeMatchPerformance(
         playerElo: playerElo,
         opponentElo: opponentElo,
