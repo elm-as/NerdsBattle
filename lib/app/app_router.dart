@@ -17,9 +17,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: '/',
     redirect: (context, state) {
-      final isSignedIn = ref.read(sessionProvider).value != null;
+      final isAllowed = ref.read(sessionProvider).value != null || ref.read(guestModeProvider);
       final isOnSignIn = state.matchedLocation == '/sign-in';
-      if (!isSignedIn) return isOnSignIn ? null : '/sign-in';
+      if (!isAllowed) return isOnSignIn ? null : '/sign-in';
       return isOnSignIn ? '/' : null;
     },
     routes: [
@@ -96,6 +96,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   );
 
   ref.listen(sessionProvider, (_, _) => router.refresh());
+  ref.listen(guestModeProvider, (_, _) => router.refresh());
   ref.onDispose(router.dispose);
   return router;
 });
+
