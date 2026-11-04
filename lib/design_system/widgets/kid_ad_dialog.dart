@@ -8,7 +8,7 @@ import 'premium_pass_modal.dart';
 import 'pressable_button.dart';
 import '../../monetization/data/kid_ad_content.dart';
 
-/// Dialogue publicitaire court de 5 secondes, respectueux des élèves et sans trackers.
+/// Encart éducatif court de 5 secondes, respectueux des élèves et sans pisteurs.
 class KidAdDialog extends StatefulWidget {
   const KidAdDialog({super.key});
 
@@ -16,7 +16,7 @@ class KidAdDialog extends StatefulWidget {
     return showDialog<void>(
       context: context,
       barrierDismissible: false,
-      barrierColor: Colors.black87,
+      barrierColor: Colors.black54,
       builder: (_) => const KidAdDialog(),
     );
   }
@@ -62,10 +62,10 @@ class _KidAdDialogState extends State<KidAdDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: AppPalette.panel,
+      backgroundColor: AppPalette.panelRaised,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppPalette.border),
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: AppPalette.border, width: 1.5),
       ),
       child: Padding(
         padding: const EdgeInsets.all(22),
@@ -75,24 +75,29 @@ class _KidAdDialogState extends State<KidAdDialog> {
           children: [
             Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: AppPalette.night,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: AppPalette.border),
-                  ),
-                  child: Text(
-                    _ad.category.toUpperCase(),
-                    style: AppTypography.label.copyWith(fontSize: 10, color: AppPalette.inkSoft),
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: AppPalette.canvas,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: AppPalette.border),
+                    ),
+                    child: Text(
+                      _ad.category.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.label.copyWith(fontSize: 10, color: AppPalette.inkSoft),
+                    ),
                   ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppPalette.night,
+                    color: AppPalette.warningSurface,
                     borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: AppPalette.duoYellow),
                   ),
                   child: Text(
                     _secondsLeft > 0 ? '${_secondsLeft}s' : 'Prêt',
@@ -101,21 +106,21 @@ class _KidAdDialogState extends State<KidAdDialog> {
                 ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
             Center(
               child: Container(
-                width: 72,
-                height: 72,
+                width: 68,
+                height: 68,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: AppPalette.night,
+                  color: AppPalette.warningSurface,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppPalette.border),
+                  border: Border.all(color: AppPalette.gold, width: 1.5),
                 ),
-                child: Text(_ad.emoji, style: const TextStyle(fontSize: 36)),
+                child: Icon(_ad.icon, color: AppPalette.gold, size: 34),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             Text(
               _ad.title,
               textAlign: TextAlign.center,
@@ -125,26 +130,37 @@ class _KidAdDialogState extends State<KidAdDialog> {
             Text(
               _ad.tagline,
               textAlign: TextAlign.center,
-              style: AppTypography.label.copyWith(color: AppPalette.moveLight),
+              style: AppTypography.label.copyWith(color: AppPalette.duoGreen),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Text(
               _ad.message,
               textAlign: TextAlign.center,
               style: AppTypography.body.copyWith(fontSize: 13, height: 1.4),
             ),
-            const SizedBox(height: 22),
+            const SizedBox(height: 20),
             PressableButton(
-              label: _canSkip ? 'Passer l\'annonce' : 'Patientez ($_secondsLeft s)',
+              label: _canSkip ? 'Continuer' : 'Patientez ($_secondsLeft s)',
               tone: _canSkip ? PressableTone.move : PressableTone.panel,
               onPressed: _canSkip ? () => Navigator.of(context).pop() : null,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             TextButton(
               onPressed: _openPremiumModal,
-              child: Text(
-                '👑 Supprimer les pubs à vie (Pass Premium)',
-                style: AppTypography.label.copyWith(color: AppPalette.gold, fontSize: 12),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.workspace_premium_rounded, color: AppPalette.gold, size: 16),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      'Activer le Pass Sans Pub à vie',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.label.copyWith(color: AppPalette.gold, fontSize: 11),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

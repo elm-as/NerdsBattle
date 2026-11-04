@@ -3,11 +3,13 @@ import 'package:flutter/services.dart';
 
 import '../app_palette.dart';
 import '../app_typography.dart';
+import 'app_brand_assets.dart';
 import 'premium_pass_modal.dart';
 import '../../subjects/data/subjects_registry.dart';
 
-/// Barre supérieure de statut inspirée de Duolingo :
-/// Sélecteur de matière à gauche, et pilules tactiles (Flamme, Elo, VIP) à droite.
+/// Barre supérieure de statut académique :
+/// Sélecteur de matière à gauche (avec contrainte anti-débordement) et
+/// pilules tactiles (Flamme, Elo avec écusson, Pass Sans Pub) à droite.
 class DuoTopBar extends StatelessWidget {
   const DuoTopBar({
     super.key,
@@ -15,6 +17,7 @@ class DuoTopBar extends StatelessWidget {
     required this.elo,
     required this.isPremium,
     this.currentSubject = 'Maths',
+    this.availableLevel,
     this.onSubjectChanged,
   });
 
@@ -22,18 +25,21 @@ class DuoTopBar extends StatelessWidget {
   final int elo;
   final bool isPremium;
   final String currentSubject;
+  final String? availableLevel;
   final ValueChanged<String>? onSubjectChanged;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        _buildSubjectPill(context),
-        const Spacer(),
+        const BrandLogo(size: 32, borderRadius: 8),
+        const SizedBox(width: 8),
+        Flexible(child: _buildSubjectPill(context)),
+        const SizedBox(width: 8),
         _buildStreakPill(context),
-        const SizedBox(width: 8),
+        const SizedBox(width: 6),
         _buildEloPill(context),
-        const SizedBox(width: 8),
+        const SizedBox(width: 6),
         _buildVipPill(context),
       ],
     );
@@ -46,29 +52,30 @@ class DuoTopBar extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: AppPalette.panelRaised,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(color: AppPalette.border, width: 1.5),
           boxShadow: const [
-            BoxShadow(
-              color: AppPalette.borderShadow,
-              offset: Offset(0, 2.5),
-            ),
+            BoxShadow(color: AppPalette.borderShadow, offset: Offset(0, 2)),
           ],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('📐', style: TextStyle(fontSize: 14)),
-            const SizedBox(width: 6),
-            Text(
-              currentSubject,
-              style: AppTypography.label.copyWith(
-                color: AppPalette.ink,
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
+            const Icon(Icons.menu_book_rounded, color: AppPalette.duoBlue, size: 15),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                currentSubject,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.label.copyWith(
+                  color: AppPalette.ink,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: 2),
             const Icon(Icons.arrow_drop_down_rounded, size: 18, color: AppPalette.inkSoft),
           ],
         ),
@@ -83,20 +90,17 @@ class DuoTopBar extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
         decoration: BoxDecoration(
           color: AppPalette.panelRaised,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(color: AppPalette.border, width: 1.5),
           boxShadow: const [
-            BoxShadow(
-              color: AppPalette.borderShadow,
-              offset: Offset(0, 2.5),
-            ),
+            BoxShadow(color: AppPalette.borderShadow, offset: Offset(0, 2)),
           ],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('🔥', style: TextStyle(fontSize: 14)),
-            const SizedBox(width: 4),
+            const Icon(Icons.local_fire_department_rounded, color: AppPalette.duoOrange, size: 16),
+            const SizedBox(width: 3),
             Text(
               '$streakDays',
               style: AppTypography.number.copyWith(
@@ -115,23 +119,20 @@ class DuoTopBar extends StatelessWidget {
     return GestureDetector(
       onTap: () => _showEloDialog(context),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
         decoration: BoxDecoration(
           color: AppPalette.panelRaised,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(color: AppPalette.border, width: 1.5),
           boxShadow: const [
-            BoxShadow(
-              color: AppPalette.borderShadow,
-              offset: Offset(0, 2.5),
-            ),
+            BoxShadow(color: AppPalette.borderShadow, offset: Offset(0, 2)),
           ],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.bolt_rounded, size: 16, color: AppPalette.duoBlue),
-            const SizedBox(width: 3),
+            RankCrestBadge(elo: elo, size: 18, showDivisionTag: false),
+            const SizedBox(width: 4),
             Text(
               '$elo',
               style: AppTypography.number.copyWith(
@@ -152,33 +153,29 @@ class DuoTopBar extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
         decoration: BoxDecoration(
-          color: isPremium
-              ? AppPalette.duoYellow.withValues(alpha: 0.18)
-              : AppPalette.panelRaised,
-          borderRadius: BorderRadius.circular(16),
+          color: isPremium ? AppPalette.warningSurface : AppPalette.panelRaised,
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: isPremium ? AppPalette.duoYellow : AppPalette.border,
             width: 1.5,
           ),
           boxShadow: const [
-            BoxShadow(
-              color: AppPalette.borderShadow,
-              offset: Offset(0, 2.5),
-            ),
+            BoxShadow(color: AppPalette.borderShadow, offset: Offset(0, 2)),
           ],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              isPremium ? '👑' : '❤️',
-              style: const TextStyle(fontSize: 13),
+            Icon(
+              Icons.workspace_premium_rounded,
+              color: isPremium ? AppPalette.duoYellow : AppPalette.inkSoft,
+              size: 15,
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: 3),
             Text(
-              isPremium ? 'VIP' : '5',
+              isPremium ? 'VIP' : 'PRO',
               style: AppTypography.label.copyWith(
-                color: isPremium ? AppPalette.duoYellow : AppPalette.duoRed,
+                color: isPremium ? AppPalette.duoYellow : AppPalette.inkSoft,
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
               ),
@@ -191,70 +188,87 @@ class DuoTopBar extends StatelessWidget {
 
   void _showSubjectPicker(BuildContext context) {
     HapticFeedback.selectionClick();
+    final subjects = SubjectsRegistry.getSubjectsForLevel(availableLevel ?? 'tous');
+
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppPalette.panel,
+      isScrollControlled: true,
+      backgroundColor: AppPalette.panelRaised,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
         return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 42,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: AppPalette.border,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                const Text('CHOISIR UNE MATIÈRE', style: AppTypography.label),
-                const SizedBox(height: 12),
-                ...SubjectsRegistry.all.take(5).map((s) {
-                  final isSelected = s.shortName == currentSubject;
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        onSubjectChanged?.call(s.shortName);
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? AppPalette.duoBlue.withValues(alpha: 0.15)
-                              : AppPalette.panelRaised,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: isSelected ? AppPalette.duoBlue : AppPalette.border,
-                            width: 1.5,
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(s.icon, color: s.flatColor, size: 22),
-                            const SizedBox(width: 12),
-                            Text(s.name, style: AppTypography.title.copyWith(fontSize: 15)),
-                            const Spacer(),
-                            if (isSelected)
-                              const Icon(Icons.check_circle_rounded, color: AppPalette.duoBlue, size: 20),
-                          ],
-                        ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(ctx).size.height * 0.72,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 42,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: AppPalette.border,
+                        borderRadius: BorderRadius.circular(4),
                       ),
                     ),
-                  );
-                }),
-              ],
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('CHOISIR UNE MATIÈRE D\'ARÈNE', style: AppTypography.label),
+                  const SizedBox(height: 12),
+                  Flexible(
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: subjects.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                      itemBuilder: (_, index) {
+                        final s = subjects[index];
+                        final isSelected = s.shortName.toLowerCase() == currentSubject.toLowerCase() ||
+                            s.name.toLowerCase() == currentSubject.toLowerCase() ||
+                            s.id.toLowerCase() == currentSubject.toLowerCase();
+                        return InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            onSubjectChanged?.call(s.id);
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                            decoration: BoxDecoration(
+                              color: isSelected ? AppPalette.infoSurface : AppPalette.canvas,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: isSelected ? AppPalette.duoBlue : AppPalette.border,
+                                width: 1.5,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(s.icon, color: s.flatColor, size: 22),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    s.name,
+                                    style: AppTypography.title.copyWith(fontSize: 15),
+                                  ),
+                                ),
+                                if (isSelected)
+                                  const Icon(Icons.check_circle_rounded, color: AppPalette.duoBlue, size: 20),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -271,18 +285,19 @@ class DuoTopBar extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Row(
           children: [
-            Text('🔥 ', style: TextStyle(fontSize: 22)),
-            Text('Série Quotidienne', style: AppTypography.title),
+            Icon(Icons.local_fire_department_rounded, color: AppPalette.duoOrange, size: 24),
+            SizedBox(width: 8),
+            Expanded(child: Text('Série Quotidienne', style: AppTypography.title)),
           ],
         ),
         content: Text(
-          'Tu as une série de $streakDays jours consécutifs ! Reviens chaque jour faire au moins 1 duel pour garder ta flamme allumée.',
+          'Tu as une série de $streakDays jour(s) consécutif(s). Reviens chaque jour disputer au moins 1 duel pour garder ta régularité académique.',
           style: AppTypography.body,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('SUPER !', style: AppTypography.label.copyWith(color: AppPalette.duoGreen)),
+            child: Text('COMPRIS', style: AppTypography.label.copyWith(color: AppPalette.duoGreen)),
           ),
         ],
       ),
@@ -296,21 +311,21 @@ class DuoTopBar extends StatelessWidget {
       builder: (ctx) => AlertDialog(
         backgroundColor: AppPalette.panelRaised,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.bolt_rounded, color: AppPalette.duoBlue, size: 24),
-            SizedBox(width: 8),
-            Text('Score Elo & Énergie', style: AppTypography.title),
+            RankCrestBadge(elo: elo, size: 28, showDivisionTag: false),
+            const SizedBox(width: 10),
+            const Expanded(child: Text('Classement Elo Officiel', style: AppTypography.title)),
           ],
         ),
         content: Text(
-          'Ton niveau actuel est de $elo Elo. Remporte des duels classés pour gravir les ligues jusqu\'à Grand Maître !',
+          'Ta cote actuelle est de $elo Elo. Remporte des duels classés pour gravir les divisions de Bronze III jusqu\'au rang Légende (3000+ Elo).',
           style: AppTypography.body,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('COMPRIS', style: AppTypography.label.copyWith(color: AppPalette.duoBlue)),
+            child: Text('FERMER', style: AppTypography.label.copyWith(color: AppPalette.duoBlue)),
           ),
         ],
       ),

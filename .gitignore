@@ -46,3 +46,8 @@ app.*.map.json
 
 # Secrets Supabase
 env.json
+
+# Android packages
+*.apk
+*.aab
+*.env

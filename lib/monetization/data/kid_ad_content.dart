@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 /// Modèle de spot publicitaire éducatif et kid-friendly.
 class KidAdContent {
   const KidAdContent({
@@ -5,14 +7,14 @@ class KidAdContent {
     required this.tagline,
     required this.message,
     required this.category,
-    required this.emoji,
+    required this.icon,
   });
 
   final String title;
   final String tagline;
   final String message;
   final String category;
-  final String emoji;
+  final IconData icon;
 
   static const sampleAds = <KidAdContent>[
     KidAdContent(
@@ -21,7 +23,7 @@ class KidAdContent {
       message:
           'Découvre les filières d\'ingénierie et d\'informatique pour transformer l\'Afrique et le monde.',
       category: 'Orientation & Métiers',
-      emoji: '🎓',
+      icon: Icons.school_rounded,
     ),
     KidAdContent(
       title: 'Méthode de Mémorisation Active',
@@ -29,7 +31,7 @@ class KidAdContent {
       message:
           'Faire 3 duels par jour vaut mieux que 5 heures de bachotage la veille de l\'examen.',
       category: 'Astuce d\'Apprentissage',
-      emoji: '🧠',
+      icon: Icons.psychology_rounded,
     ),
     KidAdContent(
       title: 'Olympiades Nationales de Mathématiques',
@@ -37,7 +39,7 @@ class KidAdContent {
       message:
           'Entraîne-toi sur NerdsBattle et prépare les concours d\'excellence scolaire.',
       category: 'Culture & Concours',
-      emoji: '🏆',
+      icon: Icons.emoji_events_rounded,
     ),
     KidAdContent(
       title: 'Club Robotique & Intelligence Artificielle',
@@ -45,7 +47,7 @@ class KidAdContent {
       message:
           'Apprends le code et la logique algorithmique pour créer tes propres applications.',
       category: 'Sciences & Avenir',
-      emoji: '🤖',
+      icon: Icons.smart_toy_rounded,
     ),
   ];
 }

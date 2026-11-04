@@ -41,14 +41,22 @@ class RetentionNotifier extends Notifier<DailyProgressModel> {
   Future<int> claimDailyChest() async {
     if (!state.isChestUnlocked) return 0;
 
+    const rewardXp = 75;
     final updated = state.claimChest();
     state = updated;
     await _repository.saveProgress(updated);
-    return 75; // 75 XP octroyés par le coffre
+    await _repository.awardBonusXp(rewardXp);
+    return rewardXp;
   }
 
   Future<void> completeDailyChallenge() async {
     final updated = state.completeDailyChallenge();
+    state = updated;
+    await _repository.saveProgress(updated);
+  }
+
+  Future<void> advanceStep(int stepIndex) async {
+    final updated = state.advanceStep(stepIndex);
     state = updated;
     await _repository.saveProgress(updated);
   }

@@ -4,64 +4,72 @@ import 'package:nerdsbattle_app/battle/logic/elo_calculator.dart';
 
 void main() {
   group('EloCalculator', () {
-    test('resolveTier classe correctement les élèves par palier', () {
-      expect(EloCalculator.resolveTier(950), EloTier.novice);
-      expect(EloCalculator.resolveTier(1199), EloTier.novice);
-      expect(EloCalculator.resolveTier(1200), EloTier.initie);
-      expect(EloCalculator.resolveTier(1499), EloTier.initie);
-      expect(EloCalculator.resolveTier(1500), EloTier.avance);
-      expect(EloCalculator.resolveTier(1799), EloTier.avance);
-      expect(EloCalculator.resolveTier(1800), EloTier.elite);
-      expect(EloCalculator.resolveTier(2099), EloTier.elite);
-      expect(EloCalculator.resolveTier(2100), EloTier.grandMaitre);
-      expect(EloCalculator.resolveTier(2400), EloTier.grandMaitre);
+    test('resolveTier classe correctement les élèves par ligue', () {
+      expect(EloCalculator.resolveTier(950), EloTier.bronze);
+      expect(EloCalculator.resolveTier(1199), EloTier.bronze);
+      expect(EloCalculator.resolveTier(1200), EloTier.silver);
+      expect(EloCalculator.resolveTier(1499), EloTier.silver);
+      expect(EloCalculator.resolveTier(1500), EloTier.gold);
+      expect(EloCalculator.resolveTier(1799), EloTier.gold);
+      expect(EloCalculator.resolveTier(1800), EloTier.platinum);
+      expect(EloCalculator.resolveTier(2099), EloTier.platinum);
+      expect(EloCalculator.resolveTier(2100), EloTier.diamond);
+      expect(EloCalculator.resolveTier(2399), EloTier.diamond);
+      expect(EloCalculator.resolveTier(2400), EloTier.legend);
+    });
+
+    test('resolveDivision et formatFullRank retournent la sous-division romaine exacte', () {
+      expect(EloCalculator.resolveDivision(1220), 'III');
+      expect(EloCalculator.resolveDivision(1350), 'II');
+      expect(EloCalculator.resolveDivision(1450), 'I');
+      expect(EloCalculator.resolveDivision(2450), '');
+      expect(EloCalculator.formatFullRank(1620), 'Or II');
+      expect(EloCalculator.formatFullRank(2500), 'Légende');
     });
 
     test('la valeur d\'une victoire diminue drastiquement à mesure qu\'on monte de rang', () {
-      // Victoire à niveau égal pour chaque palier
-      final noviceWin = EloCalculator.calculateDelta(
+      final bronzeWin = EloCalculator.calculateDelta(
         playerElo: 1000,
         opponentElo: 1000,
         outcome: BattleOutcome.victory,
       );
-      final initieWin = EloCalculator.calculateDelta(
+      final silverWin = EloCalculator.calculateDelta(
         playerElo: 1300,
         opponentElo: 1300,
         outcome: BattleOutcome.victory,
       );
-      final avanceWin = EloCalculator.calculateDelta(
+      final goldWin = EloCalculator.calculateDelta(
         playerElo: 1600,
         opponentElo: 1600,
         outcome: BattleOutcome.victory,
       );
-      final eliteWin = EloCalculator.calculateDelta(
+      final platinumWin = EloCalculator.calculateDelta(
         playerElo: 1900,
         opponentElo: 1900,
         outcome: BattleOutcome.victory,
       );
-      final grandMaitreWin = EloCalculator.calculateDelta(
+      final diamondWin = EloCalculator.calculateDelta(
         playerElo: 2200,
         opponentElo: 2200,
         outcome: BattleOutcome.victory,
       );
 
       // Vérification de la rareté progressive : 20 > 16 > 12 > 8 > 5
-      expect(noviceWin, 20);
-      expect(initieWin, 16);
-      expect(avanceWin, 12);
-      expect(eliteWin, 8);
-      expect(grandMaitreWin, 5);
+      expect(bronzeWin, 20);
+      expect(silverWin, 16);
+      expect(goldWin, 12);
+      expect(platinumWin, 8);
+      expect(diamondWin, 5);
     });
 
-    test('à haut rang (Grand Maître), une victoire facile ne rapporte que +1 Elo', () {
-      final gmWinAgainstUnderdog = EloCalculator.calculateDelta(
+    test('à haut rang (Diamant/Légende), une victoire facile ne rapporte que +1 Elo', () {
+      final highTierWinAgainstUnderdog = EloCalculator.calculateDelta(
         playerElo: 2200,
         opponentElo: 1800,
         outcome: BattleOutcome.victory,
       );
 
-      // Le +1 est extrêmement difficile à obtenir et vaut de l'or
-      expect(gmWinAgainstUnderdog, 1);
+      expect(highTierWinAgainstUnderdog, 1);
     });
 
     test('à haut rang, la défaite contre plus faible est très asymétrique', () {
@@ -78,7 +86,6 @@ void main() {
 
       expect(gmWin, 1);
       expect(gmLoss, lessThanOrEqualTo(-9));
-      // Il faut au moins 9 victoires parfaites pour rattraper une seule défaite !
       expect(gmLoss.abs(), greaterThan(gmWin * 8));
     });
 

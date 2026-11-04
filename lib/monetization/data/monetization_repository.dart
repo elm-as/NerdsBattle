@@ -1,11 +1,12 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Dépôt d'accès à l'état de monétisation et au statut Premium de l'élève.
+/// Aucun état global statique : l'instance est gérée par Riverpod.
 class MonetizationRepository {
   MonetizationRepository([this._client]);
 
   final SupabaseClient? _client;
-  static bool _cachedIsPremium = false;
+  bool _sessionIsPremium = false;
 
   Future<bool> fetchIsPremium() async {
     final client = _client;
@@ -19,18 +20,18 @@ class MonetizationRepository {
             .maybeSingle();
 
         if (row != null && row['is_premium'] != null) {
-          _cachedIsPremium = (row['is_premium'] as bool?) ?? false;
-          return _cachedIsPremium;
+          _sessionIsPremium = (row['is_premium'] as bool?) ?? false;
+          return _sessionIsPremium;
         }
       } catch (_) {
         // Tolérance réseau
       }
     }
-    return _cachedIsPremium;
+    return _sessionIsPremium;
   }
 
   Future<void> saveIsPremium(bool isPremium) async {
-    _cachedIsPremium = isPremium;
+    _sessionIsPremium = isPremium;
 
     final client = _client;
     final user = client?.auth.currentUser;

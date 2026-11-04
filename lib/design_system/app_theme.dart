@@ -3,27 +3,45 @@ import 'package:flutter/material.dart';
 import 'app_palette.dart';
 import 'app_typography.dart';
 
-/// Thème unique (sombre) : l'app se joue surtout le soir, en révision.
+/// Thème clair académique (« Academic Light Studio ») pensé pour la révision
+/// scolaire quotidienne sur papier crème `#F5F3EE` et cartes `#FFFFFF`.
 ThemeData buildAppTheme() {
   final scheme = ColorScheme.fromSeed(
     seedColor: AppPalette.move,
-    brightness: Brightness.dark,
+    brightness: Brightness.light,
   ).copyWith(
     primary: AppPalette.move,
-    onPrimary: AppPalette.night,
+    onPrimary: AppPalette.onAccent,
     secondary: AppPalette.gold,
-    surface: AppPalette.canvas,
+    onSecondary: AppPalette.onAccent,
+    surface: AppPalette.panelRaised,
     onSurface: AppPalette.ink,
     error: AppPalette.loss,
+    onError: AppPalette.onAccent,
     outline: AppPalette.border,
   );
 
   return ThemeData(
     useMaterial3: true,
+    brightness: Brightness.light,
     colorScheme: scheme,
     scaffoldBackgroundColor: AppPalette.canvas,
     fontFamily: AppTypography.textFamily,
     splashFactory: NoSplash.splashFactory,
+    appBarTheme: const AppBarTheme(
+      backgroundColor: AppPalette.canvas,
+      foregroundColor: AppPalette.ink,
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: AppPalette.panelRaised,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: AppPalette.border, width: 1.5),
+      ),
+    ),
     inputDecorationTheme: _inputTheme(),
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
@@ -35,20 +53,20 @@ ThemeData buildAppTheme() {
 }
 
 InputDecorationTheme _inputTheme() {
-  OutlineInputBorder border(Color color) => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide(color: color, width: 1.5),
+  OutlineInputBorder border(Color color, [double width = 1.5]) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: color, width: width),
       );
 
   return InputDecorationTheme(
     filled: true,
-    fillColor: AppPalette.night,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-    hintStyle: AppTypography.body.copyWith(color: AppPalette.inkMute),
-    labelStyle: AppTypography.body,
+    fillColor: AppPalette.panelRaised,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    hintStyle: AppTypography.body.copyWith(color: AppPalette.inkMute, fontSize: 14),
+    labelStyle: AppTypography.body.copyWith(color: AppPalette.ink),
     enabledBorder: border(AppPalette.border),
-    focusedBorder: border(AppPalette.move),
+    focusedBorder: border(AppPalette.move, 2.0),
     errorBorder: border(AppPalette.loss),
-    focusedErrorBorder: border(AppPalette.loss),
+    focusedErrorBorder: border(AppPalette.loss, 2.0),
   );
 }

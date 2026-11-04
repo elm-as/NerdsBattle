@@ -7,6 +7,8 @@ class DailyProgressModel {
     this.chestClaimedToday = false,
     this.streakFreezeAvailable = true,
     this.dailyChallengeCompleted = false,
+    this.currentStepIndex = 0,
+    this.completedSteps = const [0],
   });
 
   factory DailyProgressModel.initial(DateTime now) => DailyProgressModel(
@@ -16,6 +18,8 @@ class DailyProgressModel {
         chestClaimedToday: false,
         streakFreezeAvailable: true,
         dailyChallengeCompleted: false,
+        currentStepIndex: 0,
+        completedSteps: const [0],
       );
 
   factory DailyProgressModel.fromJson(Map<String, dynamic> json) =>
@@ -30,6 +34,11 @@ class DailyProgressModel {
             (json['streak_freeze_available'] as bool?) ?? true,
         dailyChallengeCompleted:
             (json['daily_challenge_completed'] as bool?) ?? false,
+        currentStepIndex: (json['current_step_index'] as num?)?.toInt() ?? 0,
+        completedSteps: (json['completed_steps'] as List<dynamic>?)
+                ?.map((e) => (e as num).toInt())
+                .toList() ??
+            const [0],
       );
 
   final DateTime lastActiveDate;
@@ -38,6 +47,8 @@ class DailyProgressModel {
   final bool chestClaimedToday;
   final bool streakFreezeAvailable;
   final bool dailyChallengeCompleted;
+  final int currentStepIndex;
+  final List<int> completedSteps;
 
   bool get isChestUnlocked => duelsToday >= 3 && !chestClaimedToday;
 
@@ -104,6 +115,16 @@ class DailyProgressModel {
     return copyWith(dailyChallengeCompleted: true);
   }
 
+  /// Fait progresser l'élève sur le sentier après une victoire ou un quiz réussi.
+  DailyProgressModel advanceStep(int stepIndex) {
+    final updatedCompleted = {...completedSteps, stepIndex}.toList()..sort();
+    final nextStep = (stepIndex + 1).clamp(0, 6);
+    return copyWith(
+      completedSteps: updatedCompleted,
+      currentStepIndex: nextStep > currentStepIndex ? nextStep : currentStepIndex,
+    );
+  }
+
   DailyProgressModel copyWith({
     DateTime? lastActiveDate,
     int? streakDays,
@@ -111,6 +132,8 @@ class DailyProgressModel {
     bool? chestClaimedToday,
     bool? streakFreezeAvailable,
     bool? dailyChallengeCompleted,
+    int? currentStepIndex,
+    List<int>? completedSteps,
   }) {
     return DailyProgressModel(
       lastActiveDate: lastActiveDate ?? this.lastActiveDate,
@@ -121,6 +144,8 @@ class DailyProgressModel {
           streakFreezeAvailable ?? this.streakFreezeAvailable,
       dailyChallengeCompleted:
           dailyChallengeCompleted ?? this.dailyChallengeCompleted,
+      currentStepIndex: currentStepIndex ?? this.currentStepIndex,
+      completedSteps: completedSteps ?? this.completedSteps,
     );
   }
 
@@ -131,5 +156,7 @@ class DailyProgressModel {
         'chest_claimed_today': chestClaimedToday,
         'streak_freeze_available': streakFreezeAvailable,
         'daily_challenge_completed': dailyChallengeCompleted,
+        'current_step_index': currentStepIndex,
+        'completed_steps': completedSteps,
       };
 }

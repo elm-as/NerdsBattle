@@ -1,31 +1,59 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../design_system/app_palette.dart';
 import '../../design_system/app_typography.dart';
+import '../../design_system/widgets/app_brand_assets.dart';
 import '../../design_system/widgets/pressable_button.dart';
 import '../logic/auth_providers.dart';
 
 enum _AuthMode { signIn, signUp }
 
-/// Écran d'authentification gamifié style Duolingo avec coach NerdOwi et mode invité.
+/// Écran d'authentification NerdsBattle avec mode invité, création de compte et redirection `?next=`.
 class SignInScreen extends ConsumerStatefulWidget {
-  const SignInScreen({super.key});
+  const SignInScreen({
+    super.key,
+    this.initialSignUp = false,
+    this.nextPath,
+  });
+
+  final bool initialSignUp;
+  final String? nextPath;
 
   @override
   ConsumerState<SignInScreen> createState() => _SignInScreenState();
 }
 
 class _SignInScreenState extends ConsumerState<SignInScreen> {
+  final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  var _mode = _AuthMode.signIn;
+  late _AuthMode _mode;
   var _isBusy = false;
   var _obscurePassword = true;
   String? _errorMessage;
+  String? _infoMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _mode = widget.initialSignUp ? _AuthMode.signUp : _AuthMode.signIn;
+  }
+
+  @override
+  void didUpdateWidget(covariant SignInScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialSignUp != widget.initialSignUp) {
+      _mode = widget.initialSignUp ? _AuthMode.signUp : _AuthMode.signIn;
+      _errorMessage = null;
+      _infoMessage = null;
+    }
+  }
 
   @override
   void dispose() {
+    _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -35,6 +63,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     setState(() {
       _isBusy = true;
       _errorMessage = null;
+      _infoMessage = null;
     });
     try {
       await action();
@@ -46,9 +75,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   }
 
   void _handleEmailSubmit() {
+    final name = _nameController.text.trim();
     final email = _emailController.text.trim();
     final password = _passwordController.text;
 
+    if (_mode == _AuthMode.signUp && name.isEmpty) {
+      setState(() => _errorMessage = 'Renseigne ton prénom ou pseudo.');
+      return;
+    }
     if (email.isEmpty) {
       setState(() => _errorMessage = 'Veuillez renseigner votre adresse e-mail.');
       return;
@@ -59,24 +93,37 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     }
 
     final repository = ref.read(authRepositoryProvider);
-    _runAuthAction(() => _mode == _AuthMode.signIn
-        ? repository.signInWithEmail(email: email, password: password)
-        : repository.signUpWithEmail(email: email, password: password));
+    _runAuthAction(() async {
+      if (_mode == _AuthMode.signIn) {
+        await repository.signInWithEmail(email: email, password: password);
+        return;
+      }
+      final hasImmediateSession = await repository.signUpWithEmail(
+        email: email,
+        password: password,
+        name: name,
+      );
+      if (!hasImmediateSession && mounted) {
+        setState(() {
+          _infoMessage =
+              'Compte créé ! Vérifie ta boîte mail pour confirmer ton adresse puis connecte-toi.';
+          _mode = _AuthMode.signIn;
+        });
+      }
+    });
   }
 
   void _handleGoogleSignIn() {
     _runAuthAction(ref.read(authRepositoryProvider).signInWithGoogle);
   }
 
-  void _handleGuestMode() {
-    ref.read(guestModeProvider.notifier).enableGuestMode();
-  }
-
+  void _handleDismissToHome() => context.go('/');
 
   void _handleModeToggle() {
     setState(() {
       _mode = _mode == _AuthMode.signIn ? _AuthMode.signUp : _AuthMode.signIn;
       _errorMessage = null;
+      _infoMessage = null;
     });
   }
 
@@ -88,9 +135,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         child: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
           children: [
-            const SizedBox(height: 12),
-            _buildMascotHeader(),
-            const SizedBox(height: 28),
+            const SizedBox(height: 8),
+            _buildBrandHeader(),
+            const SizedBox(height: 24),
             _buildForm(),
           ],
         ),
@@ -98,25 +145,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     );
   }
 
-  Widget _buildMascotHeader() {
+  Widget _buildBrandHeader() {
     final isSignIn = _mode == _AuthMode.signIn;
     return Column(
       children: [
-        Container(
-          width: 76,
-          height: 76,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppPalette.duoGreen.withValues(alpha: 0.18),
-            border: Border.all(color: AppPalette.duoGreen, width: 2.5),
-            boxShadow: const [
-              BoxShadow(color: AppPalette.borderShadow, offset: Offset(0, 4)),
-            ],
-          ),
-          alignment: Alignment.center,
-          child: const Text('🦉', style: TextStyle(fontSize: 40)),
-        ),
-        const SizedBox(height: 16),
+        const BrandLogo(size: 72),
+        const SizedBox(height: 14),
         Text(
           'NERDSBATTLE',
           style: AppTypography.label.copyWith(
@@ -128,13 +162,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         ),
         const SizedBox(height: 6),
         Text(
-          isSignIn ? 'Reprends la partie !' : 'Ouvre ton premier coup !',
+          isSignIn ? 'Reprends la partie !' : 'Rejoins l\'Arène !',
           style: AppTypography.display.copyWith(fontSize: 26, fontWeight: FontWeight.w900),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 6),
         Text(
-          'Défie tes camarades, révise ton bac et grimpe les ligues.',
+          'Défie tes camarades, révise tes cours et grimpe les ligues nationales.',
           style: AppTypography.body.copyWith(fontSize: 14),
           textAlign: TextAlign.center,
         ),
@@ -148,6 +182,18 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (!isSignIn) ...[
+            TextField(
+              controller: _nameController,
+              textCapitalization: TextCapitalization.words,
+              autofillHints: const [AutofillHints.givenName, AutofillHints.username],
+              decoration: const InputDecoration(
+                hintText: 'Ton prénom ou pseudo (ex: Kouamé)',
+                prefixIcon: Icon(Icons.person_outline_rounded, color: AppPalette.inkMute),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           TextField(
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
@@ -176,9 +222,25 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             ),
             onSubmitted: (_) => _handleEmailSubmit(),
           ),
+          if (_infoMessage != null) ...[
+            const SizedBox(height: 14),
+            _buildBanner(
+              text: _infoMessage!,
+              surface: AppPalette.successSurface,
+              border: AppPalette.duoGreen,
+              ink: AppPalette.duoGreenShadow,
+              icon: Icons.check_circle_outline_rounded,
+            ),
+          ],
           if (_errorMessage != null) ...[
             const SizedBox(height: 14),
-            _buildErrorCard(_errorMessage!),
+            _buildBanner(
+              text: _errorMessage!,
+              surface: AppPalette.errorSurface,
+              border: AppPalette.duoRed,
+              ink: AppPalette.duoRedShadow,
+              icon: Icons.error_outline_rounded,
+            ),
           ],
           const SizedBox(height: 22),
           PressableButton(
@@ -189,9 +251,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           ),
           const SizedBox(height: 12),
           PressableButton(
-            label: 'Tester en mode invité 🚀',
-            tone: PressableTone.blue,
-            onPressed: _isBusy ? null : _handleGuestMode,
+            label: 'Explorer sans compte',
+            tone: PressableTone.panel,
+            onPressed: _isBusy ? null : _handleDismissToHome,
           ),
           const SizedBox(height: 12),
           PressableButton(
@@ -203,7 +265,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           TextButton(
             onPressed: _handleModeToggle,
             child: Text(
-              isSignIn ? 'Pas encore de compte ? Inscris-toi' : 'Déjà inscrit ? Connecte-toi',
+              isSignIn
+                  ? 'Pas encore de compte ? Inscris-toi'
+                  : 'Déjà inscrit ? Connecte-toi',
               style: AppTypography.body.copyWith(
                 color: AppPalette.duoGreen,
                 fontWeight: FontWeight.w700,
@@ -215,25 +279,31 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     );
   }
 
-  Widget _buildErrorCard(String error) {
+  Widget _buildBanner({
+    required String text,
+    required Color surface,
+    required Color border,
+    required Color ink,
+    required IconData icon,
+  }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF38161A),
+        color: surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppPalette.duoRed, width: 1.5),
+        border: Border.all(color: border, width: 1.5),
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline_rounded, color: AppPalette.duoRed, size: 20),
+          Icon(icon, color: ink, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              error,
+              text,
               style: AppTypography.body.copyWith(
-                color: AppPalette.duoRed,
+                color: ink,
                 fontSize: 13,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),

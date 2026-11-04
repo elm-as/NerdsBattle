@@ -1,13 +1,14 @@
 import 'dart:math';
 import 'battle_state.dart';
 
-/// Paliers de classement compétitif dans NerdsBattle.
+/// Ligues officielles de classement compétitif dans NerdsBattle.
 enum EloTier {
-  novice('Novice', 40, 3),
-  initie('Initié', 32, 3),
-  avance('Avancé', 24, 2),
-  elite('Élite', 16, 1),
-  grandMaitre('Grand Maître', 10, 1);
+  bronze('Bronze', 40, 3),
+  silver('Argent', 32, 3),
+  gold('Or', 24, 2),
+  platinum('Platine', 16, 1),
+  diamond('Diamant', 10, 1),
+  legend('Légende', 10, 1);
 
   const EloTier(this.label, this.kFactor, this.minWinDelta);
 
@@ -20,13 +21,20 @@ enum EloTier {
 ///
 /// Plus un élève progresse dans les hautes sphères du classement, plus les points
 /// deviennent rares et difficiles à décrocher (« l'Elo gagne en valeur ») :
-/// - Novice (< 1200) : K = 40, progression stimulante et gains généreux (+15 à +36).
-/// - Initié (1200-1499) : K = 32, rythme standard de compétition (+10 à +25).
-/// - Avancé (1500-1799) : K = 24, résistance accrue (+6 à +18).
-/// - Élite (1800-2099) : K = 16, chaque point est cher (+3 à +12, minWin = +1).
-/// - Grand Maître (>= 2100) : K = 10, sommet national où chaque point vaut de l'or (+1 à +8).
+/// - Bronze (< 1000) : K = 40, progression stimulante et gains généreux.
+/// - Argent (1000-1499) : K = 32, rythme standard de compétition.
+/// - Or (1500-1799) : K = 24, résistance accrue.
+/// - Platine (1800-2099) : K = 16, chaque point est cher (minWin = +1).
+/// - Diamant (2100-2399) : K = 12, élite académique.
+/// - Légende (>= 2400) : K = 10, sommet national où chaque point vaut de l'or.
 class EloCalculator {
   const EloCalculator._();
+
+  /// Elo de départ officiel d'un nouvel élève inscrit.
+  static const int initialElo = 400;
+
+  /// Plancher Elo absolu.
+  static const int minElo = 200;
 
   /// Perte minimale garantie en cas de défaite.
   static const int minLossDelta = 2;
@@ -34,13 +42,31 @@ class EloCalculator {
   /// Variation absolue maximale pour un match unique.
   static const int maxDelta = 36;
 
-  /// Détermine le palier de classement compétitif selon l'Elo actuel.
+  /// Détermine la ligue compétitive selon l'Elo actuel.
   static EloTier resolveTier(int elo) {
-    if (elo < 1200) return EloTier.novice;
-    if (elo < 1500) return EloTier.initie;
-    if (elo < 1800) return EloTier.avance;
-    if (elo < 2100) return EloTier.elite;
-    return EloTier.grandMaitre;
+    if (elo < 1200) return EloTier.bronze;
+    if (elo < 1500) return EloTier.silver;
+    if (elo < 1800) return EloTier.gold;
+    if (elo < 2100) return EloTier.platinum;
+    if (elo < 2400) return EloTier.diamond;
+    return EloTier.legend;
+  }
+
+  /// Détermine la sous-division romaine ('III', 'II', 'I') au sein de la ligue.
+  static String resolveDivision(int elo) {
+    if (elo >= 2400) return '';
+    final sub = elo.clamp(0, 2399) % 300;
+    if (sub < 100) return 'III';
+    if (sub < 200) return 'II';
+    return 'I';
+  }
+
+  /// Retourne l'intitulé complet du rang (ex: "Or II" ou "Légende").
+  static String formatFullRank(int elo) {
+    final tier = resolveTier(elo);
+    final division = resolveDivision(elo);
+    if (division.isEmpty) return tier.label;
+    return '${tier.label} $division';
   }
 
   /// Retourne le facteur de volatilité K adapté au niveau du joueur.
@@ -64,7 +90,6 @@ class EloCalculator {
     final tier = resolveTier(playerElo);
     final kFactor = tier.kFactor;
 
-    // Calcul de l'espérance de score E = 1 / (1 + 10^((Rb - Ra) / 400))
     final eloDifference = (opponentElo - playerElo).clamp(-400, 400);
     final exponent = eloDifference / 400.0;
     final expectedScore = 1.0 / (1.0 + pow(10.0, exponent));
@@ -96,7 +121,7 @@ class EloCalculator {
     final diff = opponentElo - playerElo;
 
     if (outcome == BattleOutcome.victory) {
-      if (tier == EloTier.grandMaitre || tier == EloTier.elite) {
+      if (tier == EloTier.legend || tier == EloTier.diamond || tier == EloTier.platinum) {
         return 'Victoire au sommet (${tier.label}) : chaque point arraché vaut de l\'or.';
       }
       if (diff >= 100) return 'Exploit face à un adversaire nettement supérieur !';

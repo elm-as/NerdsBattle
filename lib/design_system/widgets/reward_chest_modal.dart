@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../app_palette.dart';
 import '../app_typography.dart';
 import 'pressable_button.dart';
+import '../../profile/logic/profile_providers.dart';
 import '../../retention/logic/retention_providers.dart';
 
 /// Modale d'ouverture et de déblocage du Coffre de Récompenses Quotidien.
@@ -15,7 +16,7 @@ class RewardChestModal extends ConsumerStatefulWidget {
     HapticFeedback.mediumImpact();
     return showDialog<void>(
       context: context,
-      barrierColor: Colors.black87,
+      barrierColor: Colors.black54,
       builder: (_) => const RewardChestModal(),
     );
   }
@@ -53,96 +54,129 @@ class _RewardChestModalState extends ConsumerState<RewardChestModal>
   Future<void> _handleOpenChest() async {
     HapticFeedback.heavyImpact();
     await ref.read(retentionNotifierProvider.notifier).claimDailyChest();
-    setState(() => _isOpened = true);
+    ref.invalidate(currentProfileProvider);
+    if (mounted) {
+      setState(() => _isOpened = true);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final retention = ref.watch(retentionNotifierProvider);
+    final alreadyClaimed = retention.chestClaimedToday || _isOpened;
+    final isUnlocked = retention.duelsToday >= 3;
+
     return Dialog(
-      backgroundColor: AppPalette.panel,
+      backgroundColor: AppPalette.panelRaised,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppPalette.border),
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: AppPalette.border, width: 2),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(22),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
-                const Text('COFFRE DU JOUR', style: AppTypography.label),
-                const Spacer(),
+                const Expanded(
+                  child: Text('COFFRE DE RÉVISION DU JOUR', style: AppTypography.label),
+                ),
                 IconButton(
                   icon: const Icon(Icons.close, color: AppPalette.inkSoft, size: 20),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             ScaleTransition(
               scale: _scaleAnimation,
               child: Container(
-                height: 110,
+                height: 92,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: AppPalette.night,
+                  color: alreadyClaimed
+                      ? AppPalette.successSurface
+                      : (isUnlocked ? AppPalette.warningSurface : AppPalette.canvas),
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: _isOpened ? AppPalette.gold : AppPalette.move,
-                    width: 2,
+                    color: alreadyClaimed
+                        ? AppPalette.duoGreen
+                        : (isUnlocked ? AppPalette.duoYellow : AppPalette.border),
+                    width: 2.5,
                   ),
                 ),
-                child: Text(
-                  _isOpened ? '💎' : '🎁',
-                  style: const TextStyle(fontSize: 54),
+                child: Icon(
+                  alreadyClaimed
+                      ? Icons.military_tech_rounded
+                      : (isUnlocked ? Icons.workspace_premium_rounded : Icons.lock_rounded),
+                  color: alreadyClaimed
+                      ? AppPalette.duoGreen
+                      : (isUnlocked ? AppPalette.duoYellow : AppPalette.inkSoft),
+                  size: 46,
                 ),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
             Text(
-              _isOpened ? 'RÉCOMPENSES RÉCUPÉRÉES !' : '3 DUELS TERMINÉS !',
+              alreadyClaimed
+                  ? 'COFFRE DÉJÀ RÉCUPÉRÉ'
+                  : (isUnlocked ? 'COFFRE DÉBLOQUÉ !' : 'COFFRE VERROUILLÉ (${retention.duelsToday}/3)'),
               textAlign: TextAlign.center,
               style: AppTypography.title.copyWith(
-                color: _isOpened ? AppPalette.gold : AppPalette.ink,
+                color: alreadyClaimed
+                    ? AppPalette.duoGreen
+                    : (isUnlocked ? AppPalette.duoYellow : AppPalette.ink),
+                fontSize: 18,
               ),
             ),
             const SizedBox(height: 8),
             Text(
-              _isOpened
-                  ? 'Félicitations pour ta régularité aujourd\'hui !'
-                  : 'Ouvre ton coffre pour récupérer tes points d\'expérience et ton gel de flamme.',
+              alreadyClaimed
+                  ? 'Tes +75 XP et ton gel de série ont été ajoutés à ton profil. Reviens demain !'
+                  : (isUnlocked
+                      ? 'Bravo pour tes 3 duels ! Ouvre le coffre pour créditer +75 XP et recharger ton gel de série.'
+                      : 'Termine encore ${3 - retention.duelsToday} duel(s) aujourd\'hui pour ouvrir ce coffre.'),
               textAlign: TextAlign.center,
-              style: AppTypography.body,
+              style: AppTypography.body.copyWith(fontSize: 13, height: 1.4),
             ),
-            const SizedBox(height: 20),
-            if (_isOpened) ...[
+            const SizedBox(height: 18),
+            if (alreadyClaimed) ...[
               Container(
-                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
                 decoration: BoxDecoration(
-                  color: AppPalette.night,
-                  borderRadius: BorderRadius.circular(10),
+                  color: AppPalette.canvas,
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: AppPalette.border),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceEvenly,
+                  spacing: 12,
+                  runSpacing: 8,
                   children: [
-                    _buildRewardBadge('⚡ +75 XP', AppPalette.moveLight),
-                    _buildRewardBadge('🔥 1 Gel Sauvé', AppPalette.gold),
+                    _buildRewardBadge(Icons.bolt_rounded, '+75 XP Crédités', AppPalette.duoGreen),
+                    _buildRewardBadge(Icons.shield_rounded, '1 Gel Actif', AppPalette.duoYellow),
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
               PressableButton(
-                label: 'Continuer',
+                label: 'Fermer',
+                tone: PressableTone.panel,
                 onPressed: () => Navigator.of(context).pop(),
+              ),
+            ] else if (isUnlocked) ...[
+              PressableButton(
+                label: 'Ouvrir le coffre (+75 XP)',
+                tone: PressableTone.gold,
+                onPressed: _handleOpenChest,
               ),
             ] else ...[
               PressableButton(
-                label: 'Ouvrir le coffre',
-                tone: PressableTone.gold,
-                onPressed: _handleOpenChest,
+                label: 'Continuer les révisions',
+                tone: PressableTone.green,
+                onPressed: () => Navigator.of(context).pop(),
               ),
             ],
           ],
@@ -151,10 +185,19 @@ class _RewardChestModalState extends ConsumerState<RewardChestModal>
     );
   }
 
-  Widget _buildRewardBadge(String label, Color color) {
-    return Text(
-      label,
-      style: AppTypography.label.copyWith(color: color, fontSize: 13),
+  Widget _buildRewardBadge(IconData icon, String label, Color color) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: color, size: 18),
+        const SizedBox(width: 5),
+        Flexible(
+          child: Text(
+            label,
+            style: AppTypography.label.copyWith(color: color, fontSize: 12),
+          ),
+        ),
+      ],
     );
   }
 }

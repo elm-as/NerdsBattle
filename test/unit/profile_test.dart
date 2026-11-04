@@ -31,6 +31,23 @@ void main() {
       expect(profile.name, 'Élève Anonyme');
       expect(profile.elo, 1000);
       expect(profile.levelId, isNull);
+      expect(profile.isProfileCompleted, isFalse);
+    });
+
+    test('détecte un profil complété avec matières et calcule le winRatio', () {
+      final json = {
+        'id': 'usr_789',
+        'name': 'Aya',
+        'elo': 1200,
+        'level_id': 'terminale-c',
+        'subjects': ['maths', 'physique'],
+        'wins': 8,
+        'losses': 2,
+      };
+      final profile = PlayerProfile.fromJson(json);
+
+      expect(profile.isProfileCompleted, isTrue);
+      expect(profile.winRatio, 80.0);
     });
   });
 }

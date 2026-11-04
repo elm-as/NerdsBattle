@@ -29,6 +29,7 @@ class OpponentAnsweredEvent extends RealtimeBattleEvent {
 }
 
 /// Service de communication en direct (WebSockets via Supabase Realtime Broadcast).
+/// Inclut un accusé de réception (`player_ack`) pour synchroniser hôte et invité.
 class RealtimeBattleService {
   RealtimeBattleService(this._client);
 
@@ -53,29 +54,64 @@ class RealtimeBattleService {
       await leaveChannel();
       final channel = client.channel('battle:$channelId');
       _channel = channel;
+      final selfId = client.auth.currentUser?.id ??
+          'guest_${DateTime.now().millisecondsSinceEpoch}';
 
-      channel.onBroadcast(event: 'player_joined', callback: (payload) {
-        final currentUserId = client.auth.currentUser?.id;
-        final senderId = payload['user_id'] as String?;
-        if (senderId != null && senderId != currentUserId) {
-          _controller?.add(OpponentJoinedEvent(
-            opponentId: senderId,
-            opponentName: (payload['name'] as String?) ?? 'Adversaire',
-            opponentElo: (payload['elo'] as num?)?.toInt() ?? 1000,
-          ));
-        }
-      });
+      channel.onBroadcast(
+        event: 'player_joined',
+        callback: (payload) {
+          final senderId = payload['user_id'] as String?;
+          if (senderId != null && senderId != selfId) {
+            _controller?.add(
+              OpponentJoinedEvent(
+                opponentId: senderId,
+                opponentName: (payload['name'] as String?) ?? 'Adversaire',
+                opponentElo: (payload['elo'] as num?)?.toInt() ?? 1000,
+              ),
+            );
+            // Répondre immédiatement à l'invité pour que les deux joueurs démarrent
+            channel.sendBroadcastMessage(
+              event: 'player_ack',
+              payload: {
+                'user_id': selfId,
+                'name': playerName,
+                'elo': playerElo,
+              },
+            );
+          }
+        },
+      );
 
-      channel.onBroadcast(event: 'player_answer', callback: (payload) {
-        final currentUserId = client.auth.currentUser?.id;
-        final senderId = payload['user_id'] as String?;
-        if (senderId != null && senderId != currentUserId) {
-          _controller?.add(OpponentAnsweredEvent(
-            questionIndex: (payload['question_index'] as num?)?.toInt() ?? 0,
-            answerIndex: (payload['answer_index'] as num?)?.toInt() ?? -1,
-          ));
-        }
-      });
+      channel.onBroadcast(
+        event: 'player_ack',
+        callback: (payload) {
+          final senderId = payload['user_id'] as String?;
+          if (senderId != null && senderId != selfId) {
+            _controller?.add(
+              OpponentJoinedEvent(
+                opponentId: senderId,
+                opponentName: (payload['name'] as String?) ?? 'Adversaire',
+                opponentElo: (payload['elo'] as num?)?.toInt() ?? 1000,
+              ),
+            );
+          }
+        },
+      );
+
+      channel.onBroadcast(
+        event: 'player_answer',
+        callback: (payload) {
+          final senderId = payload['user_id'] as String?;
+          if (senderId != null && senderId != selfId) {
+            _controller?.add(
+              OpponentAnsweredEvent(
+                questionIndex: (payload['question_index'] as num?)?.toInt() ?? 0,
+                answerIndex: (payload['answer_index'] as num?)?.toInt() ?? -1,
+              ),
+            );
+          }
+        },
+      );
 
       channel.subscribe();
 
@@ -83,7 +119,7 @@ class RealtimeBattleService {
       await channel.sendBroadcastMessage(
         event: 'player_joined',
         payload: {
-          'user_id': client.auth.currentUser?.id ?? 'guest_${DateTime.now().millisecondsSinceEpoch}',
+          'user_id': selfId,
           'name': playerName,
           'elo': playerElo,
         },

@@ -1,28 +1,38 @@
-# NerdsBattle — app mobile (Flutter)
+# NerdsBattle — Application Mobile Académique (Flutter)
 
-Portage natif de NerdsBattle (révisions en duel, Supabase). Android et iOS uniquement.
-UI/UX gamifiée et tactile inspirée des meilleures mécaniques de Duolingo (sentier d'apprentissage en serpentin, boutons 3D physiques, ligues compétitives, mascotte NerdOwi et banderoles de validation immédiate).
+Application mobile éducative et compétitive de révisions scolaires (6ème à Terminale C, D, A1, A2) connectée à Supabase (`profiles`, `courses`, `quiz_history`, `subject_xp`, `friendships`, `level_upgrade_requests`).
 
-## Pourquoi Flutter
-Rendu natif fluide sur des téléphones d'entrée de gamme, un seul code pour Android et iOS,
-et seulement 3 dépendances (`flutter_riverpod`, `go_router`, `supabase_flutter`).
+## Identité Visuelle & Direction Technique
+- **Academic Light Studio** : fond papier cahier chaud (`#F5F3EE`), cartes blanches nettes (`#FFFFFF`), encre ardoise haute lisibilité (`#1E242B`), accents émeraude, cobalt et ambre académique.
+- **Zéro Emoji & Emblèmes Vectoriels** : utilisation exclusive des assets officiels de marque (`assets/images/app_logo.png`, `assets/images/student_emblem.png`), de blasons vectoriels peints sur mesure (`RankCrestBadge` avec sous-divisions romaines `III`, `II`, `I`) et d'icônes Material.
+- **Typographie Tabulaire** : alignement strict des chiffres, scores, chronomètres et cotes Elo via `FontFeature.tabularFigures()`.
+- **Rendu Mathématique & Scientifique** : support Markdown structuré et formules KaTeX (`flutter_math_fork`) avec mise à l'échelle adaptative anti-débordement.
 
-## Lancer
-1. Copier `env.example.json` en `env.json` (non versionné) et renseigner les clés Supabase.
-2. `flutter run --dart-define-from-file=env.json`
+## Lancer le projet
+1. Copier `env.example.json` en `env.json` (non versionné) et renseigner `SUPABASE_URL` et `SUPABASE_ANON_KEY`.
+2. Exécuter l'application :
+   ```bash
+   flutter run --dart-define-from-file=env.json
+   ```
+3. Lancer l'analyse statique et la suite de tests :
+   ```bash
+   flutter analyze
+   flutter test
+   ```
 
-## Structure (par domaine)
-- `lib/app/` : routage `go_router` (`StatefulShellRoute`) et barre de navigation tactile Duolingo `MainScaffold`
-- `lib/config/` : environnement Supabase et clés
-- `lib/design_system/` : palette vibrante Duolingo (`duoGreen`, `duoBlue`, `duoOrange`, `duoYellow`, `duoRed`, `duoPurple`), typographie (Archivo & JetBrainsMono), boutons 3D `PressableButton`, barre de statut `DuoTopBar`
-- `lib/home/` : sentier d'apprentissage en serpentin `DuoPathWidget`, étapes 3D `DuoPathNode`, mascotte `DuoMascotCard` (NerdOwi)
-- `lib/play/` : arène de combat avec cartes 3D épaisses (Duel classé 1v1, Entraînement solo, Salons privés entre amis)
-- `lib/quiz/` & `lib/battle/` : barre de progression animée `BattleProgressBar`, cartes de choix 3D `BattleOptionCard`, tiroir de résultat immédiat `BattleResultDrawer`, moteur Elo adaptatif à rareté progressive (K=40 à K=10)
-- `lib/subjects/` : registre des matières officielles, fiches de révision et guidebooks
-- `lib/leaderboard/` : ligues Duolingo (Ligue Saphir, etc.), zone de promotion et podium 3D
-- `lib/retention/` : engagement quotidien, coffre de révision (3 duels), série de flammes 🔥 et gel de streak
-- `lib/monetization/` : spots publicitaires kid-friendly de 5s (fréquence 1/3 duels) et Pass Premium à vie (paiement unique)
-- `lib/profile/` : profil élève, ligue, badges 3D débloqués, statistiques et statut VIP
+## Architecture par Domaine Métier (`ELMAS.md`)
+- `lib/app/` : routage déclaratif `go_router` (`StatefulShellRoute`) et structure principale `MainScaffold`.
+- `lib/config/` : configuration d'environnement Supabase.
+- `lib/design_system/` : palette claire `AppPalette`, thème `AppTheme`, typographie tabulaire `AppTypography`, blasons vectoriels `BrandLogo` & `RankCrestBadge`, boutons physiques `PressableButton`, barre supérieure `DuoTopBar`, rendu Markdown/LaTeX `MathFormattedText`.
+- `lib/home/` : hub d'arène `HomeScreen`, carte de duel `ArenaHeroCard` et sélecteur de matières filtré par niveau/série `ArenaSubjectSelector`.
+- `lib/battle/` & `lib/quiz/` : moteur Elo adaptatif (`Bronze` à `Légende`, divisions `III`, `II`, `I`), matchmaking Realtime avec accusé de réception (`player_ack`), cartes de réponse multi-lignes `BattleOptionCard`, tiroir pédagogique `BattleResultDrawer`, persistance `BattleHistoryRepository`.
+- `lib/subjects/` : registre officiel `SubjectsRegistry` (filtrage par classe et série C/D/A1/A2), bibliothèque de cours avec recherche instantanée `CoursesScreen`, fiches mémos détaillées `CourseDetailScreen`.
+- `lib/leaderboard/` : classement individuel par ligue Elo et Coupe Nationale des Lycées (`SchoolLeaderboardView`).
+- `lib/profile/` : statistiques de combat, niveau scolaire certifié avec dossier de passage en classe supérieure (`LevelUpgradeModal`), badges dynamiques et défis d'amis par salon privé.
+- `lib/retention/` & `lib/monetization/` : suivi quotidien des duels, coffre de révision (+75 XP persistés sur le profil) et Pass Premium sans publicité.
 
-Conventions : charte ELMAS.md respectée, séparation stricte data/logic/ui, 350 lignes max par fichier.
-Test suite : 37 tests unitaires et widgets validés à 100%.
+## Contribution & Règles Qualité
+Ce dépôt respecte strictement la charte `ELMAS.md` :
+- **350 lignes maximum par fichier**, sans exception.
+- **Séparation stricte** `ui/`, `logic/`, `data/` au sein de chaque domaine métier.
+- **Zéro état global mutable statique** et **zéro code mort**.

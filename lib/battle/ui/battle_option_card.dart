@@ -3,8 +3,10 @@ import 'package:flutter/services.dart';
 
 import '../../design_system/app_palette.dart';
 import '../../design_system/app_typography.dart';
+import '../../design_system/widgets/math_formatted_text.dart';
 
-/// Carte de choix de réponse 3D tactile inspirée des cartes de quiz Duolingo.
+/// Carte de réponse tactile de l'Arène NerdsBattle.
+/// Micro-dépression 1.5px, retour à la ligne multi-mots et support des équations TeX.
 class BattleOptionCard extends StatefulWidget {
   const BattleOptionCard({
     super.key,
@@ -28,7 +30,7 @@ class BattleOptionCard extends StatefulWidget {
 }
 
 class _BattleOptionCardState extends State<BattleOptionCard> {
-  static const _depth = 4.0;
+  static const _depth = 1.5;
   bool _isPressed = false;
 
   void _handleTapDown(_) {
@@ -53,7 +55,7 @@ class _BattleOptionCardState extends State<BattleOptionCard> {
     final colors = _resolveColors();
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 10),
       child: GestureDetector(
         onTapDown: _handleTapDown,
         onTapUp: _handleTapUp,
@@ -62,11 +64,12 @@ class _BattleOptionCardState extends State<BattleOptionCard> {
           duration: const Duration(milliseconds: 60),
           padding: EdgeInsets.only(top: offset),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
               color: colors.face,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: colors.border, width: 2),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: colors.border, width: 1.5),
               boxShadow: [
                 BoxShadow(
                   color: colors.edge,
@@ -75,38 +78,54 @@ class _BattleOptionCardState extends State<BattleOptionCard> {
               ],
             ),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Container(
-                  width: 32,
-                  height: 32,
+                  width: 30,
+                  height: 30,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: colors.badgeBg,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: colors.badgeBorder, width: 1.5),
+                    border: Border.all(color: colors.badgeBorder, width: 1.2),
                   ),
                   child: Text(
                     String.fromCharCode(65 + widget.index),
                     style: AppTypography.label.copyWith(
                       color: colors.badgeText,
-                      fontSize: 13,
+                      fontSize: 12,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    widget.text,
-                    style: AppTypography.body.copyWith(
+                  child: MathFormattedText(
+                    text: widget.text,
+                    textStyle: AppTypography.body.copyWith(
                       color: colors.textColor,
                       fontWeight: FontWeight.w600,
                       fontSize: 15,
                     ),
+                    mathColor: colors.textColor,
                   ),
                 ),
-                if (widget.isAnswered && widget.isCorrect)
-                  const Icon(Icons.check_circle_rounded, color: AppPalette.duoGreen, size: 24),
+                if (widget.isAnswered && widget.isCorrect) ...[
+                  const SizedBox(width: 8),
+                  const Icon(
+                    Icons.check_circle_rounded,
+                    color: AppPalette.duoGreen,
+                    size: 22,
+                  ),
+                ],
+                if (widget.isAnswered && widget.isSelected && !widget.isCorrect) ...[
+                  const SizedBox(width: 8),
+                  const Icon(
+                    Icons.cancel_rounded,
+                    color: AppPalette.duoRed,
+                    size: 22,
+                  ),
+                ],
               ],
             ),
           ),
@@ -119,13 +138,13 @@ class _BattleOptionCardState extends State<BattleOptionCard> {
     if (!widget.isAnswered) {
       if (widget.isSelected) {
         return const _OptionColors(
-          face: Color(0xFF1B313B),
+          face: AppPalette.infoSurface,
           edge: AppPalette.duoBlueShadow,
           border: AppPalette.duoBlue,
           textColor: AppPalette.ink,
           badgeBg: AppPalette.duoBlue,
           badgeBorder: AppPalette.duoBlueLight,
-          badgeText: AppPalette.ink,
+          badgeText: AppPalette.onAccent,
         );
       }
       return const _OptionColors(
@@ -141,25 +160,25 @@ class _BattleOptionCardState extends State<BattleOptionCard> {
 
     if (widget.isCorrect) {
       return const _OptionColors(
-        face: Color(0xFF1A3520),
+        face: AppPalette.successSurface,
         edge: AppPalette.duoGreenShadow,
         border: AppPalette.duoGreen,
-        textColor: AppPalette.duoGreenLight,
+        textColor: AppPalette.duoGreenShadow,
         badgeBg: AppPalette.duoGreen,
-        badgeBorder: AppPalette.duoGreenLight,
-        badgeText: AppPalette.canvas,
+        badgeBorder: AppPalette.duoGreenShadow,
+        badgeText: AppPalette.onAccent,
       );
     }
 
     if (widget.isSelected) {
       return const _OptionColors(
-        face: Color(0xFF381D21),
+        face: AppPalette.errorSurface,
         edge: AppPalette.duoRedShadow,
         border: AppPalette.duoRed,
-        textColor: AppPalette.duoRed,
+        textColor: AppPalette.duoRedShadow,
         badgeBg: AppPalette.duoRed,
         badgeBorder: AppPalette.duoRedShadow,
-        badgeText: AppPalette.ink,
+        badgeText: AppPalette.onAccent,
       );
     }
 

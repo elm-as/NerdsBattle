@@ -8,9 +8,14 @@ import '../../design_system/widgets/pressable_button.dart';
 import '../../design_system/widgets/reward_chest_modal.dart';
 import '../logic/retention_providers.dart';
 
-/// Carte interactive affichant le coffre du jour et la Question Mystère.
+/// Carte interactive affichant le coffre de révision quotidien et l'entraînement rapide.
 class DailyChallengeCard extends ConsumerWidget {
-  const DailyChallengeCard({super.key});
+  const DailyChallengeCard({
+    super.key,
+    this.selectedSubjectId = 'maths',
+  });
+
+  final String selectedSubjectId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -24,12 +29,12 @@ class DailyChallengeCard extends ConsumerWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: progress.isChestUnlocked ? AppPalette.duoYellow : AppPalette.border,
-          width: 2,
+          width: 1.8,
         ),
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
-            color: progress.isChestUnlocked ? AppPalette.duoYellowShadow : AppPalette.borderShadow,
-            offset: const Offset(0, 4),
+            color: AppPalette.borderShadow,
+            offset: Offset(0, 3),
           ),
         ],
       ),
@@ -41,18 +46,21 @@ class DailyChallengeCard extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppPalette.gold.withValues(alpha: 0.15),
+                  color: AppPalette.warningSurface,
                   borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: AppPalette.gold.withValues(alpha: 0.4)),
                 ),
                 child: Text(
-                  'OBJECTIF DU JOUR',
-                  style: AppTypography.label.copyWith(color: AppPalette.gold, fontSize: 11),
+                  'OBJECTIF QUOTIDIEN',
+                  style: AppTypography.label.copyWith(color: AppPalette.gold, fontSize: 10),
                 ),
               ),
               const Spacer(),
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('🔥 ', style: TextStyle(fontSize: 14)),
+                  const Icon(Icons.local_fire_department_rounded, size: 16, color: AppPalette.duoOrange),
+                  const SizedBox(width: 4),
                   Text(
                     '${progress.streakDays} j',
                     style: AppTypography.label.copyWith(color: AppPalette.ink),
@@ -62,12 +70,13 @@ class DailyChallengeCard extends ConsumerWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: AppPalette.move.withValues(alpha: 0.15),
+                        color: AppPalette.successSurface,
                         borderRadius: BorderRadius.circular(4),
+                        border: Border.all(color: AppPalette.move.withValues(alpha: 0.4)),
                       ),
                       child: Text(
                         'GEL ACTIF',
-                        style: AppTypography.label.copyWith(color: AppPalette.moveLight, fontSize: 9),
+                        style: AppTypography.label.copyWith(color: AppPalette.move, fontSize: 9),
                       ),
                     ),
                   ],
@@ -75,16 +84,18 @@ class DailyChallengeCard extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                progress.chestClaimedToday
-                    ? 'Coffre quotidien récupéré !'
-                    : 'Coffre de révision (3 duels)',
-                style: AppTypography.title.copyWith(fontSize: 16),
+              Expanded(
+                child: Text(
+                  progress.chestClaimedToday
+                      ? 'Coffre quotidien récupéré !'
+                      : 'Coffre de révision (3 duels)',
+                  style: AppTypography.title.copyWith(fontSize: 16),
+                ),
               ),
+              const SizedBox(width: 8),
               Text(
                 '${progress.duelsToday}/3',
                 style: AppTypography.number.copyWith(color: AppPalette.gold, fontSize: 16),
@@ -96,31 +107,24 @@ class DailyChallengeCard extends ConsumerWidget {
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: ratio,
-              minHeight: 6,
-              backgroundColor: AppPalette.night,
+              minHeight: 7,
+              backgroundColor: AppPalette.panel,
               valueColor: const AlwaysStoppedAnimation(AppPalette.gold),
             ),
           ),
           const SizedBox(height: 16),
-          if (progress.isChestUnlocked) ...[
+          if (progress.isChestUnlocked)
             PressableButton(
-              label: 'Ouvrir mon coffre 🎁',
+              label: 'Ouvrir mon coffre (+75 XP)',
               tone: PressableTone.gold,
               onPressed: () => RewardChestModal.show(context),
+            )
+          else
+            PressableButton(
+              label: 'Défi du Jour (Révision Active)',
+              tone: PressableTone.move,
+              onPressed: () => context.push('/battle?mode=solo&subject=$selectedSubjectId'),
             ),
-          ] else ...[
-            Row(
-              children: [
-                Expanded(
-                  child: PressableButton(
-                    label: 'Question du Jour (XP x2)',
-                    tone: PressableTone.move,
-                    onPressed: () => context.push('/battle?mode=solo'),
-                  ),
-                ),
-              ],
-            ),
-          ],
         ],
       ),
     );
