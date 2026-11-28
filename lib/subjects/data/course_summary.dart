@@ -1,3 +1,5 @@
+import '../../design_system/widgets/math_tex_sanitizer.dart';
+
 /// Synthèse d'un chapitre du programme scolaire connectée à Supabase `courses`.
 class CourseSummary {
   const CourseSummary({
@@ -13,20 +15,10 @@ class CourseSummary {
   });
 
   factory CourseSummary.fromJson(Map<String, dynamic> json) {
-    final lesson = json['lesson'] as String? ?? '';
+    final rawLesson = json['lesson'] as String? ?? '';
+    final lesson = MathTexSanitizer.sanitizeMarkdownDocument(rawLesson);
     final rawQuestions = json['questions'] as List<dynamic>? ?? [];
-
-    final keyPoints = <String>[];
-    if (lesson.isNotEmpty) {
-      for (final line in lesson.split('\n')) {
-        final trimmed = line.trim();
-        if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-          keyPoints.add(trimmed.substring(2));
-        } else if (trimmed.isNotEmpty && !trimmed.startsWith('#') && keyPoints.length < 4) {
-          keyPoints.add(trimmed);
-        }
-      }
-    }
+    final keyPoints = _extractKeyPoints(lesson);
 
     final pitfalls = <String>[];
     for (final q in rawQuestions) {
@@ -40,23 +32,58 @@ class CourseSummary {
       }
     }
 
-    final fallbackSummary = (json['summary'] as String?)?.trim();
+    final rawSummary = (json['summary'] as String?)?.trim() ?? '';
+    final cleanSummary = rawSummary.isNotEmpty
+        ? MathTexSanitizer.sanitizeMarkdownDocument(rawSummary)
+        : '';
 
     return CourseSummary(
       slug: (json['slug'] as String?) ?? (json['id'] as String?) ?? '',
       title: (json['title'] as String?) ?? 'Chapitre officiel',
       subjectId: (json['subject_id'] as String?) ?? 'maths',
       levelId: (json['level_id'] as String?) ?? 'terminale',
-      summary: (fallbackSummary != null && fallbackSummary.isNotEmpty)
-          ? fallbackSummary
-          : (lesson.isNotEmpty ? lesson.split('\n\n').first : 'Fiche mémo conforme au programme.'),
+      summary: cleanSummary.isNotEmpty
+          ? cleanSummary
+          : _extractFirstParagraph(lesson),
       lesson: lesson,
       keyPoints: keyPoints.isNotEmpty
           ? keyPoints
-          : [fallbackSummary ?? 'Concepts et compétences exigibles au Baccalauréat.'],
+          : [cleanSummary.isNotEmpty ? cleanSummary : 'Concepts et compétences exigibles au Baccalauréat.'],
       examPitfalls: pitfalls,
       estimatedMinutes: (json['estimated_minutes'] as num?)?.toInt() ?? 10,
     );
+  }
+
+  static List<String> _extractKeyPoints(String sanitizedLesson) {
+    if (sanitizedLesson.isEmpty) return const [];
+    final points = <String>[];
+    var inCodeBlock = false;
+
+    for (final rawLine in sanitizedLesson.split('\n')) {
+      final trimmed = rawLine.trim();
+      if (trimmed.startsWith('```')) {
+        inCodeBlock = !inCodeBlock;
+        continue;
+      }
+      if (inCodeBlock || trimmed.isEmpty || trimmed.startsWith('|') || trimmed.startsWith('#')) {
+        continue;
+      }
+      if ((trimmed.startsWith('- ') || trimmed.startsWith('* ')) && points.length < 5) {
+        final item = trimmed.substring(2).trim();
+        if (item.length >= 6) points.add(item);
+      }
+    }
+    return points;
+  }
+
+  static String _extractFirstParagraph(String sanitizedLesson) {
+    for (final block in sanitizedLesson.split('\n\n')) {
+      final clean = block.trim();
+      if (clean.isNotEmpty && !clean.startsWith('#') && !clean.startsWith('```')) {
+        return clean;
+      }
+    }
+    return 'Fiche mémo conforme au programme.';
   }
 
   final String slug;

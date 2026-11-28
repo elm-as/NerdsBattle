@@ -2,11 +2,11 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 
-import '../app_palette.dart';
-import '../app_typography.dart';
+import '../../design_system/app_palette.dart';
+import '../../design_system/app_typography.dart';
+import '../../design_system/widgets/pressable_button.dart';
+import '../data/kid_ad_content.dart';
 import 'premium_pass_modal.dart';
-import 'pressable_button.dart';
-import '../../monetization/data/kid_ad_content.dart';
 
 /// Encart éducatif court de 5 secondes, respectueux des élèves et sans pisteurs.
 class KidAdDialog extends StatefulWidget {
@@ -37,6 +37,10 @@ class _KidAdDialogState extends State<KidAdDialog> {
     _ad = ads[Random().nextInt(ads.length)];
 
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
       if (_secondsLeft <= 1) {
         timer.cancel();
         setState(() => _secondsLeft = 0);
@@ -55,8 +59,9 @@ class _KidAdDialogState extends State<KidAdDialog> {
   bool get _canSkip => _secondsLeft <= 2;
 
   void _openPremiumModal() {
-    Navigator.of(context).pop();
-    PremiumPassModal.show(context);
+    final navigator = Navigator.of(context);
+    navigator.pop();
+    PremiumPassModal.show(navigator.context);
   }
 
   @override
@@ -67,9 +72,11 @@ class _KidAdDialogState extends State<KidAdDialog> {
         borderRadius: BorderRadius.circular(18),
         side: const BorderSide(color: AppPalette.border, width: 1.5),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(22),
-        child: Column(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(22),
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -164,6 +171,7 @@ class _KidAdDialogState extends State<KidAdDialog> {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

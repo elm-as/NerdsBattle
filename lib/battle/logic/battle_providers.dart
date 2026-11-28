@@ -2,13 +2,22 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../leaderboard/logic/leaderboard_providers.dart';
+import '../../monetization/logic/monetization_providers.dart';
+import '../../profile/logic/profile_providers.dart';
 import '../../quiz/data/questions_repository.dart';
+import '../../retention/logic/retention_providers.dart';
 import '../data/battle_history_repository.dart';
+import '../data/matchmaking_repository.dart';
 import '../data/realtime_battle_service.dart';
+import 'battle_dependencies.dart';
+import 'battle_record_builder.dart';
+import 'battle_scoring.dart';
 import 'battle_state.dart';
 import 'elo_calculator.dart';
+
+export 'battle_dependencies.dart';
 
 final battleNotifierProvider =
     NotifierProvider<BattleNotifier, BattleState>(BattleNotifier.new);
@@ -17,73 +26,53 @@ class BattleNotifier extends Notifier<BattleState> {
   Timer? _questionTimer;
   Timer? _opponentTimer;
   Timer? _matchmakingTimeout;
+  Timer? _syncTimeout;
   StreamSubscription<RealtimeBattleEvent>? _realtimeSub;
+  int? _activeStepIndex;
 
-  late final QuestionsRepository _questionsRepo;
-  late final RealtimeBattleService _realtimeService;
-  late final BattleHistoryRepository _historyRepo;
+  late QuestionsRepository _questionsRepo;
+  late MatchmakingRepository _matchmakingRepo;
+  late RealtimeBattleService _realtimeService;
+  late BattleHistoryRepository _historyRepo;
   final _random = Random();
-
-  SupabaseClient? get _client {
-    try {
-      return Supabase.instance.client;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  static const _botNames = [
-    'Awa Touré',
-    'Yao Kouamé',
-    'Sarah Diallo',
-    'Marc N\'Guessan',
-    'Fatou Bamba',
-  ];
 
   @override
   BattleState build() {
-    _questionsRepo = QuestionsRepository(_client);
-    _realtimeService = RealtimeBattleService(_client);
-    _historyRepo = BattleHistoryRepository(_client);
+    _questionsRepo = ref.watch(questionsRepositoryProvider);
+    _matchmakingRepo = ref.watch(matchmakingRepositoryProvider);
+    _realtimeService = ref.watch(realtimeBattleServiceProvider);
+    _historyRepo = ref.watch(battleHistoryRepositoryProvider);
 
+    _realtimeSub?.cancel();
     _realtimeSub = _realtimeService.events.listen(_handleRealtimeEvent);
-
     ref.onDispose(() {
-      _questionTimer?.cancel();
-      _opponentTimer?.cancel();
-      _matchmakingTimeout?.cancel();
+      _cancelAllTimers();
       _realtimeSub?.cancel();
-      _realtimeService.dispose();
     });
 
-    return const BattleState(
-      status: BattleStatus.matching,
-      questions: [],
-      currentIndex: 0,
-      playerScore: 0,
-      opponentScore: 0,
-      opponentName: 'Recherche...',
-      opponentElo: EloCalculator.initialElo,
-      playerElo: EloCalculator.initialElo,
-    );
+    return initialBattleState();
+  }
+
+  void _cancelAllTimers() {
+    _questionTimer?.cancel();
+    _opponentTimer?.cancel();
+    _matchmakingTimeout?.cancel();
+    _syncTimeout?.cancel();
   }
 
   void _handleRealtimeEvent(RealtimeBattleEvent event) {
     switch (event) {
       case OpponentJoinedEvent e:
-        if (state.status == BattleStatus.matching) {
-          _matchmakingTimeout?.cancel();
-          _startBattleWithOpponent(
-            name: e.opponentName,
-            elo: e.opponentElo,
-            isRealtime: true,
-          );
-        }
+        if (state.status != BattleStatus.matching) return;
+        _matchmakingTimeout?.cancel();
+        _startBattleWithOpponent(
+          name: e.opponentName,
+          elo: e.opponentElo,
+          isRealtime: true,
+        );
       case OpponentAnsweredEvent e:
-        if (state.status == BattleStatus.active &&
-            e.questionIndex == state.currentIndex) {
-          _registerOpponentAnswer(e.answerIndex);
-        }
+        if (state.status != BattleStatus.active) return;
+        _registerOpponentAnswerAtIndex(e.questionIndex, e.answerIndex);
     }
   }
 
@@ -91,101 +80,100 @@ class BattleNotifier extends Notifier<BattleState> {
     BattleMode mode = BattleMode.ranked,
     String? roomCode,
     String? subject,
+    String? courseSlug,
+    int? stepIndex,
   }) async {
-    _questionTimer?.cancel();
-    _opponentTimer?.cancel();
-    _matchmakingTimeout?.cancel();
+    _cancelAllTimers();
+    _activeStepIndex = stepIndex;
 
-    int playerElo = EloCalculator.initialElo;
-    String? levelId;
-    String playerName = 'Élève';
-    final user = _client?.auth.currentUser;
-    if (user != null) {
-      try {
-        final profile = await _client!
-            .from('profiles')
-            .select('name, elo, level_id')
-            .eq('id', user.id)
-            .maybeSingle();
-        if (profile != null) {
-          playerElo =
-              (profile['elo'] as num?)?.toInt() ?? EloCalculator.initialElo;
-          levelId = profile['level_id'] as String?;
-          playerName = (profile['name'] as String?) ??
-              (user.email?.split('@').first ?? 'Élève');
-        }
-      } catch (_) {
-        // Tolérance réseau
-      }
-    }
-
-    final questions = await _questionsRepo.fetchBattleQuestions(
-      subject: subject,
-      levelId: levelId,
-      count: 5,
+    final player = await _matchmakingRepo.fetchPlayerSnapshot();
+    final rankedRoom = mode == BattleMode.ranked
+        ? await _matchmakingRepo.createOrJoinRankedRoom(
+            subject: subject,
+            levelId: player.levelId,
+          )
+        : null;
+    final allocatedRoomId = rankedRoom?.roomId;
+    final questions = await resolveBattleQuestions(
+      questionsRepo: _questionsRepo,
+      rankedRoom: rankedRoom,
+      criteria: (subject: subject, levelId: player.levelId, courseSlug: courseSlug),
     );
 
     state = BattleState(
       status: BattleStatus.matching,
       mode: mode,
       roomCode: roomCode,
+      roomId: allocatedRoomId,
       questions: questions,
       currentIndex: 0,
       playerScore: 0,
       opponentScore: 0,
-      opponentName: _getMatchingTitle(mode, roomCode),
-      opponentElo: playerElo,
-      playerElo: playerElo,
+      opponentName: resolveMatchingTitle(
+        mode: mode,
+        roomCode: roomCode,
+        courseSlug: courseSlug,
+      ),
+      opponentElo: rankedRoom?.opponentElo ?? player.elo,
+      playerElo: player.elo,
     );
 
     if (mode == BattleMode.solo) {
-      _matchmakingTimeout = Timer(const Duration(milliseconds: 500), () {
-        if (state.status == BattleStatus.matching) {
-          _startBattleWithOpponent(
-            name: 'Entraînement',
-            elo: playerElo,
-            isRealtime: false,
-          );
-        }
+      _matchmakingTimeout = Timer(const Duration(milliseconds: 450), () {
+        if (state.status != BattleStatus.matching) return;
+        _startBattleWithOpponent(
+          name: courseSlug != null ? 'Quiz Chapitre' : 'Entraînement',
+          elo: player.elo,
+          isRealtime: false,
+        );
       });
       return;
     }
 
     final channelId = mode == BattleMode.friend && roomCode != null
         ? 'room_$roomCode'
-        : 'ranked_lobby';
+        : (allocatedRoomId != null ? 'room_$allocatedRoomId' : 'ranked_lobby');
 
-    final connected = await _realtimeService.joinChannel(
+    await _realtimeService.joinChannel(
       channelId: channelId,
-      playerName: playerName,
-      playerElo: playerElo,
+      playerName: player.name,
+      playerElo: player.elo,
     );
 
-    if (mode == BattleMode.ranked) {
-      _matchmakingTimeout = Timer(const Duration(seconds: 4), () {
-        if (state.status == BattleStatus.matching) {
-          _startWithFallbackBot();
-        }
-      });
-    } else if (!connected && mode == BattleMode.friend) {
-      _startWithFallbackBot();
+    if (rankedRoom != null && rankedRoom.hasImmediateOpponent) {
+      _startBattleWithOpponent(
+        name: rankedRoom.opponentName!,
+        elo: rankedRoom.opponentElo ?? EloCalculator.initialElo,
+        isRealtime: true,
+      );
+      return;
     }
-  }
 
-  String _getMatchingTitle(BattleMode mode, String? roomCode) {
-    if (mode == BattleMode.solo) return 'Préparation du quiz...';
-    if (mode == BattleMode.friend) return 'Salon privé ($roomCode) • En attente...';
-    return 'Recherche d\'un adversaire...';
+    final timeoutDuration = mode == BattleMode.friend
+        ? const Duration(seconds: 45)
+        : const Duration(seconds: 8);
+
+    _matchmakingTimeout = Timer(timeoutDuration, () {
+      if (state.status != BattleStatus.matching) return;
+      if (mode == BattleMode.friend) {
+        state = state.copyWith(
+          opponentName: 'Ton ami ne s\'est pas encore connecté.',
+        );
+        return;
+      }
+      _realtimeService.leaveChannel();
+      _startWithFallbackBot();
+    });
   }
 
   void _startWithFallbackBot() {
-    final opponentName = _botNames[_random.nextInt(_botNames.length)];
-    final eloGap = _random.nextInt(181) - 90;
-    final opponentElo = max(EloCalculator.minElo, state.playerElo + eloGap);
-
+    final bot = pickFallbackBotProfile(
+      playerElo: state.playerElo,
+      random: _random,
+    );
     _startBattleWithOpponent(
-      name: opponentName,
-      elo: opponentElo,
+      name: bot.name,
+      elo: bot.elo,
       isRealtime: false,
     );
   }
@@ -202,7 +190,6 @@ class BattleNotifier extends Notifier<BattleState> {
       isRealtime: isRealtime,
       secondsLeft: 15,
     );
-
     _startQuestionCycle();
   }
 
@@ -228,26 +215,25 @@ class BattleNotifier extends Notifier<BattleState> {
 
   void answerQuestion(int optionIndex) {
     if (state.isCurrentAnswered || state.status != BattleStatus.active) return;
-    final question = state.currentQuestion;
-    if (question == null) return;
+    if (state.currentQuestion == null) return;
 
     _questionTimer?.cancel();
-    final isCorrect = question.isCorrect(optionIndex);
-    final newScore = isCorrect ? state.playerScore + 1 : state.playerScore;
+    state = applyPlayerAnswer(state: state, optionIndex: optionIndex);
 
-    state = state.copyWith(
-      selectedAnswer: optionIndex,
-      playerScore: newScore,
-    );
-
+    final roomId = state.roomId;
+    if (roomId != null) {
+      _matchmakingRepo.submitBattleAnswer(
+        roomId: roomId,
+        questionIndex: state.currentIndex,
+        selectedIndex: optionIndex,
+      );
+    }
     if (state.isRealtime) {
       _realtimeService.sendAnswer(
         questionIndex: state.currentIndex,
         answerIndex: optionIndex,
       );
     }
-    // L'élève prend connaissance de la correction dans BattleResultDrawer
-    // puis appuie sur "Continuer" (advanceNextQuestionImmediately) sans saut de question.
   }
 
   void _handleSimulatedOpponent() {
@@ -255,30 +241,29 @@ class BattleNotifier extends Notifier<BattleState> {
     final question = state.currentQuestion;
     if (question == null) return;
 
-    final answersCorrectly = _random.nextDouble() < 0.65;
     final botAnswer =
-        answersCorrectly ? question.correctIndex : _random.nextInt(4);
-    _registerOpponentAnswer(botAnswer);
+        pickSimulatedBotAnswer(question: question, random: _random);
+    _registerOpponentAnswerAtIndex(state.currentIndex, botAnswer);
   }
 
-  void _registerOpponentAnswer(int answerIndex) {
-    if (state.opponentAnswer != null) return;
-    final question = state.currentQuestion;
-    if (question == null) return;
-
-    final isCorrect = question.isCorrect(answerIndex);
-    final newScore = isCorrect ? state.opponentScore + 1 : state.opponentScore;
-
-    state = state.copyWith(
-      opponentAnswer: answerIndex,
-      opponentScore: newScore,
+  void _registerOpponentAnswerAtIndex(int questionIndex, int answerIndex) {
+    final nextState = applyOpponentAnswer(
+      state: state,
+      questionIndex: questionIndex,
+      answerIndex: answerIndex,
     );
+    if (identical(nextState, state)) return;
+    state = nextState;
+
+    if (state.waitingForOpponentSync &&
+        state.opponentAnswers.length >= state.questions.length) {
+      _syncTimeout?.cancel();
+      _finishBattle();
+    }
   }
 
   void _finalizeQuestionTimeout() {
-    if (!state.isCurrentAnswered) {
-      state = state.copyWith(selectedAnswer: -1);
-    }
+    state = applyQuestionTimeout(state);
     if (!state.isRealtime &&
         state.mode != BattleMode.solo &&
         state.opponentAnswer == null) {
@@ -288,6 +273,7 @@ class BattleNotifier extends Notifier<BattleState> {
   }
 
   void advanceNextQuestionImmediately() {
+    if (state.waitingForOpponentSync) return;
     _questionTimer?.cancel();
     _opponentTimer?.cancel();
     if (!state.isRealtime &&
@@ -295,12 +281,15 @@ class BattleNotifier extends Notifier<BattleState> {
         state.opponentAnswer == null) {
       _handleSimulatedOpponent();
     }
-    _advanceNextQuestion();
-  }
 
-  void _advanceNextQuestion() {
     final nextIndex = state.currentIndex + 1;
     if (nextIndex >= state.questions.length) {
+      if (state.isRealtime &&
+          state.opponentAnswers.length < state.questions.length) {
+        state = state.copyWith(waitingForOpponentSync: true);
+        _syncTimeout = Timer(const Duration(seconds: 6), _finishBattle);
+        return;
+      }
       _finishBattle();
       return;
     }
@@ -313,25 +302,43 @@ class BattleNotifier extends Notifier<BattleState> {
     _startQuestionCycle();
   }
 
-  /// Interrompt proprement les minuteries et la session temps réel lors d'un abandon.
+  /// Interrompt la session et déclare forfait serveur si un duel classé était actif.
   void abortBattle() {
-    _questionTimer?.cancel();
-    _opponentTimer?.cancel();
-    _matchmakingTimeout?.cancel();
+    final roomId = state.roomId;
+    final wasUnfinished = state.status != BattleStatus.finished;
+    _cancelAllTimers();
     _realtimeService.leaveChannel();
+    if (wasUnfinished && roomId != null) {
+      _matchmakingRepo.forfeitBattleMatch(roomId);
+    }
   }
 
   Future<void> _finishBattle() async {
-    abortBattle();
+    _cancelAllTimers();
+    _realtimeService.leaveChannel();
 
-    state = state.copyWith(status: BattleStatus.finished);
-
-    final user = _client?.auth.currentUser;
-    if (user != null) {
-      await _historyRepo.recordBattleOutcome(
-        userId: user.id,
-        state: state,
-      );
+    final retention = ref.read(retentionNotifierProvider.notifier);
+    await retention.recordDuel();
+    if (state.outcome == BattleOutcome.victory && _activeStepIndex != null) {
+      await retention.advanceStep(_activeStepIndex!);
     }
+
+    final showAd =
+        ref.read(monetizationNotifierProvider.notifier).onDuelCompleted();
+
+    state = state.copyWith(
+      status: BattleStatus.finished,
+      waitingForOpponentSync: false,
+      shouldShowInterstitialAd: showAd,
+    );
+
+    await persistFinishedOutcome(
+      state: state,
+      matchmakingRepo: _matchmakingRepo,
+      historyRepo: _historyRepo,
+    );
+
+    ref.invalidate(currentProfileProvider);
+    ref.invalidate(leaderboardProvider);
   }
 }

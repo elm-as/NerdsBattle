@@ -229,22 +229,43 @@ class _LevelUpgradeModalState extends ConsumerState<LevelUpgradeModal> {
         border: Border.all(color: AppPalette.border, width: 1.5),
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          Column(
-            children: [
-              Text('CLASSE ACTUELLE', style: AppTypography.label.copyWith(fontSize: 10)),
-              const SizedBox(height: 4),
-              Text(currentLabel, style: AppTypography.title.copyWith(fontSize: 15)),
-            ],
+          Expanded(
+            child: Column(
+              children: [
+                Text('CLASSE ACTUELLE', style: AppTypography.label.copyWith(fontSize: 10)),
+                const SizedBox(height: 4),
+                Text(
+                  currentLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.title.copyWith(fontSize: 15),
+                ),
+              ],
+            ),
           ),
-          const Icon(Icons.arrow_forward_rounded, color: AppPalette.duoGreen, size: 24),
-          Column(
-            children: [
-              Text('CLASSE VISÉE', style: AppTypography.label.copyWith(fontSize: 10, color: AppPalette.duoGreenLight)),
-              const SizedBox(height: 4),
-              Text(targetLabel, style: AppTypography.title.copyWith(fontSize: 15, color: AppPalette.duoGreenLight)),
-            ],
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8),
+            child: Icon(Icons.arrow_forward_rounded, color: AppPalette.duoGreen, size: 24),
+          ),
+          Expanded(
+            child: Column(
+              children: [
+                Text(
+                  'CLASSE VISÉE',
+                  style: AppTypography.label.copyWith(fontSize: 10, color: AppPalette.duoGreenLight),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  targetLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.title.copyWith(fontSize: 15, color: AppPalette.duoGreenLight),
+                ),
+              ],
+            ),
           ),
         ],
       ),

@@ -34,9 +34,11 @@ class AuthPromptModal extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         side: const BorderSide(color: AppPalette.border, width: 2),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -89,8 +91,9 @@ class AuthPromptModal extends StatelessWidget {
               label: 'Créer mon compte',
               tone: PressableTone.green,
               onPressed: () {
+                final router = GoRouter.of(context);
                 Navigator.of(context).pop();
-                context.push('/sign-in?mode=signup');
+                router.push('/sign-in?mode=signup');
               },
             ),
             const SizedBox(height: 10),
@@ -98,11 +101,13 @@ class AuthPromptModal extends StatelessWidget {
               label: 'J\'ai déjà un compte',
               tone: PressableTone.panel,
               onPressed: () {
+                final router = GoRouter.of(context);
                 Navigator.of(context).pop();
-                context.push('/sign-in?mode=signin');
+                router.push('/sign-in?mode=signin');
               },
             ),
           ],
+        ),
         ),
       ),
     );

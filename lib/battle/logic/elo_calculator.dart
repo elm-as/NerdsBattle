@@ -1,6 +1,29 @@
 import 'dart:math';
 import 'battle_state.dart';
 
+/// Instantané immuable de la progression d'un élève vers le palier Elo suivant.
+class EloDivisionProgress {
+  const EloDivisionProgress({
+    required this.currentElo,
+    required this.floorElo,
+    required this.nextFloorElo,
+    required this.currentRank,
+    required this.nextRank,
+    required this.progress,
+    required this.pointsToNext,
+  });
+
+  final int currentElo;
+  final int floorElo;
+  final int nextFloorElo;
+  final String currentRank;
+  final String? nextRank;
+  final double progress;
+  final int pointsToNext;
+
+  bool get isMaxRank => nextRank == null;
+}
+
 /// Ligues officielles de classement compétitif dans NerdsBattle.
 enum EloTier {
   bronze('Bronze', 40, 3),
@@ -67,6 +90,42 @@ class EloCalculator {
     final division = resolveDivision(elo);
     if (division.isEmpty) return tier.label;
     return '${tier.label} $division';
+  }
+
+  /// Calcule la progression exacte vers la division ou ligue suivante.
+  ///
+  /// Prend [elo] (entier >= 0). Retourne un [EloDivisionProgress] borné dans [0, 1]
+  /// avec le nombre de points restants avant promotion (`0` au rang Légende).
+  static EloDivisionProgress computeDivisionProgress(int elo) {
+    final safeElo = elo < minElo ? minElo : elo;
+    final currentRank = formatFullRank(safeElo);
+
+    if (safeElo >= 2400) {
+      return EloDivisionProgress(
+        currentElo: safeElo,
+        floorElo: 2400,
+        nextFloorElo: 2400,
+        currentRank: currentRank,
+        nextRank: null,
+        progress: 1.0,
+        pointsToNext: 0,
+      );
+    }
+
+    // Les divisions sont espacées de 100 points (200->300, ..., 2300->2400).
+    final floorElo = (safeElo ~/ 100) * 100;
+    final nextFloorElo = floorElo + 100;
+    final ratio = ((safeElo - floorElo) / 100.0).clamp(0.0, 1.0);
+
+    return EloDivisionProgress(
+      currentElo: safeElo,
+      floorElo: floorElo,
+      nextFloorElo: nextFloorElo,
+      currentRank: currentRank,
+      nextRank: formatFullRank(nextFloorElo),
+      progress: ratio,
+      pointsToNext: nextFloorElo - safeElo,
+    );
   }
 
   /// Retourne le facteur de volatilité K adapté au niveau du joueur.

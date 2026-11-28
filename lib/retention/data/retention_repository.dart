@@ -1,4 +1,6 @@
 import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'daily_progress_model.dart';
 
@@ -33,8 +35,8 @@ class RetentionRepository {
           _sessionProgress = DailyProgressModel.fromJson(json);
           return _sessionProgress!.refreshForDate(DateTime.now());
         }
-      } catch (_) {
-        // Tolérance réseau
+      } catch (error) {
+        debugPrint('[RetentionRepository] Erreur lecture retention_data: $error');
       }
     }
 
@@ -54,16 +56,26 @@ class RetentionRepository {
       await client.from('profiles').update({
         'retention_data': progress.toJson(),
       }).eq('id', user.id);
-    } catch (_) {
-      // Tolérance réseau
+    } catch (error) {
+      debugPrint('[RetentionRepository] Erreur sauvegarde retention_data: $error');
     }
   }
 
-  /// Ajoute la récompense XP du coffre quotidien au total d'XP du profil joueur.
+  /// Ajoute la récompense XP du coffre quotidien via la RPC serveur sécurisée.
   Future<void> awardBonusXp(int bonusXp) async {
     final client = _client;
     final user = client?.auth.currentUser;
     if (client == null || user == null || bonusXp <= 0) return;
+
+    try {
+      await client.rpc(
+        'claim_daily_chest_xp',
+        params: {'p_bonus_xp': bonusXp},
+      );
+      return;
+    } catch (error) {
+      debugPrint('[RetentionRepository] Fallback RPC claim_daily_chest_xp: $error');
+    }
 
     try {
       final row = await client
@@ -76,8 +88,8 @@ class RetentionRepository {
         'total_xp': currentXp + bonusXp,
         'updated_at': DateTime.now().toIso8601String(),
       }).eq('id', user.id);
-    } catch (_) {
-      // Tolérance réseau
+    } catch (error) {
+      debugPrint('[RetentionRepository] Échec attribution bonus XP: $error');
     }
   }
 }

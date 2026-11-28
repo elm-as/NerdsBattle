@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../auth/logic/auth_providers.dart';
 import '../data/monetization_repository.dart';
 
 class MonetizationState {
@@ -28,6 +30,7 @@ class MonetizationState {
 }
 
 final monetizationRepositoryProvider = Provider<MonetizationRepository>((ref) {
+  ref.watch(sessionProvider.select((s) => s.value?.user.id));
   try {
     return MonetizationRepository(Supabase.instance.client);
   } catch (_) {
@@ -41,20 +44,25 @@ final monetizationNotifierProvider =
 );
 
 class MonetizationNotifier extends Notifier<MonetizationState> {
-  late final MonetizationRepository _repository;
+  MonetizationRepository get _repository =>
+      ref.read(monetizationRepositoryProvider);
 
   @override
   MonetizationState build() {
-    _repository = ref.watch(monetizationRepositoryProvider);
-    _loadInitialState();
+    final repository = ref.watch(monetizationRepositoryProvider);
+    _loadInitialState(repository);
     return const MonetizationState();
   }
 
-  Future<void> _loadInitialState() async {
-    final isPremium = await _repository.fetchIsPremium();
-    if (state.isPremium) return;
-    if (isPremium) {
-      state = state.copyWith(isPremium: true);
+  Future<void> _loadInitialState(MonetizationRepository repository) async {
+    try {
+      final isPremium = await repository.fetchIsPremium();
+      if (!ref.mounted || state.isPremium) return;
+      if (isPremium) {
+        state = state.copyWith(isPremium: true);
+      }
+    } catch (error) {
+      debugPrint('[MonetizationNotifier] Erreur chargement statut VIP: $error');
     }
   }
 
@@ -77,9 +85,10 @@ class MonetizationNotifier extends Notifier<MonetizationState> {
     return false;
   }
 
-  /// Active le Pass Premium à vie (paiement unique).
+  /// Active le Pass Premium à vie (paiement unique vérifié avant mutation locale).
   Future<void> unlockPremiumLifetime() async {
-    state = state.copyWith(isPremium: true, duelsSinceLastAd: 0);
     await _repository.saveIsPremium(true);
+    if (!ref.mounted) return;
+    state = state.copyWith(isPremium: true, duelsSinceLastAd: 0);
   }
 }

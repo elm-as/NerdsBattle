@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'course_summary.dart';
 import 'subjects_registry.dart';
@@ -5,6 +6,9 @@ import 'subjects_registry.dart';
 /// Dépôt de cours et fiches mémos connecté à la table Supabase `courses`.
 class SyllabusRepository {
   const SyllabusRepository([this._client]);
+
+  static const _publicCourseColumns =
+      'id, slug, subject_id, level_id, title, summary, lesson, estimated_minutes, tags';
 
   final SupabaseClient? _client;
 
@@ -43,8 +47,10 @@ class SyllabusRepository {
     final client = _resolvedClient;
     if (client != null) {
       try {
-        var query =
-            client.from('courses').select().eq('subject_id', normalizedSubject);
+        var query = client
+            .from('courses')
+            .select(_publicCourseColumns)
+            .eq('subject_id', normalizedSubject);
         if (baseLevel != null) {
           query = query.eq('level_id', baseLevel);
         }
@@ -54,8 +60,8 @@ class SyllabusRepository {
               .map<CourseSummary>((r) => CourseSummary.fromJson(r))
               .toList();
         }
-      } catch (_) {
-        // Tolérance réseau
+      } catch (error) {
+        debugPrint('[SyllabusRepository] Fallback fetchCoursesForSubject: $error');
       }
     }
 
@@ -93,7 +99,7 @@ class SyllabusRepository {
       try {
         final row = await client
             .from('courses')
-            .select()
+            .select(_publicCourseColumns)
             .or('slug.eq.$slug,id.eq.$slug')
             .limit(1)
             .maybeSingle();
@@ -101,8 +107,8 @@ class SyllabusRepository {
         if (row != null) {
           return CourseSummary.fromJson(row);
         }
-      } catch (_) {
-        // Tolérance réseau
+      } catch (error) {
+        debugPrint('[SyllabusRepository] Fallback findCourseBySlug($slug): $error');
       }
     }
 

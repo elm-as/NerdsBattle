@@ -1,0 +1,25 @@
+# Migrations Supabase — NerdsBattle Mobile
+
+Ce dossier versionne les migrations SQL de sécurité, anti-triche, matchmaking et RLS pour le backend partagé NerdsBattle.
+
+## Déploiement sur le projet Supabase distant
+
+1. Vérifier le lien vers le projet (`npx supabase link --project-ref <project_ref>`).
+2. Appliquer la migration :
+   ```bash
+   npx supabase db push
+   ```
+   Ou copier-coller le contenu de [`migrations/001_security_and_anticheat_hardening.sql`](migrations/001_security_and_anticheat_hardening.sql) dans **Supabase Dashboard → SQL Editor**.
+
+## Dépannage : erreur `FATAL: 28P01: password authentication failed for user "postgres"`
+
+Ce message dans le **SQL Editor** Supabase (ou lors d'un `db push`) signifie que le proxy SQL Studio / Supavisor n'est plus synchronisé avec le mot de passe Postgres (fréquent juste après réactivation d'un projet en pause, création récente ou changement de mot de passe contenant des caractères spéciaux) :
+
+1. Vérifier dans **Project Settings → General** que le projet est bien actif (**Active**, non en pause).
+2. Aller dans **Project Settings → Database → Database Password**, cliquer **Reset database password** et définir un mot de passe **uniquement alphanumérique** (lettres et chiffres, sans `@`, `#`, `?`, `&`, `/`).
+3. Attendre **1 à 2 minutes** puis recharger la page du **SQL Editor** avant de relancer le script.
+4. En alternative CLI (connexion directe port `5432`, hors pooler) :
+   ```bash
+   npx supabase link --project-ref <project_ref> -p "<NOUVEAU_MOT_DE_PASSE>"
+   npx supabase db push
+   ```

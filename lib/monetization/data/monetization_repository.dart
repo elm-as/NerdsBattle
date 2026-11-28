@@ -1,7 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Dépôt d'accès à l'état de monétisation et au statut Premium de l'élève.
-/// Aucun état global statique : l'instance est gérée par Riverpod.
+/// Aucune élévation de privilège directe côté client : seul le serveur valide un achat.
 class MonetizationRepository {
   MonetizationRepository([this._client]);
 
@@ -23,26 +24,50 @@ class MonetizationRepository {
           _sessionIsPremium = (row['is_premium'] as bool?) ?? false;
           return _sessionIsPremium;
         }
-      } catch (_) {
-        // Tolérance réseau
+      } catch (error) {
+        debugPrint('[MonetizationRepository] Erreur lecture is_premium: $error');
       }
     }
     return _sessionIsPremium;
   }
 
+  /// Met à jour l'état en mode hors-ligne test uniquement.
+  /// En production, refuse toute activation sans vérification boutique côté serveur.
   Future<void> saveIsPremium(bool isPremium) async {
-    _sessionIsPremium = isPremium;
-
     final client = _client;
     final user = client?.auth.currentUser;
-    if (client == null || user == null) return;
+    if (client == null || user == null) {
+      _sessionIsPremium = isPremium;
+      return;
+    }
+
+    throw StateError(
+      'Activation directe interdite : utilise verifyAndActivatePremium avec un reçu vérifié.',
+    );
+  }
+
+  /// Active le statut Premium uniquement après vérification serveur d'un reçu Store.
+  Future<void> verifyAndActivatePremium(String purchaseToken) async {
+    final token = purchaseToken.trim();
+    if (token.isEmpty) {
+      throw ArgumentError('Jeton d\'achat Store manquant.');
+    }
+    final client = _client;
+    final user = client?.auth.currentUser;
+    if (client == null || user == null) {
+      _sessionIsPremium = true;
+      return;
+    }
 
     try {
-      await client.from('profiles').update({
-        'is_premium': isPremium,
-      }).eq('id', user.id);
-    } catch (_) {
-      // Tolérance réseau
+      await client.rpc(
+        'verify_premium_purchase',
+        params: {'p_purchase_token': token},
+      );
+      _sessionIsPremium = true;
+    } catch (error) {
+      debugPrint('[MonetizationRepository] Échec vérification achat serveur: $error');
+      rethrow;
     }
   }
 }

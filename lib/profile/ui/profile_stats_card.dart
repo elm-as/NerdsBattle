@@ -91,20 +91,23 @@ class ProfileStatsCard extends StatelessWidget {
           ],
           const SizedBox(height: 16),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildMetric('VICTOIRES', '${profile.wins}', AppPalette.duoGreen),
-              _buildMetric('DÉFAITES', '${profile.losses}', AppPalette.duoRed),
-              _buildMetric(
-                'RATIO V/D',
-                '${profile.winRatio.toStringAsFixed(0)}%',
-                AppPalette.duoBlue,
+              Expanded(child: _buildMetric('VICTOIRES', '${profile.wins}', AppPalette.duoGreen)),
+              Expanded(child: _buildMetric('DÉFAITES', '${profile.losses}', AppPalette.duoRed)),
+              Expanded(
+                child: _buildMetric(
+                  'RATIO V/D',
+                  '${profile.winRatio.toStringAsFixed(0)}%',
+                  AppPalette.duoBlue,
+                ),
               ),
-              _buildMetric(
-                'SÉRIE MAX',
-                '${profile.winStreak}',
-                AppPalette.duoOrange,
-                icon: Icons.local_fire_department_rounded,
+              Expanded(
+                child: _buildMetric(
+                  'SÉRIE MAX',
+                  '${profile.winStreak}',
+                  AppPalette.duoOrange,
+                  icon: Icons.local_fire_department_rounded,
+                ),
               ),
             ],
           ),
@@ -121,26 +124,32 @@ class ProfileStatsCard extends StatelessWidget {
   }) {
     return Column(
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 15, color: color),
-              const SizedBox(width: 3),
-            ],
-            Text(
-              value,
-              style: AppTypography.number.copyWith(
-                fontSize: 18,
-                color: color,
-                fontWeight: FontWeight.w900,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 15, color: color),
+                const SizedBox(width: 3),
+              ],
+              Text(
+                value,
+                style: AppTypography.number.copyWith(
+                  fontSize: 18,
+                  color: color,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 4),
         Text(
           label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
           style: AppTypography.label.copyWith(
             fontSize: 9,
             fontWeight: FontWeight.w800,

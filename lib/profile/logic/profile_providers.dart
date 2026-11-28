@@ -10,11 +10,8 @@ import '../data/player_profile.dart';
 import '../data/profile_repository.dart';
 
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
-  try {
-    return ProfileRepository(Supabase.instance.client);
-  } catch (_) {
-    return ProfileRepository(Supabase.instance.client);
-  }
+  ref.watch(sessionProvider.select((s) => s.value?.user.id));
+  return ProfileRepository(Supabase.instance.client);
 });
 
 final currentProfileProvider = FutureProvider<PlayerProfile?>((ref) async {
@@ -26,6 +23,7 @@ final currentProfileProvider = FutureProvider<PlayerProfile?>((ref) async {
 });
 
 final friendshipsRepositoryProvider = Provider<FriendshipsRepository>((ref) {
+  ref.watch(sessionProvider.select((s) => s.value?.user.id));
   try {
     return FriendshipsRepository(Supabase.instance.client);
   } catch (_) {
@@ -41,7 +39,17 @@ final friendsListProvider = FutureProvider<List<FriendModel>>((ref) async {
       .fetchFriends(session.user.id);
 });
 
+final pendingFriendRequestsProvider =
+    FutureProvider<List<FriendModel>>((ref) async {
+  final session = ref.watch(sessionProvider).value;
+  if (session == null) return const [];
+  return ref
+      .watch(friendshipsRepositoryProvider)
+      .fetchPendingRequests(session.user.id);
+});
+
 final levelUpgradeRepositoryProvider = Provider<LevelUpgradeRepository>((ref) {
+  ref.watch(sessionProvider.select((s) => s.value?.user.id));
   try {
     return LevelUpgradeRepository(Supabase.instance.client);
   } catch (_) {

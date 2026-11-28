@@ -1,20 +1,79 @@
 import 'dart:math';
+
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../logic/battle_state.dart';
-import '../logic/elo_calculator.dart';
+/// Données pré-calculées par la couche métier pour journaliser un match ou quiz.
+class BattleOutcomeRecord {
+  const BattleOutcomeRecord({
+    required this.userId,
+    required this.courseId,
+    required this.subjectId,
+    required this.mode,
+    required this.isPvp,
+    required this.isRanked,
+    required this.isVictory,
+    required this.isDefeat,
+    required this.playerScore,
+    required this.totalQuestions,
+    required this.eloDelta,
+    required this.newElo,
+    required this.eloRank,
+    required this.eloDivision,
+    required this.earnedXp,
+  });
 
-/// Dépôt de persistance des résultats de combat dans les tables Supabase :
-/// `profiles`, `quiz_history` et `subject_xp`.
+  final String userId;
+  final String courseId;
+  final String subjectId;
+  final String mode;
+  final bool isPvp;
+  final bool isRanked;
+  final bool isVictory;
+  final bool isDefeat;
+  final int playerScore;
+  final int totalQuestions;
+  final int eloDelta;
+  final int newElo;
+  final String eloRank;
+  final String eloDivision;
+  final int earnedXp;
+}
+
+/// Dépôt de persistance des résultats de combat et d'entraînement dans Supabase.
+/// Respecte strictement la séparation Data : aucune dépendance vers la couche Logic.
 class BattleHistoryRepository {
   const BattleHistoryRepository(this._client);
 
+  static const int minEloFloor = 200;
+
   final SupabaseClient? _client;
 
-  Future<void> recordBattleOutcome({
-    required String userId,
-    required BattleState state,
-  }) async {
+  /// Enregistre le bilan d'un entraînement Solo via la RPC sécurisée puis fallback tolérant.
+  Future<void> recordSoloOutcome(BattleOutcomeRecord record) async {
+    final client = _client;
+    if (client == null) return;
+
+    try {
+      await client.rpc(
+        'submit_solo_quiz_result',
+        params: {
+          'p_course_id': record.courseId,
+          'p_subject_id': record.subjectId,
+          'p_correct': record.playerScore,
+          'p_total': record.totalQuestions,
+        },
+      );
+      return;
+    } catch (error) {
+      debugPrint('[BattleHistoryRepository] Fallback solo RPC: $error');
+    }
+
+    await recordBattleOutcome(record);
+  }
+
+  /// Persiste les statistiques pré-calculées d'une partie dans `profiles`, `quiz_history` et `subject_xp`.
+  Future<void> recordBattleOutcome(BattleOutcomeRecord record) async {
     final client = _client;
     if (client == null) return;
 
@@ -22,69 +81,60 @@ class BattleHistoryRepository {
       final profile = await client
           .from('profiles')
           .select('elo, wins, losses, win_streak, total_xp, level_id')
-          .eq('id', userId)
+          .eq('id', record.userId)
           .maybeSingle();
 
-      final currentElo =
-          (profile?['elo'] as num?)?.toInt() ?? EloCalculator.initialElo;
+      final currentElo = (profile?['elo'] as num?)?.toInt() ?? 400;
       final currentWins = (profile?['wins'] as num?)?.toInt() ?? 0;
       final currentLosses = (profile?['losses'] as num?)?.toInt() ?? 0;
       final currentWinStreak = (profile?['win_streak'] as num?)?.toInt() ?? 0;
       final currentXp = (profile?['total_xp'] as num?)?.toInt() ?? 0;
       final levelId = (profile?['level_id'] as String?) ?? 'terminale-d';
 
-      final isVictory = state.outcome == BattleOutcome.victory;
-      final isDefeat = state.outcome == BattleOutcome.defeat;
-      final isRanked = state.mode == BattleMode.ranked;
-      final earnedXp = state.xpGained > 0 ? state.xpGained : (isVictory ? 50 : 20);
-
-      final newElo = isRanked
-          ? max(EloCalculator.minElo, currentElo + state.eloDelta)
+      final safeNewElo = record.isRanked
+          ? max(minEloFloor, currentElo + record.eloDelta)
           : currentElo;
-      final tier = EloCalculator.resolveTier(newElo);
-      final eloRank = tier.name.toLowerCase();
-      final eloDivision = EloCalculator.resolveDivision(newElo);
 
-      // 1. Mise à jour du profil joueur
       await client.from('profiles').update({
-        if (isRanked) 'elo': newElo,
-        if (isRanked) 'elo_rank': eloRank,
-        if (isRanked) 'elo_division': eloDivision.isEmpty ? 'I' : eloDivision,
-        'wins': currentWins + (isVictory ? 1 : 0),
-        'losses': currentLosses + (isDefeat ? 1 : 0),
-        'win_streak': isVictory ? currentWinStreak + 1 : 0,
-        'total_xp': currentXp + earnedXp,
+        if (record.isRanked) 'elo': safeNewElo,
+        if (record.isRanked) 'elo_rank': record.eloRank,
+        if (record.isRanked)
+          'elo_division': record.eloDivision.isEmpty ? 'I' : record.eloDivision,
+        if (record.isPvp) 'wins': currentWins + (record.isVictory ? 1 : 0),
+        if (record.isPvp) 'losses': currentLosses + (record.isDefeat ? 1 : 0),
+        if (record.isPvp)
+          'win_streak': record.isVictory ? currentWinStreak + 1 : 0,
+        'total_xp': currentXp + record.earnedXp,
         'updated_at': DateTime.now().toIso8601String(),
-      }).eq('id', userId);
+      }).eq('id', record.userId);
 
-      // 2. Historisation dans quiz_history
-      final subject =
-          state.questions.isNotEmpty ? state.questions.first.subject : 'maths';
-      final courseId =
-          state.questions.isNotEmpty ? state.questions.first.id : 'arena_duel';
-      final accuracy = state.questions.isEmpty
+      final accuracy = record.totalQuestions <= 0
           ? 0.0
-          : (state.playerScore / state.questions.length).clamp(0.0, 1.0);
+          : (record.playerScore / record.totalQuestions).clamp(0.0, 1.0);
 
       await client.from('quiz_history').insert({
-        'user_id': userId,
-        'course_id': courseId,
-        'subject_id': subject,
+        'user_id': record.userId,
+        'course_id': record.courseId,
+        'subject_id': record.subjectId,
         'level_id': levelId,
-        'mode': state.mode == BattleMode.solo ? 'solo' : '1v1',
-        'ranked': isRanked,
-        'score': state.playerScore,
+        'mode': record.mode,
+        'ranked': record.isRanked,
+        'score': record.playerScore,
         'accuracy': accuracy,
-        'correct': state.playerScore,
-        'total': state.questions.length,
-        'elo_change': isRanked ? state.eloDelta : 0,
-        'new_elo': newElo,
+        'correct': record.playerScore,
+        'total': record.totalQuestions,
+        'elo_change': record.isRanked ? record.eloDelta : 0,
+        'new_elo': safeNewElo,
       });
 
-      // 3. Mise à jour de l'expérience par matière
-      await _upsertSubjectXp(client, userId, subject, earnedXp);
-    } catch (_) {
-      // Tolérance réseau
+      await _upsertSubjectXp(
+        client,
+        record.userId,
+        record.subjectId,
+        record.earnedXp,
+      );
+    } catch (error) {
+      debugPrint('[BattleHistoryRepository] Échec enregistrement bilan: $error');
     }
   }
 
@@ -115,8 +165,8 @@ class BattleHistoryRepository {
           'xp': earnedXp,
         });
       }
-    } catch (_) {
-      // Tolérance réseau
+    } catch (error) {
+      debugPrint('[BattleHistoryRepository] Erreur mise à jour subject_xp: $error');
     }
   }
 }

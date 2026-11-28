@@ -108,5 +108,23 @@ void main() {
       );
       expect(gmMessage, contains('vaut de l\'or'));
     });
+
+    test('computeDivisionProgress calcule la progression et l\'écart avant promotion', () {
+      final gold2 = EloCalculator.computeDivisionProgress(1620);
+      expect(gold2.currentRank, 'Or II');
+      expect(gold2.nextRank, 'Or I');
+      expect(gold2.floorElo, 1600);
+      expect(gold2.nextFloorElo, 1700);
+      expect(gold2.pointsToNext, 80);
+      expect(gold2.progress, closeTo(0.20, 0.001));
+      expect(gold2.isMaxRank, isFalse);
+
+      final legend = EloCalculator.computeDivisionProgress(2450);
+      expect(legend.currentRank, 'Légende');
+      expect(legend.nextRank, isNull);
+      expect(legend.pointsToNext, 0);
+      expect(legend.progress, 1.0);
+      expect(legend.isMaxRank, isTrue);
+    });
   });
 }

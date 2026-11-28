@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'leaderboard_entry.dart';
@@ -33,20 +34,48 @@ class LeaderboardRepository {
           (index) => LeaderboardEntry.fromJson(rows[index], index + 1),
         );
       }
-    } catch (_) {
-      // Tolérance réseau
+    } catch (error) {
+      debugPrint('[LeaderboardRepository] Erreur fetchTopPlayers: $error');
     }
 
     return _fallbackEntries;
   }
 
-  /// Calcule et retourne le classement national des établissements (Championnat des Lycées).
+  /// Récupère le classement national des lycées agrégé côté serveur (RPC `get_top_schools`).
   Future<List<SchoolLeaderboardEntry>> fetchTopSchools() async {
+    try {
+      final rpcRows = await _client.rpc(
+        'get_top_schools',
+        params: {'p_limit': 50},
+      );
+      if (rpcRows is List && rpcRows.isNotEmpty) {
+        return List.generate(rpcRows.length, (index) {
+          final row = Map<String, dynamic>.from(rpcRows[index] as Map);
+          return SchoolLeaderboardEntry(
+            id: 'school_$index',
+            name: (row['school_name'] as String?) ?? 'Établissement',
+            points: (row['total_points'] as num?)?.toInt() ?? 0,
+            activeStudentsCount: (row['active_students'] as num?)?.toInt() ?? 0,
+            rank: index + 1,
+            city: row['city'] as String?,
+          );
+        });
+      }
+    } catch (error) {
+      debugPrint('[LeaderboardRepository] Fallback RPC get_top_schools: $error');
+    }
+
+    return _fetchSchoolsBoundedFallback();
+  }
+
+  Future<List<SchoolLeaderboardEntry>> _fetchSchoolsBoundedFallback() async {
     try {
       final rows = await _client
           .from('profiles')
           .select('school_name, city, elo, wins, losses')
-          .not('school_name', 'is', null);
+          .not('school_name', 'is', null)
+          .order('wins', ascending: false)
+          .limit(200);
 
       if (rows.isNotEmpty) {
         final schoolMap = <String, _SchoolAggregator>{};
@@ -82,8 +111,8 @@ class LeaderboardRepository {
           );
         }
       }
-    } catch (_) {
-      // Tolérance réseau
+    } catch (error) {
+      debugPrint('[LeaderboardRepository] Erreur fallback fetchTopSchools: $error');
     }
 
     return _fallbackSchools;

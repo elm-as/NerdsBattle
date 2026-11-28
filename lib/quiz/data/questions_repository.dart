@@ -1,41 +1,119 @@
 import 'dart:math';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../subjects/data/subjects_registry.dart';
+import '../../subjects/data/syllabus_repository.dart';
 import 'official_curriculum_questions.dart';
 import 'quiz_question.dart';
 
 /// Dépôt d'accès aux questions de quiz connectées à la base Supabase `courses`.
-/// S'appuie sur le programme officiel du niveau et de la matière de l'élève.
+/// S'appuie sur le programme officiel du niveau et du chapitre de l'élève.
 class QuestionsRepository {
   const QuestionsRepository([this._client]);
 
   final SupabaseClient? _client;
 
+  /// Parse une liste brute JSON `questions` (QCM et Vrai/Faux) en [QuizQuestion].
+  static List<QuizQuestion> parseCourseQuestions(
+    List<dynamic> rawQuestions,
+    String subject, {
+    int offset = 0,
+  }) {
+    final collected = <QuizQuestion>[];
+    for (final q in rawQuestions) {
+      if (q is! Map<String, dynamic>) continue;
+      final type = (q['type'] as String? ?? 'mcq').toLowerCase();
+      final prompt = (q['prompt'] as String?)?.trim() ?? '';
+      if (prompt.isEmpty) continue;
+
+      if (type == 'mcq') {
+        final options = (q['options'] as List<dynamic>?)
+                ?.map((e) => e.toString())
+                .toList() ??
+            const [];
+        if (options.length < 2) continue;
+        final correctIdx = ((q['answer'] as num?)?.toInt() ?? 0)
+            .clamp(0, options.length - 1);
+        collected.add(
+          QuizQuestion(
+            id: (q['id'] as String?) ?? 'q_${offset + collected.length}',
+            subject: subject,
+            prompt: prompt,
+            options: options,
+            correctIndex: correctIdx,
+            explanation: (q['explanation'] as String?) ?? '',
+          ),
+        );
+      } else if (type == 'truefalse') {
+        final rawAnswer = q['answer'];
+        final isTrue = rawAnswer == true || rawAnswer == 0 || rawAnswer == 'true';
+        collected.add(
+          QuizQuestion(
+            id: (q['id'] as String?) ?? 'q_${offset + collected.length}',
+            subject: subject,
+            prompt: prompt,
+            options: const ['Vrai', 'Faux'],
+            correctIndex: isTrue ? 0 : 1,
+            explanation: (q['explanation'] as String?) ?? '',
+          ),
+        );
+      }
+    }
+    return collected;
+  }
+
   Future<List<QuizQuestion>> fetchBattleQuestions({
     String? subject,
     String? levelId,
+    String? courseSlug,
     int count = 5,
   }) async {
     final normalizedSubject =
         (subject == null || subject.isEmpty || subject == 'tous')
             ? null
             : SubjectsRegistry.normalizeId(subject);
+    final baseLevel = SyllabusRepository.resolveBaseLevel(levelId);
 
     final client = _client;
     if (client != null) {
       try {
+        // 1. Mode Quiz d'assimilation de chapitre ciblé
+        if (courseSlug != null && courseSlug.trim().isNotEmpty) {
+          final slug = courseSlug.trim();
+          final courseRow = await client
+              .from('courses')
+              .select('id, subject_id, level_id, questions')
+              .or('slug.eq.$slug,id.eq.$slug')
+              .limit(1)
+              .maybeSingle();
+
+          if (courseRow != null) {
+            final subj = SubjectsRegistry.normalizeId(
+              courseRow['subject_id'] as String? ?? normalizedSubject ?? 'maths',
+            );
+            final chapterQuestions = parseCourseQuestions(
+              courseRow['questions'] as List<dynamic>? ?? const [],
+              subj,
+            );
+            if (chapterQuestions.isNotEmpty) {
+              chapterQuestions.shuffle(Random());
+              return chapterQuestions.take(count).toList();
+            }
+          }
+        }
+
+        // 2. Mode Arène / Entraînement par matière & niveau normalisé (ex: 'terminale-c' -> 'terminale')
         var query =
             client.from('courses').select('id, subject_id, level_id, questions');
         if (normalizedSubject != null) {
           query = query.eq('subject_id', normalizedSubject);
         }
-        if (levelId != null && levelId.isNotEmpty) {
-          query = query.eq('level_id', levelId);
+        if (baseLevel != null) {
+          query = query.eq('level_id', baseLevel);
         }
 
         var rows = await query.limit(40);
-        // Si aucune ligne pour le couple (subject_id, level_id), relâcher le filtre de niveau
-        if (rows.isEmpty && normalizedSubject != null && levelId != null) {
+        if (rows.isEmpty && normalizedSubject != null && baseLevel != null) {
           rows = await client
               .from('courses')
               .select('id, subject_id, level_id, questions')
@@ -44,29 +122,17 @@ class QuestionsRepository {
         }
 
         final collected = <QuizQuestion>[];
-
         for (final row in rows) {
           final subj = SubjectsRegistry.normalizeId(
             row['subject_id'] as String? ?? 'maths',
           );
-          final rawQuestions = row['questions'] as List<dynamic>? ?? [];
-          for (final q in rawQuestions) {
-            if (q is Map<String, dynamic> && q['type'] == 'mcq') {
-              collected.add(
-                QuizQuestion(
-                  id: (q['id'] as String?) ?? 'q_${collected.length}',
-                  subject: subj,
-                  prompt: (q['prompt'] as String?) ?? '',
-                  options: (q['options'] as List<dynamic>?)
-                          ?.map((e) => e.toString())
-                          .toList() ??
-                      const [],
-                  correctIndex: (q['answer'] as num?)?.toInt() ?? 0,
-                  explanation: (q['explanation'] as String?) ?? '',
-                ),
-              );
-            }
-          }
+          collected.addAll(
+            parseCourseQuestions(
+              row['questions'] as List<dynamic>? ?? const [],
+              subj,
+              offset: collected.length,
+            ),
+          );
         }
 
         if (collected.isNotEmpty) {

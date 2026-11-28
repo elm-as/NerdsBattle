@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../design_system/app_palette.dart';
 import '../design_system/app_typography.dart';
 
-/// Barre de navigation tactile et chunky inspirée de Duolingo.
+/// Barre de navigation inférieure claire et tactile inspirée de Duolingo et Nomad.
 class MainScaffold extends StatelessWidget {
   const MainScaffold({super.key, required this.navigationShell});
 
@@ -24,9 +24,9 @@ class MainScaffold extends StatelessWidget {
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
         decoration: const BoxDecoration(
-          color: AppPalette.panel,
+          color: AppPalette.panelRaised,
           border: Border(
             top: BorderSide(color: AppPalette.border, width: 2),
           ),
@@ -34,35 +34,37 @@ class MainScaffold extends StatelessWidget {
         child: SafeArea(
           top: false,
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildTabItem(
-                index: 0,
-                currentIndex: currentIndex,
-                label: 'ARÈNE',
-                icon: Icons.flash_on_rounded,
+              _NavTabItem(
+                label: 'Arène',
+                icon: Icons.bolt_rounded,
                 activeColor: AppPalette.duoGreen,
+                isSelected: currentIndex == 0,
+                onTap: () => _onTap(0),
               ),
-              _buildTabItem(
-                index: 1,
-                currentIndex: currentIndex,
-                label: 'MÉMOS',
+              const SizedBox(width: 6),
+              _NavTabItem(
+                label: 'Cours',
                 icon: Icons.menu_book_rounded,
                 activeColor: AppPalette.duoBlue,
+                isSelected: currentIndex == 1,
+                onTap: () => _onTap(1),
               ),
-              _buildTabItem(
-                index: 2,
-                currentIndex: currentIndex,
-                label: 'CLASSEMENTS',
-                icon: Icons.leaderboard_rounded,
+              const SizedBox(width: 6),
+              _NavTabItem(
+                label: 'Ligue',
+                icon: Icons.emoji_events_rounded,
                 activeColor: AppPalette.duoYellow,
+                isSelected: currentIndex == 2,
+                onTap: () => _onTap(2),
               ),
-              _buildTabItem(
-                index: 3,
-                currentIndex: currentIndex,
-                label: 'PROFIL',
+              const SizedBox(width: 6),
+              _NavTabItem(
+                label: 'Profil',
                 icon: Icons.person_rounded,
                 activeColor: AppPalette.duoPurple,
+                isSelected: currentIndex == 3,
+                onTap: () => _onTap(3),
               ),
             ],
           ),
@@ -70,30 +72,52 @@ class MainScaffold extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _buildTabItem({
-    required int index,
-    required int currentIndex,
-    required String label,
-    required IconData icon,
-    required Color activeColor,
-  }) {
-    final isSelected = index == currentIndex;
+class _NavTabItem extends StatelessWidget {
+  const _NavTabItem({
+    required this.label,
+    required this.icon,
+    required this.activeColor,
+    required this.isSelected,
+    required this.onTap,
+  });
 
+  final String label;
+  final IconData icon;
+  final Color activeColor;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
     return Expanded(
       child: GestureDetector(
-        onTap: () => _onTap(index),
+        onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          duration: const Duration(milliseconds: 140),
+          padding: const EdgeInsets.symmetric(vertical: 7),
           decoration: BoxDecoration(
-            color: isSelected ? activeColor.withValues(alpha: 0.15) : Colors.transparent,
+            color: isSelected
+                ? activeColor.withValues(alpha: 0.13)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: isSelected ? activeColor.withValues(alpha: 0.6) : Colors.transparent,
-              width: 1.5,
+              color: isSelected
+                  ? activeColor.withValues(alpha: 0.75)
+                  : Colors.transparent,
+              width: 1.8,
             ),
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: activeColor.withValues(alpha: 0.35),
+                      offset: const Offset(0, 2.5),
+                      blurRadius: 0,
+                    ),
+                  ]
+                : null,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -103,13 +127,15 @@ class MainScaffold extends StatelessWidget {
                 color: isSelected ? activeColor : AppPalette.inkMute,
                 size: 24,
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 2),
               Text(
                 label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: AppTypography.label.copyWith(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.5,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.2,
                   color: isSelected ? activeColor : AppPalette.inkMute,
                 ),
               ),

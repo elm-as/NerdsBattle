@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../design_system/app_palette.dart';
 import '../../design_system/app_typography.dart';
+import '../../design_system/widgets/tactile_card.dart';
 
-/// Grille des deux modes d'action secondaires : Entraînement Solo et Salon d'Amis.
+/// Grille des deux modes d'action secondaires : Entraînement Solo et Salon Privé.
 class ArenaQuickModes extends StatelessWidget {
   const ArenaQuickModes({
     super.key,
@@ -59,56 +60,48 @@ class _QuickModeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return TactileCard(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        decoration: BoxDecoration(
-          color: AppPalette.panelRaised,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppPalette.border, width: 1.5),
-          boxShadow: const [
-            BoxShadow(
-              color: AppPalette.borderShadow,
-              offset: Offset(0, 3),
-              blurRadius: 4,
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: accentColor.withValues(alpha: 0.15),
-                shape: BoxShape.circle,
-                border: Border.all(color: accentColor.withValues(alpha: 0.4), width: 1),
-              ),
-              child: Icon(icon, color: accentColor, size: 20),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: AppTypography.title.copyWith(fontSize: 14, fontWeight: FontWeight.w800),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: AppTypography.body.copyWith(color: AppPalette.inkSoft, fontSize: 11),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+      borderRadius: 16,
+      bezelHeight: 3.5,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: accentColor.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: accentColor.withValues(alpha: 0.45),
+                width: 1.5,
               ),
             ),
-          ],
-        ),
+            child: Icon(icon, color: accentColor, size: 21),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: AppTypography.title.copyWith(fontSize: 14, fontWeight: FontWeight.w800),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: AppTypography.body.copyWith(color: AppPalette.inkSoft, fontSize: 11.5),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

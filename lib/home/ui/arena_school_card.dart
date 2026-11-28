@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../design_system/app_palette.dart';
 import '../../design_system/app_typography.dart';
+import '../../design_system/widgets/tactile_card.dart';
 
 /// Carte de fierté et de classement de l'établissement scolaire de l'élève.
 class ArenaSchoolCard extends StatelessWidget {
@@ -18,73 +19,59 @@ class ArenaSchoolCard extends StatelessWidget {
     final hasSchool = schoolName != null && schoolName!.trim().isNotEmpty;
     final displayName = hasSchool ? schoolName!.trim() : 'Ton Lycée / Collège';
 
-    return GestureDetector(
+    return TactileCard(
       onTap: () => context.go('/leaderboard'),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: AppPalette.panelRaised,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: AppPalette.duoYellow.withValues(alpha: 0.35),
-            width: 1.5,
+      borderColor: AppPalette.duoYellow.withValues(alpha: 0.55),
+      bezelColor: AppPalette.borderBezel,
+      borderRadius: 18,
+      bezelHeight: 3.5,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: AppPalette.warningSurface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppPalette.duoYellow, width: 1.5),
+            ),
+            child: const Icon(Icons.account_balance_rounded, color: AppPalette.duoYellowShadow, size: 22),
           ),
-          boxShadow: const [
-            BoxShadow(
-              color: AppPalette.borderShadow,
-              offset: Offset(0, 3),
-              blurRadius: 4,
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(9),
-              decoration: BoxDecoration(
-                color: AppPalette.duoYellow.withValues(alpha: 0.15),
-                shape: BoxShape.circle,
-                border: Border.all(color: AppPalette.duoYellow, width: 1.2),
-              ),
-              child: const Icon(Icons.school_rounded, color: AppPalette.duoYellow, size: 20),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        'CHAMPIONNAT DES LYCÉES',
-                        style: AppTypography.label.copyWith(
-                          color: AppPalette.duoYellow,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const Spacer(),
-                      const Icon(Icons.arrow_forward_ios_rounded, size: 12, color: AppPalette.inkMute),
-                    ],
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'CHAMPIONNAT DES LYCÉES',
+                  style: AppTypography.label.copyWith(
+                    color: AppPalette.duoYellowShadow,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w900,
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    displayName,
-                    style: AppTypography.title.copyWith(fontSize: 14, fontWeight: FontWeight.w700),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(
-                    hasSchool ? 'Chaque victoire rapporte +3 pts à ton établissement' : 'Renseigne ton lycée pour faire grimper son classement',
-                    style: AppTypography.body.copyWith(color: AppPalette.inkSoft, fontSize: 11),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  displayName,
+                  style: AppTypography.title.copyWith(fontSize: 15, fontWeight: FontWeight.w800),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  hasSchool
+                      ? 'Chaque victoire rapporte +3 pts à ton établissement'
+                      : 'Renseigne ton lycée pour faire grimper son classement',
+                  style: AppTypography.body.copyWith(color: AppPalette.inkSoft, fontSize: 11.5),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 8),
+          const Icon(Icons.chevron_right_rounded, size: 22, color: AppPalette.inkSoft),
+        ],
       ),
     );
   }

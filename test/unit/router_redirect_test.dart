@@ -96,8 +96,15 @@ void main() {
   });
 
   group('resolveRouteRedirect — Garde Invité (Non authentifié)', () {
-    test('autorise /, /courses, /leaderboard et /battle?mode=solo en invité', () {
-      for (final url in ['/', '/courses', '/courses/cinematique', '/leaderboard', '/battle?mode=solo']) {
+    test('autorise /, /courses, /leaderboard, /battle?mode=solo et /quiz/:slug en invité', () {
+      for (final url in [
+        '/',
+        '/courses',
+        '/courses/cinematique',
+        '/leaderboard',
+        '/battle?mode=solo',
+        '/quiz/equations-differentielles?subject=maths',
+      ]) {
         expect(
           resolveRouteRedirect(
             uri: Uri.parse(url),
@@ -162,6 +169,15 @@ void main() {
         ),
         '/onboarding?next=%2Fcourses',
       );
+      expect(
+        resolveRouteRedirect(
+          uri: Uri.parse('/sign-in?next=%2Fquiz%2Fequations-differentielles'),
+          isAuthenticated: true,
+          isProfileLoading: false,
+          profile: incompleteProfile,
+        ),
+        '/onboarding?next=%2Fquiz%2Fequations-differentielles',
+      );
     });
 
     test('redirige un utilisateur onboardé depuis /sign-in ou /onboarding vers ?next ou /', () {
@@ -186,4 +202,3 @@ void main() {
     });
   });
 }
-

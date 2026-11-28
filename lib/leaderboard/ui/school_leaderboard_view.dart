@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../design_system/app_palette.dart';
 import '../../design_system/app_typography.dart';
+import '../../design_system/widgets/pressable_button.dart';
 import '../../profile/logic/profile_providers.dart';
 import '../data/school_leaderboard_entry.dart';
 import '../logic/leaderboard_providers.dart';
@@ -21,26 +22,59 @@ class SchoolLeaderboardView extends ConsumerWidget {
       loading: () => const Center(
         child: CircularProgressIndicator(color: AppPalette.duoGreen, strokeWidth: 3),
       ),
-      error: (_, _) => const Center(
-        child: Text('Impossible de charger le classement des lycées.', style: AppTypography.body),
+      error: (_, _) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.wifi_off_rounded, size: 38, color: AppPalette.inkMute),
+              const SizedBox(height: 12),
+              const Text(
+                'Impossible de charger le classement des lycées.',
+                textAlign: TextAlign.center,
+                style: AppTypography.body,
+              ),
+              const SizedBox(height: 16),
+              PressableButton(
+                label: 'Réessayer',
+                tone: PressableTone.blue,
+                onPressed: () => ref.invalidate(schoolLeaderboardProvider),
+              ),
+            ],
+          ),
+        ),
       ),
       data: (schools) {
         if (schools.isEmpty) {
           return const Center(
-            child: Text('Aucun établissement enregistré pour le moment.', style: AppTypography.body),
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text(
+                'Aucun établissement enregistré pour le moment.',
+                textAlign: TextAlign.center,
+                style: AppTypography.body,
+              ),
+            ),
           );
         }
 
+        final hasPodium = schools.length >= 3;
+        final listSchools = hasPodium ? schools.skip(3).toList() : schools;
         return ListView(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
           children: [
             _buildCupBanner(),
             const SizedBox(height: 20),
-            if (schools.length >= 3) _buildSchoolPodium(schools.take(3).toList()),
-            const SizedBox(height: 24),
-            _buildNationalDivisionDivider(),
-            const SizedBox(height: 14),
-            _buildSchoolList(schools.skip(3).toList(), userSchool),
+            if (hasPodium) ...[
+              _buildSchoolPodium(schools.take(3).toList()),
+              const SizedBox(height: 24),
+            ],
+            if (listSchools.isNotEmpty) ...[
+              _buildNationalDivisionDivider(),
+              const SizedBox(height: 14),
+              _buildSchoolList(listSchools, userSchool),
+            ],
           ],
         );
       },
@@ -78,15 +112,19 @@ class SchoolLeaderboardView extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    Text(
-                      'COUPE DES LYCÉES',
-                      style: AppTypography.title.copyWith(
-                        color: AppPalette.duoYellow,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w900,
+                    Expanded(
+                      child: Text(
+                        'COUPE DES LYCÉES',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.title.copyWith(
+                          color: AppPalette.duoYellow,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
@@ -179,7 +217,7 @@ class SchoolLeaderboardView extends ConsumerWidget {
           alignment: Alignment.center,
           child: Text(
             '#$rank',
-            style: AppTypography.title.copyWith(color: crownColor, fontSize: 22, fontWeight: FontWeight.w900),
+            style: AppTypography.number.copyWith(color: crownColor, fontSize: 22, fontWeight: FontWeight.w900),
           ),
         ),
       ],
@@ -191,9 +229,13 @@ class SchoolLeaderboardView extends ConsumerWidget {
       children: [
         const Icon(Icons.school_rounded, size: 14, color: AppPalette.duoBlue),
         const SizedBox(width: 6),
-        Text(
-          'CLASSEMENT NATIONAL ÉTENDU',
-          style: AppTypography.label.copyWith(color: AppPalette.duoBlue, fontSize: 10, fontWeight: FontWeight.w900),
+        Flexible(
+          child: Text(
+            'CLASSEMENT NATIONAL ÉTENDU',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.label.copyWith(color: AppPalette.duoBlue, fontSize: 10, fontWeight: FontWeight.w900),
+          ),
         ),
         const SizedBox(width: 8),
         const Expanded(child: Divider(color: AppPalette.duoBlue, thickness: 1.5)),
@@ -224,10 +266,11 @@ class SchoolLeaderboardView extends ConsumerWidget {
           child: Row(
             children: [
               SizedBox(
-                width: 32,
+                width: 34,
                 child: Text(
                   '#${entry.rank}',
-                  style: AppTypography.label.copyWith(
+                  style: AppTypography.number.copyWith(
+                    fontSize: 13,
                     color: isUserSchool ? AppPalette.duoGreen : AppPalette.inkMute,
                     fontWeight: FontWeight.w800,
                   ),
@@ -237,21 +280,23 @@ class SchoolLeaderboardView extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Text(
+                      entry.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.title.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: isUserSchool ? AppPalette.duoGreen : null,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Flexible(
-                          child: Text(
-                            entry.name,
-                            style: AppTypography.title.copyWith(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: isUserSchool ? AppPalette.duoGreen : null,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        if (isUserSchool) ...[
-                          const SizedBox(width: 6),
+                        if (isUserSchool)
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
@@ -267,21 +312,20 @@ class SchoolLeaderboardView extends ConsumerWidget {
                               ),
                             ),
                           ),
-                        ],
+                        Text(
+                          '${entry.city ?? 'Côte d\'Ivoire'} · ${entry.activeStudentsCount} élèves',
+                          style: AppTypography.body.copyWith(fontSize: 11),
+                        ),
                       ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${entry.city ?? 'Côte d\'Ivoire'} · ${entry.activeStudentsCount} élèves actifs',
-                      style: AppTypography.body.copyWith(fontSize: 11),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
               Text(
                 '${entry.points} pts',
                 style: AppTypography.number.copyWith(
-                  fontSize: 15,
+                  fontSize: 14,
                   color: isUserSchool ? AppPalette.duoGreen : AppPalette.duoYellow,
                 ),
               ),

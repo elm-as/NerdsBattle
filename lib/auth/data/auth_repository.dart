@@ -1,11 +1,13 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../battle/logic/elo_calculator.dart';
 import '../../config/app_environment.dart';
 
 /// Accès Supabase Auth. Seule porte d'entrée vers l'authentification.
 class AuthRepository {
   const AuthRepository(this._client);
+
+  static const int defaultInitialElo = 400;
 
   final SupabaseClient _client;
 
@@ -44,16 +46,24 @@ class AuthRepository {
           {
             'id': user.id,
             'name': trimmedName,
-            'elo': EloCalculator.initialElo,
+            'elo': defaultInitialElo,
           },
           onConflict: 'id',
         );
-      } catch (_) {
-        // Tolérance si le trigger serveur a déjà créé la ligne
+      } catch (error) {
+        debugPrint('[AuthRepository] Profil déjà initialisé par trigger ou erreur réseau: $error');
       }
     }
 
     return response.session != null;
+  }
+
+  /// Envoie un e-mail de réinitialisation de mot de passe via Supabase Auth.
+  Future<void> resetPasswordForEmail(String email) async {
+    await _client.auth.resetPasswordForEmail(
+      email.trim(),
+      redirectTo: AppEnvironment.oauthRedirectUrl,
+    );
   }
 
   Future<void> signInWithGoogle() async {

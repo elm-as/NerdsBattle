@@ -1,4 +1,6 @@
 import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Événement reçu depuis le canal Realtime d'un duel.
@@ -33,6 +35,8 @@ class OpponentAnsweredEvent extends RealtimeBattleEvent {
 class RealtimeBattleService {
   RealtimeBattleService(this._client);
 
+  static const int defaultFallbackElo = 400;
+
   final SupabaseClient? _client;
   RealtimeChannel? _channel;
   StreamController<RealtimeBattleEvent>? _controller;
@@ -61,24 +65,23 @@ class RealtimeBattleService {
         event: 'player_joined',
         callback: (payload) {
           final senderId = payload['user_id'] as String?;
-          if (senderId != null && senderId != selfId) {
-            _controller?.add(
-              OpponentJoinedEvent(
-                opponentId: senderId,
-                opponentName: (payload['name'] as String?) ?? 'Adversaire',
-                opponentElo: (payload['elo'] as num?)?.toInt() ?? 1000,
-              ),
-            );
-            // Répondre immédiatement à l'invité pour que les deux joueurs démarrent
-            channel.sendBroadcastMessage(
-              event: 'player_ack',
-              payload: {
-                'user_id': selfId,
-                'name': playerName,
-                'elo': playerElo,
-              },
-            );
-          }
+          if (senderId == null || senderId == selfId) return;
+          _controller?.add(
+            OpponentJoinedEvent(
+              opponentId: senderId,
+              opponentName: (payload['name'] as String?) ?? 'Adversaire',
+              opponentElo:
+                  (payload['elo'] as num?)?.toInt() ?? defaultFallbackElo,
+            ),
+          );
+          channel.sendBroadcastMessage(
+            event: 'player_ack',
+            payload: {
+              'user_id': selfId,
+              'name': playerName,
+              'elo': playerElo,
+            },
+          );
         },
       );
 
@@ -86,15 +89,15 @@ class RealtimeBattleService {
         event: 'player_ack',
         callback: (payload) {
           final senderId = payload['user_id'] as String?;
-          if (senderId != null && senderId != selfId) {
-            _controller?.add(
-              OpponentJoinedEvent(
-                opponentId: senderId,
-                opponentName: (payload['name'] as String?) ?? 'Adversaire',
-                opponentElo: (payload['elo'] as num?)?.toInt() ?? 1000,
-              ),
-            );
-          }
+          if (senderId == null || senderId == selfId) return;
+          _controller?.add(
+            OpponentJoinedEvent(
+              opponentId: senderId,
+              opponentName: (payload['name'] as String?) ?? 'Adversaire',
+              opponentElo:
+                  (payload['elo'] as num?)?.toInt() ?? defaultFallbackElo,
+            ),
+          );
         },
       );
 
@@ -102,20 +105,32 @@ class RealtimeBattleService {
         event: 'player_answer',
         callback: (payload) {
           final senderId = payload['user_id'] as String?;
-          if (senderId != null && senderId != selfId) {
-            _controller?.add(
-              OpponentAnsweredEvent(
-                questionIndex: (payload['question_index'] as num?)?.toInt() ?? 0,
-                answerIndex: (payload['answer_index'] as num?)?.toInt() ?? -1,
-              ),
-            );
-          }
+          if (senderId == null || senderId == selfId) return;
+          _controller?.add(
+            OpponentAnsweredEvent(
+              questionIndex: (payload['question_index'] as num?)?.toInt() ?? 0,
+              answerIndex: (payload['answer_index'] as num?)?.toInt() ?? -1,
+            ),
+          );
         },
       );
 
-      channel.subscribe();
+      final subscribeCompleter = Completer<void>();
+      channel.subscribe((status, [error]) {
+        if (status == RealtimeSubscribeStatus.subscribed &&
+            !subscribeCompleter.isCompleted) {
+          subscribeCompleter.complete();
+        }
+        if (error != null) {
+          debugPrint('[RealtimeBattleService] Erreur souscription: $error');
+        }
+      });
 
-      // Annonce de présence auprès des pairs connectés
+      await subscribeCompleter.future.timeout(
+        const Duration(seconds: 3),
+        onTimeout: () {},
+      );
+
       await channel.sendBroadcastMessage(
         event: 'player_joined',
         payload: {
@@ -125,7 +140,8 @@ class RealtimeBattleService {
         },
       );
       return true;
-    } catch (_) {
+    } catch (error) {
+      debugPrint('[RealtimeBattleService] Impossible de rejoindre le canal: $error');
       return false;
     }
   }
@@ -147,8 +163,8 @@ class RealtimeBattleService {
           'answer_index': answerIndex,
         },
       );
-    } catch (_) {
-      // Tolérance réseau
+    } catch (error) {
+      debugPrint('[RealtimeBattleService] Échec envoi réponse: $error');
     }
   }
 
@@ -158,8 +174,8 @@ class RealtimeBattleService {
     if (client != null && channel != null) {
       try {
         await client.removeChannel(channel);
-      } catch (_) {
-        // Nettoyage silencieux
+      } catch (error) {
+        debugPrint('[RealtimeBattleService] Erreur fermeture canal: $error');
       }
     }
     _channel = null;

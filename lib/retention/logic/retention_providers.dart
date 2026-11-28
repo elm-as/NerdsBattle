@@ -1,10 +1,13 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../auth/logic/auth_providers.dart';
 import '../data/daily_progress_model.dart';
 import '../data/retention_repository.dart';
 
 final retentionRepositoryProvider = Provider<RetentionRepository>((ref) {
+  ref.watch(sessionProvider.select((s) => s.value?.user.id));
   try {
     return RetentionRepository(Supabase.instance.client);
   } catch (_) {
@@ -18,18 +21,23 @@ final retentionNotifierProvider =
 );
 
 class RetentionNotifier extends Notifier<DailyProgressModel> {
-  late final RetentionRepository _repository;
+  RetentionRepository get _repository => ref.read(retentionRepositoryProvider);
 
   @override
   DailyProgressModel build() {
-    _repository = ref.watch(retentionRepositoryProvider);
-    _loadInitialState();
+    final repository = ref.watch(retentionRepositoryProvider);
+    _loadInitialState(repository);
     return DailyProgressModel.initial(DateTime.now());
   }
 
-  Future<void> _loadInitialState() async {
-    final progress = await _repository.fetchProgress();
-    state = progress;
+  Future<void> _loadInitialState(RetentionRepository repository) async {
+    try {
+      final progress = await repository.fetchProgress();
+      if (!ref.mounted) return;
+      state = progress;
+    } catch (error) {
+      debugPrint('[RetentionNotifier] Erreur chargement progression: $error');
+    }
   }
 
   Future<void> recordDuel() async {

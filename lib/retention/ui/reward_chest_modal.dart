@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../app_palette.dart';
-import '../app_typography.dart';
-import 'pressable_button.dart';
+import '../../design_system/app_palette.dart';
+import '../../design_system/app_typography.dart';
+import '../../design_system/widgets/celebration_burst.dart';
+import '../../design_system/widgets/pressable_button.dart';
 import '../../profile/logic/profile_providers.dart';
-import '../../retention/logic/retention_providers.dart';
+import '../logic/retention_providers.dart';
 
 /// Modale d'ouverture et de déblocage du Coffre de Récompenses Quotidien.
 class RewardChestModal extends ConsumerStatefulWidget {
@@ -72,9 +73,13 @@ class _RewardChestModalState extends ConsumerState<RewardChestModal>
         borderRadius: BorderRadius.circular(20),
         side: const BorderSide(color: AppPalette.border, width: 2),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(22),
-        child: Column(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Stack(
+          children: [
+            SingleChildScrollView(
+              padding: const EdgeInsets.all(22),
+              child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -179,6 +184,12 @@ class _RewardChestModalState extends ConsumerState<RewardChestModal>
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ],
+          ],
+        ),
+            ),
+            Positioned.fill(
+              child: CelebrationBurst(active: _isOpened),
+            ),
           ],
         ),
       ),

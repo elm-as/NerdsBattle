@@ -136,6 +136,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final room = state.uri.queryParameters['room'];
           final stepStr = state.uri.queryParameters['step'];
           final subject = state.uri.queryParameters['subject'];
+          final courseSlug = state.uri.queryParameters['course'];
           final step = stepStr != null ? int.tryParse(stepStr) : null;
           final mode = modeStr == 'solo'
               ? BattleMode.solo
@@ -145,6 +146,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             roomCode: room,
             stepIndex: step,
             subject: subject,
+            courseSlug: courseSlug,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/quiz/:slug',
+        builder: (context, state) {
+          final slug = state.pathParameters['slug'] ?? '';
+          final subject = state.uri.queryParameters['subject'];
+          return BattleScreen(
+            mode: BattleMode.solo,
+            subject: subject,
+            courseSlug: slug,
           );
         },
       ),

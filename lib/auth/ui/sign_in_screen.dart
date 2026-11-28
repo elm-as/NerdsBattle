@@ -6,6 +6,7 @@ import '../../design_system/app_palette.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/widgets/app_brand_assets.dart';
 import '../../design_system/widgets/pressable_button.dart';
+import '../../design_system/widgets/responsive_content_frame.dart';
 import '../logic/auth_providers.dart';
 
 enum _AuthMode { signIn, signUp }
@@ -113,6 +114,25 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     });
   }
 
+  void _handleForgotPassword() {
+    final email = _emailController.text.trim();
+    if (email.isEmpty) {
+      setState(() {
+        _errorMessage = 'Saisis d\'abord ton adresse e-mail ci-dessus pour réinitialiser ton mot de passe.';
+      });
+      return;
+    }
+
+    _runAuthAction(() async {
+      await ref.read(authRepositoryProvider).resetPasswordForEmail(email);
+      if (mounted) {
+        setState(() {
+          _infoMessage = 'Un e-mail de réinitialisation vient d\'être envoyé à $email.';
+        });
+      }
+    });
+  }
+
   void _handleGoogleSignIn() {
     _runAuthAction(ref.read(authRepositoryProvider).signInWithGoogle);
   }
@@ -132,14 +152,17 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     return Scaffold(
       backgroundColor: AppPalette.canvas,
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-          children: [
-            const SizedBox(height: 8),
-            _buildBrandHeader(),
-            const SizedBox(height: 24),
-            _buildForm(),
-          ],
+        child: ResponsiveContentFrame(
+          maxWidth: 480,
+          child: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            children: [
+              const SizedBox(height: 8),
+              _buildBrandHeader(),
+              const SizedBox(height: 24),
+              _buildForm(),
+            ],
+          ),
         ),
       ),
     );
@@ -222,25 +245,28 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             ),
             onSubmitted: (_) => _handleEmailSubmit(),
           ),
-          if (_infoMessage != null) ...[
-            const SizedBox(height: 14),
-            _buildBanner(
-              text: _infoMessage!,
-              surface: AppPalette.successSurface,
-              border: AppPalette.duoGreen,
-              ink: AppPalette.duoGreenShadow,
-              icon: Icons.check_circle_outline_rounded,
+          if (isSignIn)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: _isBusy ? null : _handleForgotPassword,
+                child: Text(
+                  'Mot de passe oublié ?',
+                  style: AppTypography.body.copyWith(
+                    color: AppPalette.duoBlue,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
             ),
+          if (_infoMessage != null) ...[
+            const SizedBox(height: 12),
+            _AuthStatusBanner(text: _infoMessage!, isError: false),
           ],
           if (_errorMessage != null) ...[
-            const SizedBox(height: 14),
-            _buildBanner(
-              text: _errorMessage!,
-              surface: AppPalette.errorSurface,
-              border: AppPalette.duoRed,
-              ink: AppPalette.duoRedShadow,
-              icon: Icons.error_outline_rounded,
-            ),
+            const SizedBox(height: 12),
+            _AuthStatusBanner(text: _errorMessage!, isError: true),
           ],
           const SizedBox(height: 22),
           PressableButton(
@@ -278,14 +304,23 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       ),
     );
   }
+}
 
-  Widget _buildBanner({
-    required String text,
-    required Color surface,
-    required Color border,
-    required Color ink,
-    required IconData icon,
-  }) {
+class _AuthStatusBanner extends StatelessWidget {
+  const _AuthStatusBanner({required this.text, required this.isError});
+
+  final String text;
+  final bool isError;
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = isError ? AppPalette.errorSurface : AppPalette.successSurface;
+    final border = isError ? AppPalette.duoRed : AppPalette.duoGreen;
+    final ink = isError ? AppPalette.duoRedShadow : AppPalette.duoGreenShadow;
+    final icon = isError
+        ? Icons.error_outline_rounded
+        : Icons.check_circle_outline_rounded;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
@@ -300,11 +335,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           Expanded(
             child: Text(
               text,
-              style: AppTypography.body.copyWith(
-                color: ink,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
+              style: AppTypography.body.copyWith(color: ink, fontSize: 13, fontWeight: FontWeight.w700),
             ),
           ),
         ],

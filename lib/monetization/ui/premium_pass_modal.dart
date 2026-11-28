@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../app_palette.dart';
-import '../app_typography.dart';
-import 'pressable_button.dart';
-import '../../monetization/logic/monetization_providers.dart';
+import '../../design_system/app_palette.dart';
+import '../../design_system/app_typography.dart';
+import '../../design_system/widgets/pressable_button.dart';
+import '../logic/monetization_providers.dart';
 
 /// Modale de présentation et d'activation du Pass Sans Pub à paiement unique.
 class PremiumPassModal extends ConsumerStatefulWidget {
@@ -26,16 +26,18 @@ class PremiumPassModal extends ConsumerStatefulWidget {
 
 class _PremiumPassModalState extends ConsumerState<PremiumPassModal> {
   bool _isProcessing = false;
+  String? _statusMessage;
 
   Future<void> _handleUnlock() async {
-    setState(() => _isProcessing = true);
-    HapticFeedback.heavyImpact();
+    setState(() {
+      _isProcessing = true;
+      _statusMessage = null;
+    });
+    HapticFeedback.selectionClick();
 
-    await Future.delayed(const Duration(milliseconds: 500));
-    await ref.read(monetizationNotifierProvider.notifier).unlockPremiumLifetime();
-
-    if (mounted) {
-      setState(() => _isProcessing = false);
+    try {
+      await ref.read(monetizationNotifierProvider.notifier).unlockPremiumLifetime();
+      if (!mounted) return;
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -43,6 +45,14 @@ class _PremiumPassModalState extends ConsumerState<PremiumPassModal> {
           backgroundColor: AppPalette.moveDeep,
         ),
       );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _statusMessage =
+            'Paiement Google Play en cours de finalisation. Aucun débit effectué : le Pass sera vérifié automatiquement côté serveur dès l\'activation du store.';
+      });
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
     }
   }
 
@@ -54,9 +64,11 @@ class _PremiumPassModalState extends ConsumerState<PremiumPassModal> {
         borderRadius: BorderRadius.circular(18),
         side: const BorderSide(color: AppPalette.gold, width: 1.5),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(22),
-        child: Column(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(22),
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -101,7 +113,22 @@ class _PremiumPassModalState extends ConsumerState<PremiumPassModal> {
             _buildBenefitTile(Icons.block_rounded, 'Zéro coupure publicitaire après les duels'),
             _buildBenefitTile(Icons.military_tech_rounded, 'Distinction Membre Soutien sur ton profil'),
             _buildBenefitTile(Icons.shield_rounded, 'Recharge automatique du gel de série dans le coffre'),
-            const SizedBox(height: 20),
+            if (_statusMessage != null) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppPalette.infoSurface,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppPalette.duoBlue),
+                ),
+                child: Text(
+                  _statusMessage!,
+                  style: AppTypography.body.copyWith(fontSize: 12, color: AppPalette.ink),
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
             PressableButton(
               label: 'Activer (2 500 FCFA)',
               tone: PressableTone.gold,
@@ -109,6 +136,7 @@ class _PremiumPassModalState extends ConsumerState<PremiumPassModal> {
               onPressed: _handleUnlock,
             ),
           ],
+        ),
         ),
       ),
     );

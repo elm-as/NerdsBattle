@@ -5,11 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../auth/logic/auth_providers.dart';
 import '../../auth/ui/auth_prompt_modal.dart';
 import '../../battle/logic/elo_calculator.dart';
+import '../../battle/ui/friend_room_dialog.dart';
 import '../../design_system/app_palette.dart';
 import '../../design_system/widgets/duo_top_bar.dart';
 import '../../design_system/widgets/math_pattern_background.dart';
 import '../../monetization/logic/monetization_providers.dart';
-import '../../play/ui/friend_room_dialog.dart';
 import '../../profile/logic/profile_providers.dart';
 import '../../retention/logic/retention_providers.dart';
 import '../../retention/ui/daily_challenge_card.dart';
@@ -17,6 +17,7 @@ import '../../subjects/data/subject_model.dart';
 import '../../subjects/data/subjects_registry.dart';
 import 'arena_hero_card.dart';
 import 'arena_quick_modes.dart';
+import 'arena_rank_progress_card.dart';
 import 'arena_school_card.dart';
 import 'arena_subject_selector.dart';
 
@@ -100,6 +101,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 subjectName: subject.name,
                 subjectIcon: subject.icon,
                 onLaunchRanked: () => _handleLaunchRanked(isAuthenticated),
+              ),
+              const SizedBox(height: 12),
+              ArenaRankProgressCard(
+                elo: playerElo,
+                winStreak: playerProfile?.winStreak ?? 0,
+                onTapPlay: () => _handleLaunchRanked(isAuthenticated),
               ),
               const SizedBox(height: 14),
               ArenaQuickModes(

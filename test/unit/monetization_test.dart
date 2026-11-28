@@ -5,12 +5,16 @@ import 'package:nerdsbattle_app/monetization/logic/monetization_providers.dart';
 
 class _FakeMonetizationRepository extends MonetizationRepository {
   bool isPremium = false;
+  bool failOnSave = false;
 
   @override
   Future<bool> fetchIsPremium() async => isPremium;
 
   @override
   Future<void> saveIsPremium(bool value) async {
+    if (failOnSave) {
+      throw StateError('Billing verification unavailable');
+    }
     isPremium = value;
   }
 }
@@ -64,6 +68,17 @@ void main() {
         expect(showAd, isFalse);
       }
       expect(container.read(monetizationNotifierProvider).totalAdsViewed, 0);
+    });
+
+    test('ne bascule pas en Premium si la persistance échoue', () async {
+      fakeRepo.failOnSave = true;
+      final notifier = container.read(monetizationNotifierProvider.notifier);
+
+      await expectLater(
+        notifier.unlockPremiumLifetime(),
+        throwsA(isA<StateError>()),
+      );
+      expect(container.read(monetizationNotifierProvider).isPremium, isFalse);
     });
   });
 }

@@ -76,16 +76,18 @@ class _FriendRoomDialogState extends State<FriendRoomDialog> {
   }
 
   void _startHostRoom() {
+    final router = GoRouter.of(context);
     Navigator.of(context).pop();
-    context.push(_buildBattleRoute(_generatedCode));
+    router.push(_buildBattleRoute(_generatedCode));
   }
 
   void _joinFriendRoom() {
     final code = _joinController.text.trim().toUpperCase();
     if (code.isEmpty) return;
 
+    final router = GoRouter.of(context);
     Navigator.of(context).pop();
-    context.push(_buildBattleRoute(code));
+    router.push(_buildBattleRoute(code));
   }
 
   @override
@@ -100,9 +102,11 @@ class _FriendRoomDialogState extends State<FriendRoomDialog> {
         borderRadius: BorderRadius.circular(20),
         side: const BorderSide(color: AppPalette.border, width: 1.5),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(22),
-        child: Column(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(22),
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -153,6 +157,7 @@ class _FriendRoomDialogState extends State<FriendRoomDialog> {
             ),
           ],
         ),
+        ),
       ),
     );
   }
@@ -176,24 +181,27 @@ class _FriendRoomDialogState extends State<FriendRoomDialog> {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppPalette.duoYellow, width: 1.5),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  _generatedCode,
-                  style: AppTypography.number.copyWith(
-                    fontSize: 26,
-                    color: AppPalette.duoYellowShadow,
-                    letterSpacing: 3,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    _generatedCode,
+                    style: AppTypography.number.copyWith(
+                      fontSize: 26,
+                      color: AppPalette.duoYellowShadow,
+                      letterSpacing: 3,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Icon(
-                  _copied ? Icons.check_rounded : Icons.copy_rounded,
-                  size: 18,
-                  color: AppPalette.duoYellowShadow,
-                ),
-              ],
+                  const SizedBox(width: 12),
+                  Icon(
+                    _copied ? Icons.check_rounded : Icons.copy_rounded,
+                    size: 18,
+                    color: AppPalette.duoYellowShadow,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

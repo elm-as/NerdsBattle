@@ -5,9 +5,12 @@ import '../../battle/logic/elo_calculator.dart';
 import '../../design_system/app_palette.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/widgets/app_brand_assets.dart';
+import '../../design_system/widgets/pressable_button.dart';
+import '../../design_system/widgets/responsive_content_frame.dart';
 import '../../profile/logic/profile_providers.dart';
 import '../data/leaderboard_entry.dart';
 import '../logic/leaderboard_providers.dart';
+import 'leaderboard_podium.dart';
 import 'school_leaderboard_view.dart';
 
 /// Écran de classement national avec bascule [ TOP ÉLÈVES | TOP LYCÉES ].
@@ -26,16 +29,20 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     return Scaffold(
       backgroundColor: AppPalette.canvas,
       body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
-              child: _buildSegmentedHeader(),
-            ),
-            Expanded(
-              child: _selectedTab == 0 ? _buildPlayersView() : const SchoolLeaderboardView(),
-            ),
-          ],
+        child: ResponsiveContentFrame(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
+                child: _buildSegmentedHeader(),
+              ),
+              Expanded(
+                child: _selectedTab == 0
+                    ? _buildPlayersView()
+                    : const SchoolLeaderboardView(),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -51,15 +58,31 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
       ),
       child: Row(
         children: [
-          Expanded(child: _buildSegmentTab(index: 0, label: 'TOP ÉLÈVES', icon: Icons.person_rounded)),
+          Expanded(
+            child: _buildSegmentTab(
+              index: 0,
+              label: 'TOP ÉLÈVES',
+              icon: Icons.person_rounded,
+            ),
+          ),
           const SizedBox(width: 4),
-          Expanded(child: _buildSegmentTab(index: 1, label: 'TOP LYCÉES', icon: Icons.account_balance_rounded)),
+          Expanded(
+            child: _buildSegmentTab(
+              index: 1,
+              label: 'TOP LYCÉES',
+              icon: Icons.account_balance_rounded,
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildSegmentTab({required int index, required String label, required IconData icon}) {
+  Widget _buildSegmentTab({
+    required int index,
+    required String label,
+    required IconData icon,
+  }) {
     final isSelected = _selectedTab == index;
     return GestureDetector(
       onTap: () => setState(() => _selectedTab = index),
@@ -70,7 +93,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
           color: isSelected ? AppPalette.duoGreen : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
           boxShadow: isSelected
-              ? const [BoxShadow(color: AppPalette.borderShadow, offset: Offset(0, 2))]
+              ? const [BoxShadow(color: AppPalette.duoGreenShadow, offset: Offset(0, 2.5))]
               : null,
         ),
         child: Row(
@@ -103,134 +126,56 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     final playerElo = profile?.elo ?? EloCalculator.initialElo;
 
     return state.when(
-      loading: () => const Center(child: CircularProgressIndicator(color: AppPalette.duoGreen, strokeWidth: 3)),
-      error: (_, _) => const Center(child: Text('Impossible de charger le classement.', style: AppTypography.body)),
-      data: (entries) => ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-        children: [
-          _buildLeagueBanner(playerElo),
-          const SizedBox(height: 20),
-          if (entries.length >= 3) _buildPodium(entries.take(3).toList()),
-          const SizedBox(height: 24),
-          _buildPromotionDivider(),
-          const SizedBox(height: 14),
-          _buildRankingList(entries.skip(3).toList()),
-        ],
+      loading: () => const Center(
+        child: CircularProgressIndicator(color: AppPalette.duoGreen, strokeWidth: 3),
       ),
-    );
-  }
-
-  Widget _buildLeagueBanner(int playerElo) {
-    final fullRank = EloCalculator.formatFullRank(playerElo).toUpperCase();
-    final tier = EloCalculator.resolveTier(playerElo);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-      decoration: BoxDecoration(
-        color: AppPalette.panelRaised,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppPalette.duoBlue, width: 2),
-        boxShadow: const [BoxShadow(color: AppPalette.borderShadow, offset: Offset(0, 4))],
+      error: (_, _) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.wifi_off_rounded, size: 40, color: AppPalette.inkMute),
+              const SizedBox(height: 12),
+              const Text(
+                'Impossible de charger le classement.',
+                textAlign: TextAlign.center,
+                style: AppTypography.body,
+              ),
+              const SizedBox(height: 16),
+              PressableButton(
+                label: 'Réessayer',
+                tone: PressableTone.blue,
+                onPressed: () => ref.invalidate(leaderboardProvider),
+              ),
+            ],
+          ),
+        ),
       ),
-      child: Row(
-        children: [
-          RankCrestBadge(elo: playerElo, size: 44),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        'LIGUE $fullRank',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.title.copyWith(
-                          color: AppPalette.duoBlue,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: AppPalette.warningSurface,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: AppPalette.duoYellow),
-                      ),
-                      child: Text(
-                        '$playerElo ELO',
-                        style: AppTypography.number.copyWith(
-                          color: AppPalette.duoYellowShadow,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  tier == EloTier.legend
-                      ? 'Sommet national atteint : défends ton trône !'
-                      : 'Gagne des duels classés pour monter de division.',
-                  style: AppTypography.body.copyWith(fontSize: 13),
-                ),
+      data: (entries) {
+        final hasPodium = entries.length >= 3;
+        final listEntries = hasPodium ? entries.skip(3).toList() : entries;
+        return ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          children: [
+            LeaderboardLeagueBanner(playerElo: playerElo),
+            const SizedBox(height: 20),
+            if (entries.isEmpty) ...[
+              LeaderboardEmptyStateCard(
+                onRefresh: () => ref.invalidate(leaderboardProvider),
+              ),
+            ] else ...[
+              if (hasPodium) ...[
+                LeaderboardPodium(topThree: entries.take(3).toList()),
+                const SizedBox(height: 24),
               ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPodium(List<LeaderboardEntry> topThree) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Expanded(child: _buildPodiumColumn(topThree[1], 2, 105, const Color(0xFF7B8C9E), Icons.military_tech_rounded)),
-        const SizedBox(width: 10),
-        Expanded(child: _buildPodiumColumn(topThree[0], 1, 135, AppPalette.duoYellow, Icons.workspace_premium_rounded)),
-        const SizedBox(width: 10),
-        Expanded(child: _buildPodiumColumn(topThree[2], 3, 90, const Color(0xFFB86F28), Icons.military_tech_rounded)),
-      ],
-    );
-  }
-
-  Widget _buildPodiumColumn(LeaderboardEntry entry, int rank, double height, Color crownColor, IconData icon) {
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(color: crownColor.withValues(alpha: 0.15), shape: BoxShape.circle),
-          child: Icon(icon, color: crownColor, size: 24),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          entry.name,
-          maxLines: 1,
-          style: AppTypography.title.copyWith(fontSize: 13, fontWeight: FontWeight.w700),
-          overflow: TextOverflow.ellipsis,
-        ),
-        Text('${entry.elo} Elo', style: AppTypography.number.copyWith(fontSize: 14, color: AppPalette.duoYellow)),
-        const SizedBox(height: 8),
-        Container(
-          height: height,
-          decoration: BoxDecoration(
-            color: AppPalette.panelRaised,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
-            border: Border.all(color: crownColor, width: 2),
-            boxShadow: const [BoxShadow(color: AppPalette.borderShadow, offset: Offset(0, 3))],
-          ),
-          alignment: Alignment.center,
-          child: Text('#$rank', style: AppTypography.number.copyWith(color: crownColor, fontSize: 22, fontWeight: FontWeight.w900)),
-        ),
-      ],
+              _buildPromotionDivider(),
+              const SizedBox(height: 14),
+              _buildRankingList(listEntries),
+            ],
+          ],
+        );
+      },
     );
   }
 
@@ -241,7 +186,11 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
         const SizedBox(width: 6),
         Text(
           'CLASSEMENT GÉNÉRAL',
-          style: AppTypography.label.copyWith(color: AppPalette.duoGreen, fontSize: 10, fontWeight: FontWeight.w900),
+          style: AppTypography.label.copyWith(
+            color: AppPalette.duoGreen,
+            fontSize: 10,
+            fontWeight: FontWeight.w900,
+          ),
         ),
         const SizedBox(width: 8),
         const Expanded(child: Divider(color: AppPalette.duoGreen, thickness: 1.5)),
@@ -258,14 +207,17 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
           decoration: BoxDecoration(
             color: AppPalette.panelRaised,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppPalette.border, width: 1.5),
-            boxShadow: const [BoxShadow(color: AppPalette.borderShadow, offset: Offset(0, 2))],
+            border: Border.all(color: AppPalette.border, width: 1.6),
+            boxShadow: const [BoxShadow(color: AppPalette.borderBezel, offset: Offset(0, 3))],
           ),
           child: Row(
             children: [
               SizedBox(
                 width: 34,
-                child: Text('#${entry.rank}', style: AppTypography.number.copyWith(color: AppPalette.inkMute, fontSize: 13)),
+                child: Text(
+                  '#${entry.rank}',
+                  style: AppTypography.number.copyWith(color: AppPalette.inkMute, fontSize: 13),
+                ),
               ),
               RankCrestBadge(elo: entry.elo, size: 26),
               const SizedBox(width: 10),
@@ -289,7 +241,10 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              Text('${entry.elo}', style: AppTypography.number.copyWith(fontSize: 16, color: AppPalette.duoYellow)),
+              Text(
+                '${entry.elo}',
+                style: AppTypography.number.copyWith(fontSize: 16, color: AppPalette.duoYellow),
+              ),
             ],
           ),
         );

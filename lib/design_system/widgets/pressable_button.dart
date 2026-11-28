@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import '../app_palette.dart';
 import '../app_typography.dart';
 
-/// Variantes visuelles d'un bouton tactile 3D d'arène académique.
+/// Variantes visuelles d'un bouton tactile 3D façon Duolingo / Mimo.
 enum PressableTone {
   move(AppPalette.duoGreen, AppPalette.duoGreenShadow, AppPalette.onAccent),
   green(AppPalette.duoGreen, AppPalette.duoGreenShadow, AppPalette.onAccent),
@@ -13,8 +13,8 @@ enum PressableTone {
   blue(AppPalette.duoBlue, AppPalette.duoBlueShadow, AppPalette.onAccent),
   red(AppPalette.duoRed, AppPalette.duoRedShadow, AppPalette.onAccent),
   purple(AppPalette.duoPurple, AppPalette.duoPurpleShadow, AppPalette.onAccent),
-  panel(AppPalette.panelRaised, AppPalette.border, AppPalette.ink),
-  white(AppPalette.panelRaised, AppPalette.border, AppPalette.ink);
+  panel(AppPalette.panelRaised, AppPalette.borderBezel, AppPalette.ink),
+  white(AppPalette.panelRaised, AppPalette.borderBezel, AppPalette.ink);
 
   const PressableTone(this.face, this.edge, this.ink);
   final Color face;
@@ -22,8 +22,8 @@ enum PressableTone {
   final Color ink;
 }
 
-/// Bouton tactile d'Arène : bordure contrastée de 1.5px, micro-dépression
-/// réactive au toucher et gestion anti-débordement (`Flexible` + `padding`).
+/// Bouton tactile 3D signature : lèvre inférieure opaque 4px, léger reflet supérieur
+/// et compression mécanique immédiate à la pression.
 class PressableButton extends StatefulWidget {
   const PressableButton({
     super.key,
@@ -32,6 +32,7 @@ class PressableButton extends StatefulWidget {
     this.tone = PressableTone.move,
     this.leading,
     this.isLoading = false,
+    this.uppercase = true,
   });
 
   final String label;
@@ -39,13 +40,14 @@ class PressableButton extends StatefulWidget {
   final PressableTone tone;
   final Widget? leading;
   final bool isLoading;
+  final bool uppercase;
 
   @override
   State<PressableButton> createState() => _PressableButtonState();
 }
 
 class _PressableButtonState extends State<PressableButton> {
-  static const _depth = 2.0;
+  static const _depth = 4.0;
   bool _isPressed = false;
 
   bool get _isEnabled => widget.onPressed != null && !widget.isLoading;
@@ -64,7 +66,9 @@ class _PressableButtonState extends State<PressableButton> {
   @override
   Widget build(BuildContext context) {
     final tone = widget.tone;
-    final offset = _isPressed ? _depth : 0.0;
+    final offset = _isPressed ? 3.0 : 0.0;
+    final isNeutral = tone == PressableTone.panel || tone == PressableTone.white;
+    final borderColor = isNeutral ? AppPalette.border : tone.edge;
 
     return Semantics(
       button: true,
@@ -78,18 +82,18 @@ class _PressableButtonState extends State<PressableButton> {
         child: Opacity(
           opacity: _isEnabled || widget.isLoading ? 1 : 0.45,
           child: Container(
-            constraints: const BoxConstraints(minHeight: 50),
-            padding: EdgeInsets.only(top: offset),
+            constraints: const BoxConstraints(minHeight: 52),
+            padding: EdgeInsets.only(top: offset, bottom: _depth - offset),
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 50),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              duration: const Duration(milliseconds: 55),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
                 color: tone.face,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: tone.edge, width: 1.5),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: borderColor, width: 1.8),
                 boxShadow: [
                   BoxShadow(
-                    color: tone.edge.withValues(alpha: 0.35),
+                    color: tone.edge,
                     offset: Offset(0, _depth - offset),
                     blurRadius: 0,
                   ),
@@ -111,6 +115,7 @@ class _PressableButtonState extends State<PressableButton> {
         child: CircularProgressIndicator(strokeWidth: 2.5, color: tone.ink),
       );
     }
+    final displayText = widget.uppercase ? widget.label.toUpperCase() : widget.label;
     return Row(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
@@ -121,7 +126,7 @@ class _PressableButtonState extends State<PressableButton> {
         ],
         Flexible(
           child: Text(
-            widget.label.toUpperCase(),
+            displayText,
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -129,6 +134,7 @@ class _PressableButtonState extends State<PressableButton> {
               color: tone.ink,
               fontSize: 14,
               height: 1.2,
+              letterSpacing: widget.uppercase ? 0.4 : 0.1,
             ),
           ),
         ),

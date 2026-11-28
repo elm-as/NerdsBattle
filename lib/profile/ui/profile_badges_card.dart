@@ -53,13 +53,15 @@ class ProfileBadgesCard extends StatelessWidget {
       children: [
         const Text('MES BADGES & TITRES ACADÉMIQUES', style: AppTypography.label),
         const SizedBox(height: 12),
-        GridView.count(
-          crossAxisCount: 2,
+        GridView(
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            mainAxisExtent: 74,
+          ),
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 2.1,
           children: badges
               .map(
                 (b) => _BadgeChip(

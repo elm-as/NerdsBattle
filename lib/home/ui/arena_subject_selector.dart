@@ -66,35 +66,35 @@ class ArenaSubjectSelector extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 8),
           child: Text(
-            'DISCIPLINE SCOLAIRE',
+            'DISCIPLINE ACTIVE',
             style: AppTypography.label.copyWith(fontSize: 11, fontWeight: FontWeight.w800),
           ),
         ),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.only(bottom: 4),
           child: Row(
             children: List.generate(items.length, (index) {
               final item = items[index];
               final isSelected = item.id == selectedSubjectId;
+              final bezel = isSelected ? AppPalette.bezelOf(item.color, 0.16) : AppPalette.borderBezel;
+
               return Padding(
                 padding: EdgeInsets.only(right: index < items.length - 1 ? 8 : 0),
                 child: GestureDetector(
                   onTap: () => onSubjectSelected(item.id),
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 140),
+                    duration: const Duration(milliseconds: 120),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                     decoration: BoxDecoration(
                       color: isSelected ? item.color : AppPalette.panelRaised,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: isSelected ? item.color : AppPalette.border,
-                        width: isSelected ? 2 : 1.5,
+                        color: isSelected ? bezel : AppPalette.border,
+                        width: 1.8,
                       ),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: AppPalette.borderShadow,
-                          offset: Offset(0, 2),
-                        ),
+                      boxShadow: [
+                        BoxShadow(color: bezel, offset: const Offset(0, 3), blurRadius: 0),
                       ],
                     ),
                     child: Row(
@@ -112,6 +112,7 @@ class ArenaSubjectSelector extends StatelessWidget {
                             color: isSelected ? AppPalette.onAccent : AppPalette.ink,
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
+                            letterSpacing: 0.1,
                           ),
                         ),
                       ],

@@ -7,8 +7,8 @@ import '../../battle/logic/elo_calculator.dart';
 import '../../design_system/app_palette.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/widgets/app_brand_assets.dart';
-import '../../design_system/widgets/premium_pass_modal.dart';
 import '../../design_system/widgets/pressable_button.dart';
+import '../../design_system/widgets/responsive_content_frame.dart';
 import '../../monetization/logic/monetization_providers.dart';
 import '../../retention/logic/retention_providers.dart';
 import '../data/player_profile.dart';
@@ -16,6 +16,7 @@ import '../logic/profile_providers.dart';
 import 'friends_tab_view.dart';
 import 'level_academic_card.dart';
 import 'profile_badges_card.dart';
+import 'profile_premium_banner.dart';
 import 'profile_stats_card.dart';
 
 /// Écran de profil joueur complet avec statistiques et onglet amis/défis.
@@ -65,25 +66,47 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     if (newName.isEmpty || newName == profile.name) return;
 
     setState(() => _isSaving = true);
-    await ref.read(profileRepositoryProvider).updateProfile(
-          userId: profile.id,
-          name: newName,
-          levelId: profile.levelId ?? 'terminale',
+    try {
+      await ref.read(profileRepositoryProvider).updateProfile(
+            userId: profile.id,
+            name: newName,
+            levelId: profile.levelId ?? 'terminale',
+          );
+      ref.invalidate(currentProfileProvider);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Pseudo mis à jour avec succès')),
         );
-    ref.invalidate(currentProfileProvider);
-    if (mounted) {
-      setState(() => _isSaving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Pseudo mis à jour avec succès')),
-      );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Impossible de sauvegarder ton pseudo. Vérifie ta connexion.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 
   Future<void> _handleSignOut() async {
-    await ref.read(authRepositoryProvider).signOut();
+    try {
+      await ref.read(authRepositoryProvider).signOut();
+    } catch (_) {
+      // Poursuit la réinitialisation locale même hors-ligne
+    }
     ref.invalidate(currentProfileProvider);
     ref.invalidate(retentionNotifierProvider);
+    ref.invalidate(retentionRepositoryProvider);
     ref.invalidate(monetizationNotifierProvider);
+    ref.invalidate(monetizationRepositoryProvider);
+    ref.invalidate(levelUpgradeRepositoryProvider);
+    ref.invalidate(friendshipsRepositoryProvider);
+    ref.invalidate(friendsListProvider);
+    ref.invalidate(pendingFriendRequestsProvider);
+    ref.invalidate(pendingUpgradeRequestProvider);
     if (mounted) context.go('/');
   }
 
@@ -96,14 +119,35 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Scaffold(
       backgroundColor: AppPalette.canvas,
       body: SafeArea(
-        child: profileAsync.when(
-          loading: () => const Center(
-            child: CircularProgressIndicator(color: AppPalette.duoGreen, strokeWidth: 3),
-          ),
-          error: (_, _) => const Center(
-            child: Text('Erreur de chargement du profil.', style: AppTypography.body),
-          ),
-          data: (profile) {
+        child: ResponsiveContentFrame(
+          child: profileAsync.when(
+            loading: () => const Center(
+              child: CircularProgressIndicator(color: AppPalette.duoGreen, strokeWidth: 3),
+            ),
+            error: (_, _) => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.wifi_off_rounded, size: 38, color: AppPalette.inkMute),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Erreur de chargement du profil.',
+                      textAlign: TextAlign.center,
+                      style: AppTypography.body,
+                    ),
+                    const SizedBox(height: 16),
+                    PressableButton(
+                      label: 'Réessayer',
+                      tone: PressableTone.blue,
+                      onPressed: () => ref.invalidate(currentProfileProvider),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            data: (profile) {
             if (profile == null) {
               return Center(
                 child: Padding(
@@ -132,7 +176,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   const SizedBox(height: 18),
                   LevelAcademicCard(profile: profile),
                   const SizedBox(height: 18),
-                  _buildPremiumBanner(context, monetization.isPremium),
+                  ProfilePremiumBanner(isPremium: monetization.isPremium),
                   const SizedBox(height: 20),
                   _buildEditNameCard(profile),
                   const SizedBox(height: 24),
@@ -147,6 +191,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             );
           },
         ),
+      ),
       ),
     );
   }
@@ -301,48 +346,4 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  Widget _buildPremiumBanner(BuildContext context, bool isPremium) {
-    if (isPremium) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: AppPalette.warningSurface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppPalette.duoYellow, width: 2),
-        ),
-        child: const Row(
-          children: [
-            Icon(Icons.workspace_premium_rounded, color: AppPalette.duoYellowShadow, size: 24),
-            SizedBox(width: 12),
-            Expanded(child: Text('MEMBRE PREMIUM À VIE (ZÉRO PUB)', style: AppTypography.title)),
-          ],
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppPalette.panelRaised,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppPalette.border, width: 2),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.workspace_premium_rounded, color: AppPalette.duoYellow, size: 20),
-              const SizedBox(width: 8),
-              Text('PASS SANS PUB', style: AppTypography.label.copyWith(color: AppPalette.duoYellowShadow, fontWeight: FontWeight.w900)),
-            ],
-          ),
-          const SizedBox(height: 6),
-          const Text('Supprime 100% des publicités pour toujours.', style: AppTypography.body),
-          const SizedBox(height: 14),
-          PressableButton(label: 'Passer en Premium (2 500 FCFA)', tone: PressableTone.yellow, onPressed: () => PremiumPassModal.show(context)),
-        ],
-      ),
-    );
-  }
 }

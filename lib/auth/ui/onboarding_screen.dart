@@ -5,11 +5,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../design_system/app_palette.dart';
 import '../../design_system/app_typography.dart';
-import '../../design_system/widgets/app_brand_assets.dart';
 import '../../design_system/widgets/pressable_button.dart';
+import '../../design_system/widgets/responsive_content_frame.dart';
 import '../../profile/logic/profile_providers.dart';
 import '../../subjects/data/subjects_registry.dart';
 import '../logic/auth_providers.dart';
+import 'onboarding_widgets.dart';
 
 enum _OnboardingStep { level, serie, subjects, school }
 
@@ -141,70 +142,54 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final safeIndex = _stepIndex.clamp(0, steps.length - 1);
     final currentStep = steps[safeIndex];
 
-    return Scaffold(
-      backgroundColor: AppPalette.canvas,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildProgressRow(safeIndex + 1, steps.length),
-              const SizedBox(height: 20),
-              Expanded(
-                child: switch (currentStep) {
-                  _OnboardingStep.level => _buildSelectionStep(
-                      title: 'Quel est ton niveau scolaire ?',
-                      subtitle: 'Nous adapterons les questions officielles à ton programme.',
-                      options: _levels,
-                      isSelected: (lvl) => _selectedLevel == lvl,
-                      onSelect: _onLevelSelected,
-                    ),
-                  _OnboardingStep.serie => _buildSelectionStep(
-                      title: 'Quelle est ta série ?',
-                      subtitle: 'Pour calibrer les coefficients et les matières de ta filière.',
-                      options: _availableSeries,
-                      isSelected: (ser) => _selectedSerie == ser,
-                      onSelect: _onSerieSelected,
-                    ),
-                  _OnboardingStep.subjects => _buildSubjectsStep(),
-                  _OnboardingStep.school => _buildSchoolStep(),
-                },
+    return PopScope(
+      canPop: safeIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _stepIndex > 0) _handleBack();
+      },
+      child: Scaffold(
+        backgroundColor: AppPalette.canvas,
+        body: SafeArea(
+          child: ResponsiveContentFrame(
+            maxWidth: 540,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  OnboardingProgressHeader(
+                    stepNumber: safeIndex + 1,
+                    totalSteps: steps.length,
+                  ),
+                  const SizedBox(height: 20),
+                  Expanded(
+                    child: switch (currentStep) {
+                      _OnboardingStep.level => _buildSelectionStep(
+                          title: 'Quel est ton niveau scolaire ?',
+                          subtitle: 'Nous adapterons les questions officielles à ton programme.',
+                          options: _levels,
+                          isSelected: (lvl) => _selectedLevel == lvl,
+                          onSelect: _onLevelSelected,
+                        ),
+                      _OnboardingStep.serie => _buildSelectionStep(
+                          title: 'Quelle est ta série ?',
+                          subtitle: 'Pour calibrer les coefficients et les matières de ta filière.',
+                          options: _availableSeries,
+                          isSelected: (ser) => _selectedSerie == ser,
+                          onSelect: _onSerieSelected,
+                        ),
+                      _OnboardingStep.subjects => _buildSubjectsStep(),
+                      _OnboardingStep.school => _buildSchoolStep(),
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  _buildNavigationButtons(safeIndex, steps.length),
+                ],
               ),
-              const SizedBox(height: 16),
-              _buildNavigationButtons(safeIndex, steps.length),
-            ],
+            ),
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildProgressRow(int stepNumber, int totalSteps) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const BrandLogo(size: 26),
-            const SizedBox(width: 8),
-            Text(
-              'NERDSBATTLE',
-              style: AppTypography.label.copyWith(fontSize: 13, color: AppPalette.duoGreen, fontWeight: FontWeight.w900),
-            ),
-            const Spacer(),
-            Text('Étape $stepNumber / $totalSteps', style: AppTypography.label.copyWith(color: AppPalette.inkSoft)),
-          ],
-        ),
-        const SizedBox(height: 8),
-        LinearProgressIndicator(
-          value: stepNumber / totalSteps,
-          backgroundColor: AppPalette.panel,
-          valueColor: const AlwaysStoppedAnimation(AppPalette.duoGreen),
-          minHeight: 8,
-          borderRadius: BorderRadius.circular(4),
-        ),
-      ],
     );
   }
 
@@ -226,7 +211,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           child: ListView(
             children: [
               for (final opt in options)
-                _buildOptionTile(label: opt, isSelected: isSelected(opt), onTap: () => onSelect(opt)),
+                OnboardingOptionTile(
+                  label: opt,
+                  isSelected: isSelected(opt),
+                  onTap: () => onSelect(opt),
+                ),
             ],
           ),
         ),
@@ -247,7 +236,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           child: ListView(
             children: [
               for (final sub in availableSubjects)
-                _buildOptionTile(
+                OnboardingOptionTile(
                   label: sub.name,
                   icon: sub.icon,
                   isSelected: _selectedSubjects.contains(sub.id),
@@ -287,34 +276,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             decoration: const InputDecoration(hintText: 'Optionnel : Ex. Lycée Classique d\'Abidjan', prefixIcon: Icon(Icons.school_rounded, color: AppPalette.duoGreen)),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildOptionTile({required String label, required bool isSelected, required VoidCallback onTap, IconData? icon}) {
-    final accent = isSelected ? AppPalette.duoGreenShadow : AppPalette.ink;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          decoration: BoxDecoration(
-            color: isSelected ? AppPalette.successSurface : AppPalette.panelRaised,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: isSelected ? AppPalette.duoGreen : AppPalette.border, width: isSelected ? 2.0 : 1.5),
-          ),
-          child: Row(
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: 20, color: isSelected ? AppPalette.duoGreenShadow : AppPalette.inkSoft),
-                const SizedBox(width: 12),
-              ],
-              Expanded(child: Text(label, style: AppTypography.title.copyWith(fontSize: 16, color: accent))),
-              if (isSelected) const Icon(Icons.check_circle_rounded, color: AppPalette.duoGreen, size: 22),
-            ],
-          ),
-        ),
       ),
     );
   }

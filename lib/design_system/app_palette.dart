@@ -33,7 +33,15 @@ abstract final class AppPalette {
   static const panelRaised = Color(0xFFFFFFFF); // Cartes blanches élevées
   static const panelHighlight = Color(0xFFE5E0D5);
   static const border = Color(0xFFD8D3C8); // Bordure cahier nette
+  static const borderBezel = Color(0xFFC7C0B0); // Lèvre tactile opaque 3D façon Duolingo/Mimo
   static const borderShadow = Color(0x181E242B); // Ombre subtile de carte sur papier
+
+  /// Assombrit légèrement une couleur pour créer sa lèvre inférieure 3D opaque.
+  static Color bezelOf(Color face, [double amount = 0.16]) {
+    final hsl = HSLColor.fromColor(face);
+    final lightness = (hsl.lightness - amount).clamp(0.08, 0.92);
+    return hsl.withLightness(lightness).toColor();
+  }
 
   // --- Surfaces d'état sémantiques claires (Options de quiz, bannières) ---
   static const successSurface = Color(0xFFECFDF5);

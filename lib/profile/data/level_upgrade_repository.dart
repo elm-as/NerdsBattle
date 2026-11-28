@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'level_upgrade_request.dart';
 
@@ -83,8 +84,8 @@ class LevelUpgradeRepository {
         if (row != null) {
           return LevelUpgradeRequest.fromJson(row);
         }
-      } catch (_) {
-        // Fallback gracieux en cas d'absence de la table ou hors-ligne
+      } catch (error) {
+        debugPrint('[LevelUpgradeRepository.getPendingRequest] $error');
       }
     }
 
@@ -119,8 +120,8 @@ class LevelUpgradeRepository {
     if (client != null) {
       try {
         await client.from('level_upgrade_requests').upsert(request.toJson());
-      } catch (_) {
-        // Enregistré dans l'instance courante
+      } catch (error) {
+        debugPrint('[LevelUpgradeRepository.submitUpgradeRequest] $error');
       }
     }
 
