@@ -9,6 +9,7 @@ import {
   Copy,
   Users,
 } from 'lucide-react';
+import { describeFriendAction } from '../data/friendsRepository';
 import { useAppState, FriendModel } from '../context/AppStateContext';
 import { EloCalculator, AcademicLevelRules } from '../logic/elo';
 import {
@@ -168,7 +169,7 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
     }
   };
 
-  const handleInitiateRequest = (target: FriendModel) => {
+  const handleInitiateRequest = async (target: FriendModel) => {
     if (
       isSelfUser({
         currentUserId: profile.id,
@@ -184,38 +185,8 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
       return;
     }
 
-    const status = addFriend(target);
-    if (status === 'request_sent') {
-      setFeedback({
-        type: 'success',
-        message: `Demande envoyée à ${target.name} · En attente de sa réponse`,
-      });
-    } else if (status === 'already_sent') {
-      setFeedback({
-        type: 'warning',
-        message: `Demande déjà en attente pour ${target.name}`,
-      });
-    } else if (status === 'added') {
-      setFeedback({
-        type: 'success',
-        message: `Demande mutuelle acceptée avec ${target.name} !`,
-      });
-    } else if (status === 'already_friend') {
-      setFeedback({
-        type: 'warning',
-        message: `${target.name} fait déjà partie de tes amis`,
-      });
-    } else if (status === 'self') {
-      setFeedback({
-        type: 'error',
-        message: 'Impossible de t’ajouter toi-même en ami.',
-      });
-    } else if (status === 'blocked') {
-      setFeedback({
-        type: 'error',
-        message: 'Cet utilisateur figure dans ta liste de blocage.',
-      });
-    }
+    const status = await addFriend(target);
+    setFeedback(describeFriendAction(status, target.name));
   };
 
   const resolveRelationship = (
@@ -438,7 +409,7 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
                           />
                           <span
                             className={`w-2 h-2 rounded-full border border-white absolute -bottom-0.5 -right-0.5 ${
-                              candidate.isOnline !== false
+                              candidate.isOnline === true
                                 ? 'bg-[#16A34A]'
                                 : 'bg-[#94A3B8]'
                             }`}

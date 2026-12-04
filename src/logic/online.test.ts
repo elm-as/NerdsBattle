@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mapServerQuestion, parseRoomResponse } from '../data/onlineDuelRepository';
+import { mapServerQuestion, parseRoomResponse, parseSettlement } from '../data/onlineDuelRepository';
 
 const serverQuestions = [
   { id: 'q1', subject: 'maths', prompt: 'Combien vaut $2+2$ ?', options: ['3', '4', '5', '6'], type: 'mcq' },
@@ -44,4 +44,13 @@ test('réponses serveur invalides ignorées', () => {
   // une question serveur ne contient jamais la bonne réponse, même si on l'y glisse
   const q = mapServerQuestion({ prompt: 'x ?', options: ['a', 'b'], correct_index: 1 }, 'maths', 0);
   assert.equal(q?.correctIndex, -1);
+});
+
+test('fin de duel : le serveur peut demander d’attendre l’adversaire', () => {
+  const early = parseSettlement({ pending: true, host_score: 3, guest_score: 1, retry_after_ms: 99999 });
+  assert.equal(early.pending, true);
+  assert.equal(early.retryAfterMs, 5000); // borné
+  const done = parseSettlement({ winner_id: 'u-1', host_score: 3, guest_score: 2 });
+  assert.equal(done.pending, false);
+  assert.equal(done.winnerId, 'u-1');
 });

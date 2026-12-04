@@ -229,82 +229,11 @@ export async function searchSupabaseProfile(
       isOnline: true,
     };
   } catch {
-    // Fallback to national directory if offline
+    // hors ligne : pas de résultat inventé
   }
-
-  const directoryMatch = NATIONAL_DIRECTORY_PROFILES.find(
-    (p) =>
-      p.playerTag.toUpperCase() === upper ||
-      p.name.toUpperCase().includes(upper)
-  );
-  return directoryMatch ?? null;
+  return null;
 }
 
-export const NATIONAL_DIRECTORY_PROFILES: FriendModel[] = [
-  {
-    id: 'dir-elmas-9901',
-    name: 'Elmas RT',
-    playerTag: 'NERD-9901',
-    elo: 1720,
-    levelId: 'Terminale C',
-    schoolName: "Lycée Classique d'Abidjan",
-    isOnline: true,
-  },
-  {
-    id: 'dir-dayana-3301',
-    name: 'Dayana K.',
-    playerTag: 'NERD-3301',
-    elo: 1640,
-    levelId: 'Terminale C',
-    schoolName: 'Lycée Sainte-Marie',
-    isOnline: true,
-  },
-  {
-    id: 'req-koffi-4410',
-    name: 'Koffi M.',
-    playerTag: 'NERD-4410',
-    elo: 1580,
-    levelId: 'Terminale C',
-    schoolName: 'Lycée Scientifique',
-    isOnline: true,
-  },
-  {
-    id: 'req-aicha-8820',
-    name: 'Aïcha B.',
-    playerTag: 'NERD-8820',
-    elo: 1840,
-    levelId: 'Terminale C',
-    schoolName: 'Lycée Sainte-Marie',
-    isOnline: false,
-  },
-  {
-    id: 'dir-sekou-5120',
-    name: 'Sékou Touré',
-    playerTag: 'NERD-5120',
-    elo: 1490,
-    levelId: 'Terminale D',
-    schoolName: 'Lycée Moderne de Cocody',
-    isOnline: true,
-  },
-  {
-    id: 'dir-yasmine-6044',
-    name: 'Yasmine Diallo',
-    playerTag: 'NERD-6044',
-    elo: 1920,
-    levelId: 'Terminale C',
-    schoolName: 'EMP Bingerville',
-    isOnline: false,
-  },
-  {
-    id: 'dir-ines-7712',
-    name: 'Inès Kouassi',
-    playerTag: 'NERD-7712',
-    elo: 1350,
-    levelId: 'Première C',
-    schoolName: 'Lycée Mamie Adjoua',
-    isOnline: true,
-  },
-];
 
 export const DEFAULT_INCOMING_FRIEND_REQUESTS: FriendModel[] = [
   {
@@ -400,12 +329,11 @@ export function searchUsersByUsername(params: {
     currentUserTag,
   });
 
-  // Merge custom candidates + cached Supabase profiles + national directory without duplicates
+  // Fusionne les candidats et les profils Supabase en cache, sans doublons
   const map = new Map<string, FriendModel>();
   for (const item of [
     ...candidates,
     ...(cachedProfiles ?? []),
-    ...NATIONAL_DIRECTORY_PROFILES,
   ]) {
     if (!item || !item.playerTag) continue;
     // Never include current user or blocked users in candidate list

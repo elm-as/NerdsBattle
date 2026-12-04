@@ -26,7 +26,7 @@ import {
   type OnlineOpponent,
   fetchOwnElo,
   fetchRoomGuest,
-  finishMatch,
+  finishMatchWhenReady,
   forfeitMatch,
   submitAnswer,
 } from '../data/onlineDuelRepository';
@@ -595,7 +595,8 @@ export const BattlePage: React.FC = () => {
     if (!room || room.settled) return;
     room.settled = true;
     const prevElo = playerEloRef.current;
-    const settlement = await finishMatch(room.roomId);
+    // Le serveur (migration 002) attend que l'adversaire ait fini ou que le temps soit écoulé.
+    const settlement = await finishMatchWhenReady(room.roomId, 160_000);
     const newElo = accountId ? await fetchOwnElo(accountId) : null;
     const mine = settlement
       ? room.role === 'host'

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useState, useEffect } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import {
   BattleMode,
@@ -17,14 +17,22 @@ import {
   filterCoursesForClassAndSubject,
 } from '../data/syllabusRepository';
 import {
-  DEFAULT_INCOMING_FRIEND_REQUESTS,
-  dispatchFriendRequest,
   fetchSupabaseProfilesAndLeaderboard,
   generateScalablePlayerTag,
-   resolveCompetitiveLeagueGroup,
-  respondToIncomingFriendRequest,
-  searchSupabaseProfile,
+  resolveCompetitiveLeagueGroup,
 } from '../data/socialRepository';
+import { uploadProfilePhoto } from '../data/avatarRepository';
+import {
+  acceptFriendship,
+  blockPlayer,
+  deleteFriendship,
+  type FriendActionStatus,
+  type FriendGraph,
+  loadFriendGraph,
+  requestFriendship,
+  searchPlayers,
+  touchLastSeen,
+} from '../data/friendsRepository';
 import {
   AntiCheatViolation,
   AnswerTelemetrySample,
@@ -85,6 +93,8 @@ export interface FriendModel {
   avatarUrl?: string;
   isOnline?: boolean;
   relationshipStatus?: 'none' | 'pending_sent' | 'pending_received' | 'accepted' | 'blocked';
+  /** Ligne `friendships` côté serveur (comptes en ligne). */
+  friendshipId?: string;
 }
 
 export interface LevelUpgradeRequest {
@@ -167,7 +177,8 @@ interface AppStateContextValue {
     schoolName: string;
   }) => void;
   updateProfileName: (newName: string, lockedUntilMs?: number) => void;
-  updateProfileAvatar: (avatarUrl: string) => void;
+  /** Avatar prédéfini ou photo (data URL, envoyée dans le stockage pour un compte). */
+  updateProfileAvatar: (avatarUrl: string) => Promise<boolean>;
   toggleProfilePrivacy: () => void;
   recordBattleResult: (params: {
     subjectId: string;
@@ -193,15 +204,18 @@ interface AppStateContextValue {
   claimDailyMission: (missionId: string) => number;
   unlockPremium: () => void;
   searchFriendByTag: (query: string) => Promise<FriendModel | null>;
-  addFriend: (
-    friend: FriendModel
-  ) => 'added' | 'request_sent' | 'already_sent' | 'already_friend' | 'self' | 'blocked';
-  acceptFriendRequest: (friendId: string) => void;
-  declineFriendRequest: (friendId: string) => void;
-  cancelFriendRequest: (friendId: string) => void;
-  removeFriend: (friendId: string) => void;
-  blockUser: (user: FriendModel) => void;
-  unblockUser: (userId: string) => void;
+  /** Plusieurs élèves correspondant à un pseudo ou un tag (serveur). */
+  searchPlayersByQuery: (query: string) => Promise<FriendModel[]>;
+  /** Demande d'ami réelle ; `login_required` pour un invité. */
+  addFriend: (friend: FriendModel) => Promise<FriendActionStatus>;
+  acceptFriendRequest: (friendId: string) => Promise<boolean>;
+  declineFriendRequest: (friendId: string) => Promise<boolean>;
+  cancelFriendRequest: (friendId: string) => Promise<boolean>;
+  removeFriend: (friendId: string) => Promise<boolean>;
+  blockUser: (user: FriendModel) => Promise<boolean>;
+  unblockUser: (userId: string) => Promise<boolean>;
+  /** Relit amis et demandes depuis le serveur. */
+  refreshFriends: () => Promise<void>;
   submitLevelUpgrade: (params: {
     targetLevel: string;
     documentName: string;
@@ -266,19 +280,19 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     typeof saved?.isPremium === 'boolean' ? saved.isPremium : false
   );
   const [duelsSinceLastAd, setDuelsSinceLastAd] = useState<number>(0);
+  // Version 3 : amis réels (serveur). Les anciennes listes locales de démonstration sont oubliées.
+  const savedFriendLists = saved?.friendSystemVersion === 3;
   const [friends, setFriends] = useState<FriendModel[]>(
-    Array.isArray(saved?.friends) ? saved.friends : []
+    savedFriendLists && Array.isArray(saved?.friends) ? saved.friends : []
   );
   const [friendRequestsSent, setFriendRequestsSent] = useState<FriendModel[]>(
-    Array.isArray(saved?.friendRequestsSent) ? saved.friendRequestsSent : []
+    savedFriendLists && Array.isArray(saved?.friendRequestsSent) ? saved.friendRequestsSent : []
   );
   const [friendRequestsReceived, setFriendRequestsReceived] = useState<FriendModel[]>(
-    saved?.friendSystemVersion === 2 && Array.isArray(saved?.friendRequestsReceived)
-      ? saved.friendRequestsReceived
-      : DEFAULT_INCOMING_FRIEND_REQUESTS
+    savedFriendLists && Array.isArray(saved?.friendRequestsReceived) ? saved.friendRequestsReceived : []
   );
   const [blockedUsers, setBlockedUsers] = useState<FriendModel[]>(
-    Array.isArray(saved?.blockedUsers) ? saved.blockedUsers : []
+    savedFriendLists && Array.isArray(saved?.blockedUsers) ? saved.blockedUsers : []
   );
   const [recentDuels, setRecentDuels] = useState<DuelHistoryRecord[]>(() => {
     if (!Array.isArray(saved?.recentDuels)) return [];
@@ -476,7 +490,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({
-          friendSystemVersion: 2,
+          friendSystemVersion: 3,
           isAuthenticated,
           profile,
           retention,
@@ -615,13 +629,25 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (accountId) void updateOwnProfile(accountId, { name: clean });
   };
 
-  const updateProfileAvatar = (avatarUrl: string) => {
-    if (!profile) return;
-    setProfile({
-      ...profile,
-      avatarUrl: avatarUrl.trim() || undefined,
-    });
-    if (accountId) void updateOwnProfile(accountId, { avatar_url: avatarUrl.trim() || null });
+  const updateProfileAvatar = async (avatarUrl: string): Promise<boolean> => {
+    if (!profile) return false;
+    let finalUrl = avatarUrl.trim();
+    // Photo importée : envoyée dans le stockage, le profil ne garde que son adresse.
+    if (accountId && finalUrl.startsWith('data:image/')) {
+      setProfile((prev) => (prev ? { ...prev, avatarUrl: finalUrl } : prev)); // aperçu immédiat
+      const uploaded = await uploadProfilePhoto(accountId, finalUrl);
+      if (!uploaded) {
+        setProfile((prev) => (prev ? { ...prev, avatarUrl: profile.avatarUrl } : prev));
+        return false;
+      }
+      finalUrl = uploaded;
+    }
+    setProfile((prev) => (prev ? { ...prev, avatarUrl: finalUrl || undefined } : prev));
+    if (accountId) {
+      const ok = await updateOwnProfile(accountId, { avatar_url: finalUrl || null });
+      return ok !== false;
+    }
+    return true;
   };
 
   const toggleProfilePrivacy = () => {
@@ -841,115 +867,120 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setDuelsSinceLastAd(0);
   };
 
+  const applyFriendGraph = useCallback((graph: FriendGraph) => {
+    setFriends(graph.friends);
+    setFriendRequestsReceived(graph.received);
+    setFriendRequestsSent(graph.sent);
+    setBlockedUsers(graph.blocked);
+  }, []);
+
+  const refreshFriends = useCallback(async () => {
+    if (!accountId) return;
+    const graph = await loadFriendGraph(accountId);
+    if (graph) applyFriendGraph(graph);
+  }, [accountId, applyFriendGraph]);
+
+  // Compte en ligne : amis relus au chargement, au retour sur l'onglet et toutes les 45 s.
+  useEffect(() => {
+    if (!accountId) {
+      applyFriendGraph({ friends: [], received: [], sent: [], blocked: [] });
+      return;
+    }
+    const sync = () => {
+      if (document.visibilityState !== 'visible') return;
+      void touchLastSeen();
+      void refreshFriends();
+    };
+    sync();
+    const timer = setInterval(sync, 45_000);
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', sync);
+    };
+  }, [accountId, refreshFriends, applyFriendGraph]);
+
+  const searchPlayersByQuery = async (query: string): Promise<FriendModel[]> =>
+    searchPlayers(query, accountId);
+
   const searchFriendByTag = async (query: string): Promise<FriendModel | null> => {
-    const clean = query.trim().replace(/^#/, '');
-    if (!clean) return null;
-    const upper = clean.toUpperCase();
+    const results = await searchPlayers(query, accountId);
+    return results[0] ?? null;
+  };
 
-    // 1. Search live/cached Supabase profiles first (e.g. NERD-9901 -> Elmas RT)
-    const dbMatch = await searchSupabaseProfile(clean);
-    if (dbMatch) {
-      return dbMatch;
+  /** Ligne `friendships` liée à un élève, quelle que soit la liste où il se trouve. */
+  const friendshipIdOf = (userId: string): string | undefined =>
+    [...friends, ...friendRequestsReceived, ...friendRequestsSent, ...blockedUsers].find(
+      (f) => f.id === userId
+    )?.friendshipId;
+
+  const addFriend = async (friend: FriendModel): Promise<FriendActionStatus> => {
+    if (!accountId) return 'login_required';
+    if (friend.id === accountId) return 'self';
+    const status = await requestFriendship(accountId, friend.id);
+    if (status === 'request_sent') {
+      setFriendRequestsSent((prev) => [
+        ...prev.filter((r) => r.id !== friend.id),
+        { ...friend, relationshipStatus: 'pending_sent' },
+      ]);
     }
+    void refreshFriends();
+    return status;
+  };
 
-    // 2. Search among existing friends or requests
-    const existingFriend = [...friends, ...friendRequestsSent, ...friendRequestsReceived].find(
-      (f) =>
-        f.playerTag.toUpperCase() === upper ||
-        f.name.toUpperCase().includes(upper)
+  /** Action serveur avec mise à jour immédiate de l'écran, puis relecture. */
+  const runFriendshipAction = async (
+    userId: string,
+    action: (friendshipId: string) => Promise<boolean>,
+    optimistic: () => void
+  ): Promise<boolean> => {
+    const friendshipId = friendshipIdOf(userId);
+    if (!accountId || !friendshipId) return false;
+    optimistic();
+    const ok = await action(friendshipId);
+    await refreshFriends();
+    return ok;
+  };
+
+  const acceptFriendRequest = (friendId: string) =>
+    runFriendshipAction(friendId, acceptFriendship, () => {
+      const req = friendRequestsReceived.find((r) => r.id === friendId);
+      setFriendRequestsReceived((prev) => prev.filter((r) => r.id !== friendId));
+      if (req) setFriends((prev) => [...prev, { ...req, relationshipStatus: 'accepted' }]);
+    });
+
+  const declineFriendRequest = (friendId: string) =>
+    runFriendshipAction(friendId, deleteFriendship, () =>
+      setFriendRequestsReceived((prev) => prev.filter((r) => r.id !== friendId))
     );
-    if (existingFriend) return existingFriend;
 
-    // 3. Search among real opponents encountered in recentDuels
-    const fromHistory = recentDuels.find(
-      (d) =>
-        d.mode !== BattleMode.solo &&
-        d.opponentName.toUpperCase().includes(upper)
+  const cancelFriendRequest = (friendId: string) =>
+    runFriendshipAction(friendId, deleteFriendship, () =>
+      setFriendRequestsSent((prev) => prev.filter((r) => r.id !== friendId))
     );
-    if (fromHistory) {
-      return {
-        id: `rival-${fromHistory.id}`,
-        name: fromHistory.opponentName,
-        playerTag: `NERD-${Math.abs(fromHistory.opponentElo)}`,
-        elo: fromHistory.opponentElo,
-        levelId: AcademicLevelRules.formatLevelName(profile?.levelId),
-        schoolName: fromHistory.opponentSchool || 'Adversaire Récemment Affronté',
-        isOnline: true,
-      };
-    }
 
-    return null;
-  };
+  const removeFriend = (friendId: string) =>
+    runFriendshipAction(friendId, deleteFriendship, () =>
+      setFriends((prev) => prev.filter((f) => f.id !== friendId))
+    );
 
-  const addFriend = (
-    friend: FriendModel
-  ): 'added' | 'request_sent' | 'already_sent' | 'already_friend' | 'self' | 'blocked' => {
-    const result = dispatchFriendRequest({
-      currentUserId: profile?.id,
-      currentUserTag: profile?.playerTag,
-      currentUserName: profile?.name,
-      target: friend,
-      friends,
-      sentRequests: friendRequestsSent,
-      receivedRequests: friendRequestsReceived,
-      blockedUsers,
-    });
-
-    setFriends(result.nextFriends);
-    setFriendRequestsSent(result.nextSentRequests);
-    setFriendRequestsReceived(result.nextReceivedRequests);
-
-    if (result.status === 'accepted_mutual') {
-      return 'added';
-    }
-    return result.status;
-  };
-
-  const acceptFriendRequest = (friendId: string) => {
-    const result = respondToIncomingFriendRequest({
-      requestId: friendId,
-      action: 'accept',
-      friends,
-      receivedRequests: friendRequestsReceived,
-    });
-    setFriends(result.nextFriends);
-    setFriendRequestsReceived(result.nextReceivedRequests);
-  };
-
-  const declineFriendRequest = (friendId: string) => {
-    const result = respondToIncomingFriendRequest({
-      requestId: friendId,
-      action: 'decline',
-      friends,
-      receivedRequests: friendRequestsReceived,
-    });
-    setFriends(result.nextFriends);
-    setFriendRequestsReceived(result.nextReceivedRequests);
-  };
-
-  const cancelFriendRequest = (friendId: string) => {
-    setFriendRequestsSent((prev) => prev.filter((r) => r.id !== friendId));
-  };
-
-  const removeFriend = (friendId: string) => {
-    setFriends((prev) => prev.filter((f) => f.id !== friendId));
-  };
-
-  const blockUser = (user: FriendModel) => {
+  const blockUser = async (user: FriendModel): Promise<boolean> => {
+    if (!accountId) return false;
     setFriends((prev) => prev.filter((f) => f.id !== user.id));
     setFriendRequestsSent((prev) => prev.filter((r) => r.id !== user.id));
     setFriendRequestsReceived((prev) => prev.filter((r) => r.id !== user.id));
-    if (!blockedUsers.some((b) => b.id === user.id)) {
-      setBlockedUsers((prev) => [
-        ...prev,
-        { ...user, relationshipStatus: 'blocked' },
-      ]);
-    }
+    setBlockedUsers((prev) =>
+      prev.some((b) => b.id === user.id) ? prev : [...prev, { ...user, relationshipStatus: 'blocked' }]
+    );
+    const ok = await blockPlayer(accountId, user.id);
+    await refreshFriends();
+    return ok;
   };
 
-  const unblockUser = (userId: string) => {
-    setBlockedUsers((prev) => prev.filter((b) => b.id !== userId));
-  };
+  const unblockUser = (userId: string) =>
+    runFriendshipAction(userId, deleteFriendship, () =>
+      setBlockedUsers((prev) => prev.filter((b) => b.id !== userId))
+    );
 
   const submitLevelUpgrade = (params: {
     targetLevel: string;
@@ -1079,6 +1110,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         claimDailyMission,
         unlockPremium,
         searchFriendByTag,
+        searchPlayersByQuery,
+        refreshFriends,
         addFriend,
         acceptFriendRequest,
         declineFriendRequest,

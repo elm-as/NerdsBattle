@@ -38,6 +38,9 @@ export interface MatchSettlement {
   hostScore: number;
   guestScore: number;
   winnerId: string | null;
+  /** Le serveur refuse de clore : l'adversaire n'a pas fini et le temps n'est pas écoulé. */
+  pending: boolean;
+  retryAfterMs: number;
 }
 
 const UNKNOWN_CORRECT_INDEX = -1;
@@ -135,12 +138,36 @@ export async function finishMatch(roomId: string): Promise<MatchSettlement | nul
     console.warn('[duel] finalisation serveur impossible :', error?.message);
     return null;
   }
+  return parseSettlement(data);
+}
+
+export function parseSettlement(data: object): MatchSettlement {
   const d = data as Record<string, unknown>;
   return {
     hostScore: toInt(d.host_score),
     guestScore: toInt(d.guest_score),
     winnerId: d.winner_id ? String(d.winner_id) : null,
+    pending: d.pending === true,
+    retryAfterMs: Math.min(5000, Math.max(1000, toInt(d.retry_after_ms, 2000))),
   };
+}
+
+/**
+ * Clôt le duel en réessayant tant que le serveur répond « pas encore »
+ * (migration 002), au plus `maxWaitMs`. Sans la migration 002, un seul appel suffit.
+ */
+export async function finishMatchWhenReady(
+  roomId: string,
+  maxWaitMs: number,
+  isCancelled: () => boolean = () => false
+): Promise<MatchSettlement | null> {
+  const deadline = Date.now() + maxWaitMs;
+  let settlement = await finishMatch(roomId);
+  while (settlement?.pending && Date.now() < deadline && !isCancelled()) {
+    await new Promise((r) => setTimeout(r, settlement!.retryAfterMs));
+    settlement = await finishMatch(roomId);
+  }
+  return settlement;
 }
 
 /** Annule une salle en attente, ou déclare forfait pendant un duel commencé. */

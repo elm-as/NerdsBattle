@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import {
   User,
   Users,
@@ -27,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { getSupabase } from '../lib/supabaseClient';
+import { describeFriendAction } from '../data/friendsRepository';
 import { useAppState, FriendModel } from '../context/AppStateContext';
 import { AcademicLevelRules, EloCalculator } from '../logic/elo';
 import { resolveCompetitiveLeagueGroup } from '../data/socialRepository';
@@ -143,27 +144,13 @@ export const ProfilePage: React.FC = () => {
     }
   };
 
-  const handleAddFriend = (friend: FriendModel) => {
-    const status = addFriend(friend);
-    if (status === 'request_sent') {
+  const handleAddFriend = async (friend: FriendModel) => {
+    const status = await addFriend(friend);
+    if (status === 'request_sent' || status === 'added') {
       setSearchedFriend(null);
       setTagQuery('');
-      setSearchFeedback(
-        `Demande envoyée à ${friend.name} · En attente d'acceptation`
-      );
-    } else if (status === 'already_sent') {
-      setSearchFeedback(`Demande déjà en attente pour ${friend.name}`);
-    } else if (status === 'added') {
-      setSearchedFriend(null);
-      setTagQuery('');
-      setSearchFeedback(`Demande mutuelle acceptée avec ${friend.name}`);
-    } else if (status === 'already_friend') {
-      setSearchFeedback(`${friend.name} est déjà dans tes amis`);
-    } else if (status === 'self') {
-      setSearchFeedback('Impossible de t’envoyer une demande à toi-même');
-    } else if (status === 'blocked') {
-      setSearchFeedback('Cet utilisateur est bloqué');
     }
+    setSearchFeedback(describeFriendAction(status, friend.name).message);
   };
 
   const filteredFriends = friends.filter((f) => {
@@ -576,6 +563,21 @@ export const ProfilePage: React.FC = () => {
       ) : (
         /* Friends & Requests Tab (Compact, High-Density, Request/Accept Workflow) */
         <div className="space-y-3.5">
+          {!isOnlineAccount && (
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 justify-between px-3.5 py-3 rounded-2xl bg-[#FFFBEB] border-2 border-[#FDE68A]">
+              <p className="text-xs font-semibold text-[#92400E]">
+                Les amis sont liés à un compte : connecte-toi pour envoyer et recevoir des demandes.
+              </p>
+              {getSupabase() && (
+                <Link
+                  to="/sign-in?mode=signup&next=%2Fprofile"
+                  className="shrink-0 h-8 px-3 inline-flex items-center justify-center rounded-lg bg-[#181C20] text-white text-[11px] font-bold"
+                >
+                  Créer un compte
+                </Link>
+              )}
+            </div>
+          )}
           {/* 1. Envoyer une demande par Tag ou Pseudo */}
           <section className="bg-white border-2 border-[#E4E2DC] rounded-2xl p-3.5 shadow-[0_3px_0_0_#E4E2DC] space-y-2.5">
             <div className="flex items-center justify-between gap-2">
@@ -870,7 +872,7 @@ export const ProfilePage: React.FC = () => {
                         />
                         <span
                           className={`w-2 h-2 rounded-full border border-white absolute -bottom-0.5 -right-0.5 ${
-                            friend.isOnline !== false
+                            friend.isOnline === true
                               ? 'bg-[#16A34A]'
                               : 'bg-[#94A3B8]'
                           }`}

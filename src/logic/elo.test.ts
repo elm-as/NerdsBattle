@@ -524,8 +524,13 @@ test('searchUsersByUsername filters by username and prevents self-friending', ()
     currentUserId: 'me-1',
     currentUserTag: 'NERD-7K9M2X',
     currentUserName: 'Élève',
+    candidates: [
+      { id: 'u-elmas', name: 'Elmas RT', playerTag: 'NERD-9901', elo: 900, levelId: 'Terminale C', schoolName: 'Lycée' },
+      { id: 'u-awa', name: 'Awa K.', playerTag: 'NERD-1234', elo: 500, levelId: 'Terminale D', schoolName: 'Lycée' },
+    ],
   });
   assert.equal(searchElmas.isSelfQueryMatch, false);
+  assert.ok(!searchElmas.results.some((r) => r.name === 'Awa K.'));
   assert.ok(searchElmas.results.some((r) => r.name === 'Elmas RT'));
 
   // 2. Searching own username flags isSelfQueryMatch and never includes self in results

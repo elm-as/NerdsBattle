@@ -8,6 +8,7 @@ import {
   EyeOff,
   X,
   AlertCircle,
+  Loader2,
 } from 'lucide-react';
 
 export interface AcademicAvatarPreset {
@@ -405,7 +406,7 @@ function cropAndCompressImageFile(file: File): Promise<string> {
       img.onerror = () => reject(new Error('Image invalide ou corrompue.'));
       img.onload = () => {
         const canvas = document.createElement('canvas');
-        const targetSize = 160;
+        const targetSize = 256;
         canvas.width = targetSize;
         canvas.height = targetSize;
         const ctx = canvas.getContext('2d');
@@ -442,7 +443,7 @@ export interface ProfileIdentityModalProps {
   playerTag: string;
   avatarUrl?: string;
   isPublicProfile: boolean;
-  onSelectAvatar: (newAvatarUrl: string) => void;
+  onSelectAvatar: (newAvatarUrl: string) => Promise<boolean> | void;
   onTogglePrivacy: () => void;
 }
 
@@ -459,6 +460,7 @@ export const ProfileIdentityModal: React.FC<ProfileIdentityModalProps> = ({
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const [feedbackSuccess, setFeedbackSuccess] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
 
   React.useEffect(() => {
     if (isOpen) {
@@ -480,13 +482,20 @@ export const ProfileIdentityModal: React.FC<ProfileIdentityModalProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
     setFeedbackError(null);
+    setFeedbackSuccess(null);
+    setIsUploading(true);
     try {
       const dataUrl = await cropAndCompressImageFile(file);
-      onSelectAvatar(dataUrl);
-      setFeedbackSuccess('Photo de profil mise à jour.');
-    } catch (err: any) {
-      setFeedbackError(err?.message || 'Erreur lors du chargement.');
+      const ok = await onSelectAvatar(dataUrl);
+      if (ok === false) {
+        setFeedbackError('La photo n’a pas pu être envoyée. Vérifie ta connexion et réessaie.');
+      } else {
+        setFeedbackSuccess('Photo de profil mise à jour.');
+      }
+    } catch (err: unknown) {
+      setFeedbackError(err instanceof Error ? err.message : 'Erreur lors du chargement.');
     } finally {
+      setIsUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
@@ -542,10 +551,15 @@ export const ProfileIdentityModal: React.FC<ProfileIdentityModalProps> = ({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white font-display font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              disabled={isUploading}
+              className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white font-display font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-70 disabled:cursor-wait"
             >
-              <Upload className="w-3.5 h-3.5" />
-              <span>Importer</span>
+              {isUploading ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Upload className="w-3.5 h-3.5" />
+              )}
+              <span>{isUploading ? 'Envoi…' : 'Importer'}</span>
             </button>
             {isCustomPhoto && (
               <button
