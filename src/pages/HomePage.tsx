@@ -32,6 +32,7 @@ export const HomePage: React.FC = () => {
     dailyMissions,
     claimDailyMission,
     getCoursesByClassAndSubject,
+    isOnlineAccount,
   } = useAppState();
   const navigate = useNavigate();
 
@@ -259,6 +260,7 @@ export const HomePage: React.FC = () => {
       <DailyMissionsWidget
         missions={dailyMissions}
         onClaimMission={claimDailyMission}
+        serverTracked={isOnlineAccount}
       />
 
       {/* 6. Recharts Progress, Elo Evolution & Daily Streak Dashboard Widget */}

@@ -7,11 +7,14 @@ import { getSubjectIcon, getSubjectTint } from './SubjectCard';
 interface DailyMissionsWidgetProps {
   missions: DailyMissionModel[];
   onClaimMission: (missionId: string) => void;
+  /** Compte en ligne : seuls les duels classés contre un vrai joueur font avancer les missions. */
+  serverTracked?: boolean;
 }
 
 export const DailyMissionsWidget: React.FC<DailyMissionsWidgetProps> = ({
   missions,
   onClaimMission,
+  serverTracked = false,
 }) => {
   const navigate = useNavigate();
 
@@ -38,7 +41,9 @@ export const DailyMissionsWidget: React.FC<DailyMissionsWidgetProps> = ({
               Missions du jour
             </h2>
             <p className="text-[11px] text-[#64748B] truncate leading-tight mt-0.5">
-              Défis académiques · Récompenses Elo
+              {serverTracked
+                ? 'Duels classés contre un vrai joueur'
+                : 'Défis académiques · Récompenses Elo'}
             </p>
           </div>
         </div>

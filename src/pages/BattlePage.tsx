@@ -940,6 +940,20 @@ export const BattlePage: React.FC = () => {
         ? `${opponentName} l’emporte cette fois.`
         : `Égalité parfaite avec ${opponentName}.`;
 
+    const playedOnline = isOnlineMatch || Boolean(onlineRoomRef.current);
+    // Compte en ligne sans vrai adversaire : entraînement, sans Elo ni mission.
+    const isTrainingForAccount = isOnlineAccount && mode !== BattleMode.solo && !playedOnline;
+    const matchKindLabel =
+      mode === BattleMode.solo
+        ? 'Entraînement solo'
+        : playedOnline
+        ? 'Duel classé en ligne'
+        : isTrainingForAccount
+        ? mode === BattleMode.friend
+          ? 'Duel entre amis · sans Elo'
+          : 'Contre un bot · sans Elo'
+        : 'Duel classé';
+
     return (
       <div className="max-w-xl mx-auto space-y-3.5 pb-4">
         <section
@@ -948,7 +962,7 @@ export const BattlePage: React.FC = () => {
         >
           <div className="px-4 pt-4 pb-3.5 text-center space-y-3">
             <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/60">
-              {subject.shortName} · {mode === BattleMode.solo ? 'Entraînement solo' : isOnlineMatch || onlineRoomRef.current ? 'Duel classé en ligne' : 'Duel classé'}
+              {subject.shortName} · {matchKindLabel}
             </div>
             <h1 className={`font-display text-3xl font-extrabold leading-none ${outcomeBadgeColor}`}>
               {isDisqualified ? 'Disqualifié' : mode === BattleMode.solo ? 'Terminé' : outcomeTitle}

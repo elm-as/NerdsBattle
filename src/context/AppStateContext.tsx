@@ -49,6 +49,7 @@ import {
   getTodayDateKey,
 } from '../data/dailyMissionsRepository';
 import { getSupabase } from '../lib/supabaseClient';
+import { claimServerDailyChest, submitTrainingResult } from '../data/progressRepository';
 import {
   AuthResult,
   loadOrCreateProfile,
@@ -795,8 +796,24 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setRecentDuels((prev) => [newRecord, ...prev.slice(0, 19)]);
 
     if (accountId) {
-      // Le serveur a fait avancer les missions en clôturant le duel classé.
-      if (serverElo) void refreshDailyMissions();
+      if (serverElo) {
+        // Duel classé clos par le serveur : missions et XP viennent de lui.
+        void refreshDailyMissions();
+        void refreshProfile();
+      } else if (integrityReport.status !== 'disqualified') {
+        // Entraînement : le serveur enregistre l'XP dans ses limites et renvoie le total.
+        void submitTrainingResult({
+          courseId: `${mode}_drill`,
+          subjectId,
+          correct: playerScore,
+          total: totalQuestions,
+        }).then((reward) => {
+          const total = reward?.newTotalXp;
+          if (total != null) {
+            setProfile((prev) => (prev ? { ...prev, totalXp: total } : prev));
+          }
+        });
+      }
     } else if (integrityReport.status !== 'disqualified') {
       const precisionPercent = Math.round(
         (playerScore / Math.max(1, totalQuestions)) * 100
@@ -866,6 +883,22 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       chestClaimedToday: true,
       streakFreezeAvailable: true,
     }));
+    if (accountId) {
+      // Affichage immédiat, puis le total d'XP du serveur fait foi.
+      setProfile((prev) => (prev ? { ...prev, totalXp: prev.totalXp + bonusXp } : prev));
+      void claimServerDailyChest().then((claim) => {
+        if (!claim) return;
+        if (claim.newTotalXp != null) {
+          const total = claim.newTotalXp;
+          setProfile((prev) => (prev ? { ...prev, totalXp: total } : prev));
+        }
+        if (claim.status === 'not_enough_games') {
+          // Parties pas encore toutes enregistrées côté serveur : le coffre reste disponible.
+          setRetention((prev) => ({ ...prev, chestClaimedToday: false }));
+        }
+      });
+      return bonusXp;
+    }
     if (profile) {
       setProfile({
         ...profile,

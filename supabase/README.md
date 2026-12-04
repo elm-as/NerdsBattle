@@ -10,6 +10,8 @@ Ce dossier versionne les migrations SQL de sécurité, anti-triche, matchmaking 
 | `002_duel_fairness_and_friends.sql` | fin de duel équitable, blocage entre amis, présence, photos de profil |
 | `003_daily_missions.sql` | missions du jour tirées, suivies et récompensées par le serveur |
 | `004_lock_down_rpc.sql` | fonctions admin et compteurs fermés à l'API, XP par matière en écriture serveur seulement |
+| `005_search_path_and_leaderboard_view.sql` | chemin de recherche fixe sur toutes les fonctions, vue `leaderboard` lue avec les droits du lecteur |
+| `006_solo_xp_and_daily_chest.sql` | XP d'entraînement plafonnée (20 parties par jour, 20 s entre deux), coffre du jour à 75 XP fixes après 3 parties |
 
 Depuis 004, une nouvelle fonction n'est plus appelable par l'app par défaut : chaque migration doit faire `GRANT EXECUTE ... TO authenticated` pour les fonctions que l'app utilise.
 
