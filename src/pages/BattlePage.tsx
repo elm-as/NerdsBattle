@@ -48,6 +48,13 @@ import {
 } from '../logic/antiCheat';
 import { MathText } from '../components/MathText';
 import {
+  AnswerFeedback,
+  AnswerReview,
+  DuelScoreboard,
+  QuestionTimer,
+} from '../components/BattleScreens';
+import { StudentAvatar } from '../components/StudentAvatar';
+import {
   RankCrest,
   RankUpCelebrationModal,
 } from '../components/RankCrest';
@@ -916,58 +923,83 @@ export const BattlePage: React.FC = () => {
         ? '+3 pts'
         : '+1 pt';
 
+    const isDisqualified = integrityReport?.status === 'disqualified';
+    const heroAccent = isDisqualified || outcome === BattleOutcome.defeat
+      ? 'from-[#3F1D1D] to-[#181C20]'
+      : outcome === BattleOutcome.victory
+      ? 'from-[#14532D] to-[#181C20]'
+      : 'from-[#422006] to-[#181C20]';
+    const heroLine =
+      mode === BattleMode.solo
+        ? `${playerScore} bonne${playerScore > 1 ? 's' : ''} réponse${playerScore > 1 ? 's' : ''} sur ${questions.length}`
+        : isDisqualified
+        ? 'Trop d’alertes anti-triche : le duel est perdu.'
+        : outcome === BattleOutcome.victory
+        ? `Tu as battu ${opponentName}.`
+        : outcome === BattleOutcome.defeat
+        ? `${opponentName} l’emporte cette fois.`
+        : `Égalité parfaite avec ${opponentName}.`;
+
     return (
       <div className="max-w-xl mx-auto space-y-3.5 pb-4">
-        <section className="bg-white border-2 border-[#E4E2DC] rounded-2xl p-3.5 sm:p-4 shadow-[0_3px_0_0_#E4E2DC] space-y-3.5">
-          {/* Dark Competitive Result Banner */}
-          <div className="bg-[#181C20] text-white rounded-2xl p-3.5 border border-[#2C333B] flex items-center justify-between gap-2.5">
-            <div className="min-w-0 flex-1 overflow-hidden">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#94A3B8] truncate">
-                {subject.shortName} · {mode === BattleMode.solo ? 'Mode Solo' : opponentName}
-              </div>
-              <div className="flex items-center gap-2 mt-1">
-                <h1
-                  className={`font-display text-lg sm:text-xl font-extrabold leading-tight truncate ${outcomeBadgeColor}`}
-                >
-                  {outcomeTitle}
-                </h1>
-                <span className="px-2 py-0.5 rounded-lg bg-[#23282E] border border-[#343B44] font-mono text-xs font-extrabold text-white tabular-nums whitespace-nowrap shrink-0">
-                  {playerScore} – {opponentScore}
-                </span>
-              </div>
+        <section
+          aria-label="Résultat du duel"
+          className={`rounded-2xl overflow-hidden bg-gradient-to-b ${heroAccent} text-white border-2 border-[#181C20] shadow-[0_3px_0_0_#0B0D0F]`}
+        >
+          <div className="px-4 pt-4 pb-3.5 text-center space-y-3">
+            <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/60">
+              {subject.shortName} · {mode === BattleMode.solo ? 'Entraînement solo' : isOnlineMatch || onlineRoomRef.current ? 'Duel classé en ligne' : 'Duel classé'}
             </div>
+            <h1 className={`font-display text-3xl font-extrabold leading-none ${outcomeBadgeColor}`}>
+              {isDisqualified ? 'Disqualifié' : mode === BattleMode.solo ? 'Terminé' : outcomeTitle}
+            </h1>
+            <p className="text-sm text-white/80">{heroLine}</p>
 
-            <button
-              type="button"
-              onClick={() => setShowRankUpModal(true)}
-              aria-label="Voir l'animation de rang"
-              className="flex items-center gap-2 bg-[#23282E] hover:bg-[#2C333B] border border-[#343B44] rounded-xl px-2.5 py-2 shrink-0 transition-colors cursor-pointer"
-            >
-              <RankCrest elo={newElo} size={34} />
-              <div className="font-mono tabular-nums text-left">
-                <div className="text-[10px] font-semibold text-[#94A3B8] whitespace-nowrap">
-                  {EloCalculator.formatFullRank(newElo)}
+            {mode !== BattleMode.solo && (
+              <div className="flex items-center justify-center gap-4 pt-1">
+                <div className="flex flex-col items-center gap-1 min-w-0 w-24">
+                  <StudentAvatar name={playerName} avatarUrl={profile?.avatarUrl} size={44} />
+                  <span className="text-xs font-bold truncate max-w-full">Toi</span>
                 </div>
-                <div className="text-xs font-extrabold text-white whitespace-nowrap">
-                  {newElo}{' '}
-                  {mode !== BattleMode.solo && (
-                    <span
-                      className={
-                        eloDelta > 0
-                          ? 'text-[#34D399]'
-                          : eloDelta < 0
-                          ? 'text-[#F87171]'
-                          : 'text-[#94A3B8]'
-                      }
-                    >
-                      ({eloDelta >= 0 ? `+${eloDelta}` : eloDelta})
-                    </span>
-                  )}
+                <div className="font-mono text-4xl font-extrabold tabular-nums leading-none">
+                  {playerScore}
+                  <span className="text-white/40 mx-2">:</span>
+                  {opponentScore}
+                </div>
+                <div className="flex flex-col items-center gap-1 min-w-0 w-24">
+                  <RankCrest elo={opponentElo} size={44} />
+                  <span className="text-xs font-bold truncate max-w-full">{opponentName}</span>
                 </div>
               </div>
-            </button>
+            )}
           </div>
 
+          <button
+            type="button"
+            onClick={() => setShowRankUpModal(true)}
+            aria-label="Voir l’évolution de ton rang"
+            className="w-full px-4 py-2.5 bg-black/25 hover:bg-black/35 border-t border-white/10 flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
+          >
+            <RankCrest elo={newElo} size={28} />
+            <span className="text-xs font-semibold text-white/80">{EloCalculator.formatFullRank(newElo)}</span>
+            <span className="font-mono text-sm font-extrabold tabular-nums">{newElo} Elo</span>
+            {mode !== BattleMode.solo && (
+              <span
+                className={`px-1.5 py-0.5 rounded-md font-mono text-xs font-extrabold tabular-nums ${
+                  eloDelta > 0
+                    ? 'bg-[#16A34A]/25 text-[#4ADE80]'
+                    : eloDelta < 0
+                    ? 'bg-[#DC2626]/25 text-[#FCA5A5]'
+                    : 'bg-white/10 text-white/70'
+                }`}
+              >
+                {eloDelta > 0 ? `+${eloDelta}` : eloDelta}
+              </span>
+            )}
+          </button>
+        </section>
+
+        <section className="bg-white border-2 border-[#E4E2DC] rounded-2xl p-3.5 sm:p-4 shadow-[0_3px_0_0_#E4E2DC] space-y-3.5">
           <RankUpCelebrationModal
             isOpen={showRankUpModal}
             onClose={() => setShowRankUpModal(false)}
@@ -998,7 +1030,7 @@ export const BattlePage: React.FC = () => {
                 {schoolPointsLabel}
               </div>
               <div className="text-[11px] font-sans font-semibold text-[#64748B] truncate w-full mt-0.5">
-                Pts Lycée
+                Pour ton lycée
               </div>
             </div>
           </div>
@@ -1073,39 +1105,7 @@ export const BattlePage: React.FC = () => {
             </button>
           </div>
 
-          {/* Question-by-Question Review */}
-          <div className="space-y-2 pt-1">
-            <h2 className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
-              Correction des questions ({answerHistory.length})
-            </h2>
-            <div className="divide-y divide-[#E4E2DC] border border-[#E4E2DC] rounded-xl overflow-hidden">
-              {answerHistory.map((item, idx) => (
-                <div key={item.question.id} className="p-3 bg-white space-y-1 text-xs">
-                  <div className="flex items-start justify-between gap-2.5">
-                    <div className="font-semibold text-[#181C20] leading-snug">
-                      <span className="font-mono text-[11px] text-[#64748B] mr-1.5">
-                        Q{idx + 1}.
-                      </span>
-                      <MathText text={item.question.prompt} />
-                    </div>
-                    {item.correct ? (
-                      <CheckCircle2 className="w-4 h-4 text-[#15803D] shrink-0 mt-0.5" />
-                    ) : (
-                      <XCircle className="w-4 h-4 text-[#DC2626] shrink-0 mt-0.5" />
-                    )}
-                  </div>
-                  <div className="text-[11px] text-[#475569]">
-                    Réponse :{' '}
-                    <strong className="text-[#181C20]">
-                      <MathText
-                        text={item.question.options[item.question.correctIndex]}
-                      />
-                    </strong>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <AnswerReview answers={answerHistory} />
         </section>
       </div>
     );
@@ -1116,9 +1116,6 @@ export const BattlePage: React.FC = () => {
 
   const isCorrect =
     isCurrentAnswered && selectedAnswer === currentQuestion.correctIndex;
-  const correctOptionText =
-    currentQuestion.options[currentQuestion.correctIndex] ?? 'indisponible';
-  const progressRatio = Math.round(((currentIndex + 1) / questions.length) * 100);
 
   return (
     <div
@@ -1145,42 +1142,25 @@ export const BattlePage: React.FC = () => {
         </div>
       )}
 
-      {/* Top Opponent Strip */}
-      <div className="flex items-center justify-between px-4 py-2.5 bg-white border-2 border-[#E4E2DC] rounded-2xl shadow-[0_2px_0_0_#E4E2DC]">
-        <div className="flex items-center gap-3 min-w-0">
-          <RankCrest elo={opponentElo} size={32} />
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-sm font-bold text-[#181C20]">
-                {opponentName}
-              </span>
-              <span className="font-mono text-xs text-[#64748B] tabular-nums">
-                · {EloCalculator.formatFullRank(opponentElo)} ({opponentElo})
-              </span>
-              {isOnlineMatch && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#F0FDF4] border border-[#BBF7D0] text-[10px] font-bold text-[#15803D]">
-                  <Wifi className="w-3 h-3" aria-hidden />
-                  En ligne
-                </span>
-              )}
-            </div>
-            <div className="text-xs text-[#64748B] truncate">
-              {mode === BattleMode.solo
-                ? 'Entraînement sans perte d’Elo'
-                : opponentAnsweredCurrent
-                ? 'Coup validé · En attente de ton coup'
-                : `${opponentSchool} · En réflexion…`}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-4 shrink-0 font-mono tabular-nums pl-2">
-          <div className="text-right">
-            <div className="text-[10px] font-sans text-[#64748B]">Score adv.</div>
-            <div className="text-lg font-bold text-[#181C20]">{opponentScore}</div>
-          </div>
-        </div>
-      </div>
+      <DuelScoreboard
+        isSolo={mode === BattleMode.solo}
+        isOnline={isOnlineMatch}
+        player={{ name: playerName, elo: playerElo, score: playerScore, avatarUrl: profile?.avatarUrl }}
+        opponent={{
+          name: opponentName,
+          elo: opponentElo,
+          score: opponentScore,
+          status: awaitingOpponent
+            ? 'Termine ses questions…'
+            : opponentAnsweredCurrent
+            ? 'A déjà répondu'
+            : 'Réfléchit…',
+        }}
+        answers={answerHistory}
+        currentIndex={currentIndex}
+        total={questions.length}
+        onQuit={() => setShowQuitConfirm(true)}
+      />
 
       {/* Live Anti-Cheat Alert Banner (Only visible if an infraction occurred) */}
       {latestAlert && (
@@ -1205,53 +1185,41 @@ export const BattlePage: React.FC = () => {
         aria-label="Question officielle du duel"
         className="bg-white border-2 border-[#E4E2DC] rounded-2xl shadow-[0_3px_0_0_#E4E2DC] overflow-hidden"
       >
-        {/* Progress, Subject & NerdsShield Header */}
-        <div className="px-4 sm:px-6 py-3 bg-[#FAF9F5] border-b border-[#E4E2DC] flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="text-xs text-[#64748B] truncate">
-              <strong className="text-[#181C20]">{subject.name}</strong>
-              <span aria-hidden="true" className="mx-1.5">·</span>
-              <span>{currentQuestion.chapterRef || 'Programme Officiel'}</span>
+        <div className="px-4 sm:px-6 pt-3.5 pb-3 space-y-3 border-b border-[#F0EEE8]">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0 text-xs">
+              <span className="px-2 py-0.5 rounded-md bg-[#F0EEE8] font-bold text-[#181C20] shrink-0">
+                {subject.shortName}
+              </span>
+              <span className="text-[#64748B] truncate">
+                {currentQuestion.chapterRef || 'Programme officiel'}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                data-testid="nerds-shield-badge"
+                onClick={() => setShowShieldModal(true)}
+                title="Voir les protections anti-triche"
+                aria-label={`Protection anti-triche : ${liveIntegrityPercent} %`}
+                className={`w-7 h-7 rounded-lg border inline-flex items-center justify-center cursor-pointer transition-colors ${
+                  totalStrikes === 0
+                    ? 'bg-[#F0FDF4] border-[#BBF7D0] text-[#15803D]'
+                    : 'bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]'
+                }`}
+              >
+                {totalStrikes === 0 ? <ShieldCheck className="w-3.5 h-3.5" /> : <ShieldAlert className="w-3.5 h-3.5" />}
+              </button>
+              <span className="font-mono text-xs font-bold text-[#181C20] tabular-nums">
+                Question {currentIndex + 1}/{questions.length}
+              </span>
             </div>
           </div>
-
-          <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              data-testid="nerds-shield-badge"
-              onClick={() => setShowShieldModal(true)}
-              title="Voir les protections Anti-Triche actives"
-              className={`px-2 py-1 rounded-lg border text-[11px] font-mono font-bold inline-flex items-center gap-1 cursor-pointer transition-colors ${
-                totalStrikes === 0
-                  ? 'bg-[#F0FDF4] border-[#BBF7D0] text-[#15803D]'
-                  : 'bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]'
-              }`}
-            >
-              {totalStrikes === 0 ? (
-                <ShieldCheck className="w-3.5 h-3.5" />
-              ) : (
-                <ShieldAlert className="w-3.5 h-3.5" />
-              )}
-              <span>{liveIntegrityPercent}%</span>
-            </button>
-
-            <span className="font-mono text-xs font-bold text-[#181C20] tabular-nums">
-              {currentIndex + 1}/{questions.length}
-            </span>
-            <svg
-              className="w-16 sm:w-24 h-2 bg-[#E4E2DC] rounded-full overflow-hidden block"
-              aria-hidden="true"
-            >
-              <rect
-                x="0"
-                y="0"
-                width={`${progressRatio}%`}
-                height="100%"
-                rx="4"
-                fill="#15803D"
-              />
-            </svg>
-          </div>
+          <QuestionTimer
+            secondsLeft={secondsLeft}
+            total={15}
+            frozen={isCurrentAnswered || verdictPending || awaitingOpponent}
+          />
         </div>
 
         {/* Question Prompt & Scrambled Options */}
@@ -1316,102 +1284,37 @@ export const BattlePage: React.FC = () => {
           </div>
         )}
 
-        {/* Pedagogical Analysis Drawer */}
         {isCurrentAnswered && (
-          <div
-            className={`px-4 sm:px-6 py-4 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-              isCorrect
-                ? 'bg-[#ECFDF5] border-[#15803D]/30'
-                : 'bg-[#FEF2F2] border-[#DC2626]/30'
-            }`}
-          >
-            <div className="space-y-1">
-              <div
-                className={`text-xs font-bold uppercase tracking-wider ${
-                  isCorrect ? 'text-[#15803D]' : 'text-[#DC2626]'
-                }`}
+          <AnswerFeedback
+            question={currentQuestion}
+            chosenIndex={selectedAnswer}
+            isCorrect={isCorrect}
+            action={
+              <button
+                type="button"
+                data-testid="battle-next-button"
+                onClick={handleAdvanceQuestion}
+                disabled={awaitingOpponent}
+                className="w-full sm:w-auto min-h-[46px] px-6 py-2.5 bg-[#181C20] hover:bg-[#2C333A] text-white text-sm font-display font-bold rounded-xl transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer disabled:cursor-wait disabled:opacity-80"
               >
-                {selectedAnswer === -1
-                  ? `Temps écoulé · Solution : ${correctOptionText}`
-                  : isCorrect
-                  ? 'Coup exact · +1 point'
-                  : 'Réponse incorrecte · Correction officielle'}
-              </div>
-              <div className="text-xs sm:text-sm text-[#181C20] leading-relaxed">
-                <MathText text={currentQuestion.explanation} />
-              </div>
-            </div>
-
-            <button
-              type="button"
-              data-testid="battle-next-button"
-              onClick={handleAdvanceQuestion}
-              disabled={awaitingOpponent}
-              className="min-h-[44px] px-5 py-2.5 bg-[#181C20] hover:bg-[#2C333A] text-white text-xs font-bold rounded-xl transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-wait disabled:opacity-80"
-            >
-              {awaitingOpponent ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
-                  <span>En attente de {opponentName}…</span>
-                </>
-              ) : (
-                <>
-                  <span>
-                    {currentIndex + 1 >= questions.length
-                      ? 'Voir le résultat final'
-                      : 'Question suivante'}
-                  </span>
-                  <ArrowRight className="w-4 h-4" />
-                </>
-              )}
-            </button>
-          </div>
+                {awaitingOpponent ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+                    <span>En attente de {opponentName}…</span>
+                  </>
+                ) : (
+                  <>
+                    <span>
+                      {currentIndex + 1 >= questions.length ? 'Voir le résultat' : 'Question suivante'}
+                    </span>
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
+              </button>
+            }
+          />
         )}
       </section>
-
-      {/* Bottom Player Bar & Digital Chess Clock */}
-      <div className="flex items-center justify-between px-4 py-3 bg-white border-2 border-[#E4E2DC] rounded-2xl shadow-[0_2px_0_0_#E4E2DC]">
-        <div className="flex items-center gap-3 min-w-0">
-          <RankCrest elo={playerElo} size={32} showDivision={false} />
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-sm font-bold text-[#181C20]">
-                {playerName} (Toi)
-              </span>
-              <span className="font-mono text-xs text-[#64748B] tabular-nums">
-                · {playerElo} Elo
-              </span>
-            </div>
-            <div className="text-xs text-[#64748B]">
-              Score actuel : <strong className="text-[#15803D] font-mono">{playerScore}</strong>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3">
-          {/* Digital Chess Clock */}
-          <div
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-lg font-mono text-base font-bold tabular-nums border ${
-              secondsLeft <= 5 && !isCurrentAnswered
-                ? 'bg-[#FEF2F2] border-[#DC2626] text-[#DC2626]'
-                : 'bg-[#181C20] border-[#181C20] text-white'
-            }`}
-          >
-            <Clock className="w-4 h-4" />
-            <span>00:{String(secondsLeft).padStart(2, '0')}</span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowQuitConfirm(true)}
-            aria-label="Abandonner ou quitter la partie"
-            className="p-2 text-[#64748B] hover:text-[#DC2626] rounded-lg border border-[#E4E2DC] hover:border-[#DC2626]/40 transition-colors cursor-pointer"
-            title="Abandonner la partie"
-          >
-            <Flag className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
 
       {/* Clean Tactile NerdsShield Modal */}
       {showShieldModal && (
