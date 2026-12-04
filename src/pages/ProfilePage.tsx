@@ -10,6 +10,7 @@ import {
   UserMinus,
   Ban,
   Swords,
+  LogIn,
   LogOut,
   Lock,
   Award,
@@ -25,6 +26,7 @@ import {
   Check,
   X,
 } from 'lucide-react';
+import { getSupabase } from '../lib/supabaseClient';
 import { useAppState, FriendModel } from '../context/AppStateContext';
 import { AcademicLevelRules, EloCalculator } from '../logic/elo';
 import { resolveCompetitiveLeagueGroup } from '../data/socialRepository';
@@ -66,6 +68,7 @@ export const ProfilePage: React.FC = () => {
     blockUser,
     unblockUser,
     signOut,
+    isOnlineAccount,
   } = useAppState();
 
   const initialTab = searchParams.get('tab') === 'friends' ? 'friends' : 'stats';
@@ -177,8 +180,8 @@ export const ProfilePage: React.FC = () => {
     setIsFriendRoomOpen(true);
   };
 
-  const handleSignOut = () => {
-    signOut();
+  const handleSignOut = async () => {
+    await signOut();
     navigate('/');
   };
 
@@ -548,6 +551,16 @@ export const ProfilePage: React.FC = () => {
                 </button>
               )}
 
+              {!isOnlineAccount && getSupabase() ? (
+                <button
+                  type="button"
+                  onClick={() => navigate('/sign-in?mode=signup&next=%2Fprofile')}
+                  className="min-h-[40px] py-2 px-3 rounded-xl bg-[#15803D] hover:bg-[#166534] border-2 border-[#15803D] text-white font-display font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <LogIn className="w-4 h-4 shrink-0" />
+                  <span>Se connecter</span>
+                </button>
+              ) : (
               <button
                 type="button"
                 onClick={handleSignOut}
@@ -556,6 +569,7 @@ export const ProfilePage: React.FC = () => {
                 <LogOut className="w-4 h-4 shrink-0" />
                 <span>Sortir</span>
               </button>
+              )}
             </div>
           </section>
         </div>

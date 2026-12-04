@@ -434,8 +434,10 @@ export function resolveRouteRedirect(params: {
   isProfileCompleted: boolean;
   pathname: string;
   search?: string;
+  /** Profil invité local (pas de compte serveur) : peut ouvrir /sign-in pour créer un compte. */
+  isGuest?: boolean;
 }): string | null {
-  const { isAuthenticated, isProfileCompleted, pathname, search = '' } = params;
+  const { isAuthenticated, isProfileCompleted, pathname, search = '', isGuest = false } = params;
   const searchParams = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
   const nextParam = searchParams.get('next');
   const encodedNext = nextParam && nextParam.length > 0 ? encodeURIComponent(nextParam) : null;
@@ -466,6 +468,9 @@ export function resolveRouteRedirect(params: {
       return '/onboarding';
     }
 
+    if (pathname === '/sign-in' && (isGuest || searchParams.get('mode') === 'reset')) {
+      return null;
+    }
     if (pathname === '/onboarding' || pathname === '/sign-in') {
       if (nextParam && nextParam.startsWith('/')) {
         return nextParam;

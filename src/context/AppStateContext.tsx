@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import type { Session } from '@supabase/supabase-js';
 import {
   BattleMode,
   BattleOutcome,
@@ -39,6 +40,20 @@ import {
   syncClaimMissionEloToSupabase,
   getTodayDateKey,
 } from '../data/dailyMissionsRepository';
+import { getSupabase } from '../lib/supabaseClient';
+import {
+  AuthResult,
+  loadOrCreateProfile,
+  sendPasswordReset as sendPasswordResetRequest,
+  signInWithGoogle as startGoogleSignIn,
+  signInWithPassword,
+  signOutEverywhere,
+  signUpWithPassword,
+  updateOwnProfile,
+  updatePassword as updateAccountPassword,
+} from '../data/authRepository';
+
+export type { AuthResult } from '../data/authRepository';
 
 export interface PlayerProfile {
   id: string;
@@ -130,10 +145,21 @@ interface AppStateContextValue {
   ) => CourseSummary[];
   selectedSubjectId: string;
   setSelectedSubjectId: (id: string) => void;
-  signInWithEmail: (email: string, password: string) => void;
-  signUpWithEmail: (name: string, email: string, password: string) => void;
+  /** Identifiant Supabase du compte connecté ; `null` en mode invité / démo. */
+  accountId: string | null;
+  /** Vrai quand un vrai compte Supabase est connecté (Elo et stats autoritatifs serveur). */
+  isOnlineAccount: boolean;
+  /** Faux tant que la session Supabase n'a pas été restaurée au démarrage. */
+  authReady: boolean;
+  signInWithEmail: (email: string, password: string) => Promise<AuthResult>;
+  signUpWithEmail: (name: string, email: string, password: string) => Promise<AuthResult>;
+  signInWithGoogle: (nextPath?: string) => Promise<AuthResult>;
+  sendPasswordReset: (email: string) => Promise<AuthResult>;
+  updatePassword: (password: string) => Promise<AuthResult>;
   signInDemoStudent: () => void;
-  signOut: () => void;
+  signOut: () => Promise<void>;
+  /** Recharge le profil depuis le serveur (après un duel classé en ligne). */
+  refreshProfile: () => Promise<void>;
   completeOnboarding: (data: {
     name: string;
     levelId: string;
@@ -154,6 +180,8 @@ interface AppStateContextValue {
     totalQuestions: number;
     violations?: AntiCheatViolation[];
     telemetry?: AnswerTelemetrySample[];
+    /** Résultat calculé par le serveur (duel en ligne) : fait foi pour l'Elo. */
+    serverElo?: { eloDelta: number; newElo: number };
   }) => {
     eloDelta: number;
     xpGained: number;
@@ -198,6 +226,8 @@ const INITIAL_STUDENT_PROFILE: PlayerProfile = {
   isPublicProfile: true,
   isProfileCompleted: true,
 };
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const LEGACY_STORAGE_KEY = 'nerdsbattle_studio_state_v1';
 const STORAGE_KEY = 'nerdsbattle_live_state_v2';
@@ -294,6 +324,84 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [isLoadingCourses, setIsLoadingCourses] = useState<boolean>(true);
   const [dbPlayers, setDbPlayers] = useState<LeaderboardEntry[]>([]);
   const [dbSchools, setDbSchools] = useState<SchoolLeaderboardEntry[]>([]);
+  const [accountId, setAccountId] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState<boolean>(() => getSupabase() === null);
+
+  // Session Supabase : restauration au démarrage puis suivi des connexions / déconnexions.
+  useEffect(() => {
+    const sb = getSupabase();
+    if (!sb) return;
+    let active = true;
+
+    // Un profil de compte (UUID) sans session valide redevient le profil invité local.
+    const dropOrphanAccountProfile = () => {
+      setProfile((prev) => (prev && UUID_PATTERN.test(prev.id) ? INITIAL_STUDENT_PROFILE : prev));
+    };
+
+    const applySession = async (session: Session | null) => {
+      if (!session?.user) {
+        if (active) {
+          dropOrphanAccountProfile();
+          setAuthReady(true);
+        }
+        return;
+      }
+      const serverProfile = await loadOrCreateProfile(session.user);
+      if (!active) return;
+      setAccountId(session.user.id);
+      setIsAuthenticated(true);
+      setProfile((prev) => ({
+        ...serverProfile,
+        // Préférences purement locales conservées pour le même compte.
+        ...(prev && prev.id === serverProfile.id
+          ? {
+              trustScore: prev.trustScore,
+              pseudoLockedUntil: prev.pseudoLockedUntil,
+              isPublicProfile: prev.isPublicProfile,
+              avatarUrl: serverProfile.avatarUrl ?? prev.avatarUrl,
+            }
+          : {}),
+      }));
+      setAuthReady(true);
+    };
+
+    sb.auth.getSession().then(({ data }) => applySession(data.session));
+    const { data: sub } = sb.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
+        setAccountId(null);
+        dropOrphanAccountProfile();
+        return;
+      }
+      if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+        // Hors du callback : appeler Supabase ici bloquerait le verrou d'auth.
+        setTimeout(() => applySession(session), 0);
+      }
+    });
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
+  }, []);
+
+  const refreshProfile = React.useCallback(async () => {
+    const sb = getSupabase();
+    if (!sb) return;
+    const { data } = await sb.auth.getUser();
+    if (!data.user) return;
+    const serverProfile = await loadOrCreateProfile(data.user);
+    setProfile((prev) =>
+      prev && prev.id === serverProfile.id
+        ? {
+            ...prev,
+            elo: serverProfile.elo,
+            wins: serverProfile.wins,
+            losses: serverProfile.losses,
+            winStreak: serverProfile.winStreak,
+            totalXp: serverProfile.totalXp,
+          }
+        : serverProfile
+    );
+  }, []);
 
   // Refresh daily missions if student changes class or a new day begins
   useEffect(() => {
@@ -401,39 +509,46 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     dailyMissions,
   ]);
 
-  const signInWithEmail = (email: string, _password: string) => {
-    const derivedName = email.split('@')[0].replace(/[._]/g, ' ');
-    const formattedName =
-      derivedName.charAt(0).toUpperCase() + derivedName.slice(1);
-    setIsAuthenticated(true);
-    setProfile((prev) =>
-      prev ?? {
-        ...INITIAL_STUDENT_PROFILE,
-        name: formattedName || 'Élève',
-        email,
-      }
-    );
+  const isOnlineAccount = accountId !== null;
+
+  const signInWithEmail = async (email: string, password: string): Promise<AuthResult> => {
+    if (!getSupabase()) {
+      // Sans serveur configuré (développement hors ligne) : profil local.
+      const derivedName = email.split('@')[0].replace(/[._]/g, ' ');
+      setIsAuthenticated(true);
+      setProfile(
+        (prev) =>
+          prev ?? {
+            ...INITIAL_STUDENT_PROFILE,
+            name: derivedName.charAt(0).toUpperCase() + derivedName.slice(1) || 'Élève',
+            email,
+          }
+      );
+      return { ok: true };
+    }
+    return signInWithPassword(email, password);
   };
 
-  const signUpWithEmail = (name: string, email: string, _password: string) => {
-    const randomTag = generateScalablePlayerTag();
-    setIsAuthenticated(true);
-    setProfile({
-      id: `user-${Date.now()}`,
-      name: name.trim(),
-      email: email.trim(),
-      elo: EloCalculator.initialElo,
-      levelId: 'terminale-c',
-      playerTag: randomTag,
-      schoolName: '',
-      subjects: ['maths', 'physique'],
-      wins: 0,
-      losses: 0,
-      winStreak: 0,
-      totalXp: 0,
-      isPublicProfile: true,
-      isProfileCompleted: false,
-    });
+  const signUpWithEmail = async (
+    name: string,
+    email: string,
+    password: string
+  ): Promise<AuthResult> => {
+    if (!getSupabase()) {
+      setIsAuthenticated(true);
+      setProfile({
+        ...INITIAL_STUDENT_PROFILE,
+        id: `user-${Date.now()}`,
+        name: name.trim(),
+        email: email.trim(),
+        playerTag: generateScalablePlayerTag(),
+        schoolName: '',
+        subjects: ['maths', 'physique'],
+        isProfileCompleted: false,
+      });
+      return { ok: true };
+    }
+    return signUpWithPassword(name, email, password);
   };
 
   const signInDemoStudent = () => {
@@ -441,7 +556,15 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setProfile((prev) => prev ?? INITIAL_STUDENT_PROFILE);
   };
 
-  const signOut = () => {
+  const signOut = async () => {
+    if (accountId) {
+      try {
+        await signOutEverywhere();
+      } catch {
+        // Session déjà expirée : on nettoie quand même l'état local.
+      }
+    }
+    setAccountId(null);
     setIsAuthenticated(false);
     setProfile(null);
   };
@@ -471,6 +594,14 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       isPublicProfile: profile?.isPublicProfile ?? true,
       isProfileCompleted: true,
     });
+    if (accountId) {
+      void updateOwnProfile(accountId, {
+        name: data.name.trim() || profile?.name || 'Élève',
+        level_id: data.levelId,
+        school_name: data.schoolName.trim() || 'Non renseigné',
+        subjects: data.subjects.length > 0 ? data.subjects : ['maths'],
+      });
+    }
   };
 
   const updateProfileName = (newName: string, lockedUntilMs?: number) => {
@@ -481,6 +612,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       name: clean,
       pseudoLockedUntil: lockedUntilMs ?? profile.pseudoLockedUntil,
     });
+    if (accountId) void updateOwnProfile(accountId, { name: clean });
   };
 
   const updateProfileAvatar = (avatarUrl: string) => {
@@ -489,6 +621,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ...profile,
       avatarUrl: avatarUrl.trim() || undefined,
     });
+    if (accountId) void updateOwnProfile(accountId, { avatar_url: avatarUrl.trim() || null });
   };
 
   const toggleProfilePrivacy = () => {
@@ -510,6 +643,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     totalQuestions: number;
     violations?: AntiCheatViolation[];
     telemetry?: AnswerTelemetrySample[];
+    serverElo?: { eloDelta: number; newElo: number };
   }) => {
     const {
       subjectId,
@@ -522,6 +656,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       totalQuestions,
       violations = [],
       telemetry = [],
+      serverElo,
     } = params;
 
     const rawOutcome =
@@ -557,17 +692,25 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
 
     const outcome = integrityReport.enforcedOutcome;
-    const eloDelta = integrityReport.adjustedEloDelta;
+    // Compte en ligne : seul le serveur fait évoluer l'Elo (duel classé en ligne) ;
+    // un duel contre un bot ou entre amis reste un entraînement sans effet sur le classement.
+    const eloDelta = serverElo
+      ? serverElo.eloDelta
+      : accountId
+      ? 0
+      : integrityReport.adjustedEloDelta;
     const xpGained =
       integrityReport.status === 'disqualified'
         ? 0
         : EloCalculator.calculateXpGained(playerScore, outcome);
 
     if (profile) {
-      const updatedElo =
-        mode === BattleMode.solo
-          ? profile.elo
-          : Math.max(EloCalculator.minElo, profile.elo + eloDelta);
+      const updatedElo = serverElo
+        ? serverElo.newElo
+        : mode === BattleMode.solo
+        ? profile.elo
+        : Math.max(EloCalculator.minElo, profile.elo + eloDelta);
+      const countsForStats = !accountId || Boolean(serverElo);
       const prevTrust = profile.trustScore ?? 100;
       const nextTrust =
         integrityReport.totalStrikes === 0
@@ -580,10 +723,15 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setProfile({
         ...profile,
         elo: updatedElo,
-        wins: outcome === BattleOutcome.victory ? profile.wins + 1 : profile.wins,
-        losses: outcome === BattleOutcome.defeat ? profile.losses + 1 : profile.losses,
-        winStreak:
-          outcome === BattleOutcome.victory ? profile.winStreak + 1 : 0,
+        wins:
+          countsForStats && outcome === BattleOutcome.victory ? profile.wins + 1 : profile.wins,
+        losses:
+          countsForStats && outcome === BattleOutcome.defeat ? profile.losses + 1 : profile.losses,
+        winStreak: !countsForStats
+          ? profile.winStreak
+          : outcome === BattleOutcome.victory
+          ? profile.winStreak + 1
+          : 0,
         totalXp: profile.totalXp + xpGained,
         trustScore: nextTrust,
       });
@@ -910,10 +1058,17 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         getCoursesByClassAndSubject,
         selectedSubjectId,
         setSelectedSubjectId,
+        accountId,
+        isOnlineAccount,
+        authReady,
         signInWithEmail,
         signUpWithEmail,
+        signInWithGoogle: startGoogleSignIn,
+        sendPasswordReset: sendPasswordResetRequest,
+        updatePassword: updateAccountPassword,
         signInDemoStudent,
         signOut,
+        refreshProfile,
         completeOnboarding,
         updateProfileName,
         updateProfileAvatar,

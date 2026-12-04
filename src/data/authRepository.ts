@@ -1,0 +1,203 @@
+/**
+ * Authentification Supabase réelle (e-mail / mot de passe, Google, mot de passe oublié)
+ * et lecture/écriture du profil élève dans `profiles`.
+ *
+ * Les colonnes compétitives (elo, wins, losses, win_streak, total_xp, is_premium...)
+ * sont protégées par le trigger serveur `protect_sensitive_profile_columns` :
+ * le client n'écrit que l'identité (pseudo, classe, établissement, matières, avatar).
+ */
+import type { User } from '@supabase/supabase-js';
+import { getSupabase } from '../lib/supabaseClient';
+import { generateScalablePlayerTag } from './socialRepository';
+import type { PlayerProfile } from '../context/AppStateContext';
+
+export const INITIAL_ELO = 400;
+
+export type AuthResult =
+  | { ok: true; needsEmailConfirmation?: boolean }
+  | { ok: false; error: string };
+
+/** Traduit les erreurs GoTrue en messages compréhensibles par un élève. */
+export function translateAuthError(raw: unknown): string {
+  const msg = String((raw as { message?: string })?.message ?? raw ?? '').toLowerCase();
+  if (msg.includes('invalid login credentials')) return 'E-mail ou mot de passe incorrect.';
+  if (msg.includes('email not confirmed')) {
+    return 'Confirme d’abord ton adresse e-mail grâce au lien reçu.';
+  }
+  if (msg.includes('user already registered') || msg.includes('already been registered')) {
+    return 'Un compte existe déjà avec cet e-mail. Connecte-toi.';
+  }
+  if (msg.includes('password should be at least') || msg.includes('weak password')) {
+    return 'Mot de passe trop faible : 6 caractères minimum.';
+  }
+  if (msg.includes('rate limit') || msg.includes('too many requests') || msg.includes('security purposes')) {
+    return 'Trop de tentatives. Réessaie dans une minute.';
+  }
+  if (msg.includes('invalid email') || msg.includes('unable to validate email')) {
+    return 'Adresse e-mail invalide.';
+  }
+  if (msg.includes('failed to fetch') || msg.includes('network')) {
+    return 'Connexion Internet indisponible. Vérifie ton réseau.';
+  }
+  if (msg.includes('provider is not enabled')) return 'La connexion Google n’est pas encore activée.';
+  return 'Une erreur est survenue. Réessaie.';
+}
+
+function notConfigured(): AuthResult {
+  return { ok: false, error: 'Serveur indisponible : configuration Supabase manquante.' };
+}
+
+export async function signInWithPassword(email: string, password: string): Promise<AuthResult> {
+  const sb = getSupabase();
+  if (!sb) return notConfigured();
+  const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
+  return error ? { ok: false, error: translateAuthError(error) } : { ok: true };
+}
+
+export async function signUpWithPassword(
+  name: string,
+  email: string,
+  password: string
+): Promise<AuthResult> {
+  const sb = getSupabase();
+  if (!sb) return notConfigured();
+  const { data, error } = await sb.auth.signUp({
+    email: email.trim(),
+    password,
+    options: {
+      data: { name: name.trim() },
+      emailRedirectTo: `${window.location.origin}/onboarding`,
+    },
+  });
+  if (error) return { ok: false, error: translateAuthError(error) };
+  // Supabase renvoie un utilisateur sans identité quand l'e-mail existe déjà (anti-énumération).
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    return { ok: false, error: 'Un compte existe déjà avec cet e-mail. Connecte-toi.' };
+  }
+  return { ok: true, needsEmailConfirmation: !data.session };
+}
+
+export async function signInWithGoogle(nextPath = '/'): Promise<AuthResult> {
+  const sb = getSupabase();
+  if (!sb) return notConfigured();
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: `${window.location.origin}${nextPath.startsWith('/') ? nextPath : '/'}` },
+  });
+  return error ? { ok: false, error: translateAuthError(error) } : { ok: true };
+}
+
+export async function sendPasswordReset(email: string): Promise<AuthResult> {
+  const sb = getSupabase();
+  if (!sb) return notConfigured();
+  const { error } = await sb.auth.resetPasswordForEmail(email.trim(), {
+    redirectTo: `${window.location.origin}/sign-in?mode=reset`,
+  });
+  return error ? { ok: false, error: translateAuthError(error) } : { ok: true };
+}
+
+export async function updatePassword(password: string): Promise<AuthResult> {
+  const sb = getSupabase();
+  if (!sb) return notConfigured();
+  const { error } = await sb.auth.updateUser({ password });
+  return error ? { ok: false, error: translateAuthError(error) } : { ok: true };
+}
+
+export async function signOutEverywhere(): Promise<void> {
+  await getSupabase()?.auth.signOut();
+}
+
+// ---------------------------------------------------------------------------
+// Profil
+// ---------------------------------------------------------------------------
+
+function displayNameFor(user: User): string {
+  const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+  const fromMeta = String(meta.name ?? meta.full_name ?? '').trim();
+  if (fromMeta) return fromMeta.slice(0, 40);
+  const local = (user.email ?? 'Élève').split('@')[0].replace(/[._-]+/g, ' ').trim();
+  return (local.charAt(0).toUpperCase() + local.slice(1)).slice(0, 40) || 'Élève';
+}
+
+/** Ligne `profiles` → profil de l'app. Profil complet = classe + au moins une matière. */
+export function mapProfileRow(row: Record<string, unknown>, user: User): PlayerProfile {
+  const num = (v: unknown, fallback: number) => (Number.isFinite(Number(v)) && v !== null ? Number(v) : fallback);
+  const subjects = Array.isArray(row.subjects)
+    ? (row.subjects as unknown[]).map(String).filter(Boolean)
+    : [];
+  const levelId = typeof row.level_id === 'string' ? row.level_id : '';
+  return {
+    id: user.id,
+    name: String(row.name ?? '').trim() || displayNameFor(user),
+    email: user.email ?? '',
+    elo: num(row.elo, INITIAL_ELO),
+    levelId: levelId || 'terminale-c',
+    playerTag: String(row.player_tag ?? '').trim() || generateScalablePlayerTag(),
+    schoolName: String(row.school_name ?? '').trim() || 'Non renseigné',
+    subjects: subjects.length ? subjects : ['maths'],
+    wins: num(row.wins, 0),
+    losses: num(row.losses, 0),
+    winStreak: num(row.win_streak, 0),
+    totalXp: num(row.total_xp, 0),
+    avatarUrl: typeof row.avatar_url === 'string' && row.avatar_url ? row.avatar_url : undefined,
+    isPublicProfile: true,
+    isProfileCompleted: Boolean(levelId) && subjects.length > 0,
+  };
+}
+
+/**
+ * Lit le profil du compte connecté ; le crée s'il n'existe pas encore
+ * (compte Google, ou base sans trigger de création). Seuls des champs non protégés sont insérés.
+ */
+export async function loadOrCreateProfile(user: User): Promise<PlayerProfile> {
+  const sb = getSupabase();
+  const fallback = mapProfileRow({}, user);
+  if (!sb) return fallback;
+
+  const read = async () => {
+    const { data, error } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
+    if (error) throw error;
+    return data as Record<string, unknown> | null;
+  };
+
+  try {
+    let row = await read();
+    if (!row) {
+      const { error } = await sb
+        .from('profiles')
+        .upsert(
+          { id: user.id, name: displayNameFor(user), player_tag: generateScalablePlayerTag() },
+          { onConflict: 'id', ignoreDuplicates: true }
+        );
+      if (error) console.warn('[auth] création du profil impossible :', error.message);
+      row = await read();
+    }
+    return row ? mapProfileRow(row, user) : fallback;
+  } catch (error) {
+    console.warn('[auth] lecture du profil impossible :', (error as Error).message);
+    return fallback;
+  }
+}
+
+export type ProfilePatch = Partial<{
+  name: string;
+  level_id: string;
+  school_name: string;
+  subjects: string[];
+  avatar_url: string | null;
+}>;
+
+/** Met à jour les champs d'identité du profil (jamais les statistiques). */
+export async function updateOwnProfile(userId: string, patch: ProfilePatch): Promise<boolean> {
+  const sb = getSupabase();
+  if (!sb) return false;
+  const { error } = await sb
+    .from('profiles')
+    .update({ ...patch, updated_at: new Date().toISOString() })
+    .eq('id', userId);
+  if (error) {
+    console.warn('[auth] mise à jour du profil refusée :', error.message);
+    return false;
+  }
+  return true;
+}

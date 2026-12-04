@@ -8,6 +8,7 @@ import {
 } from 'react-router-dom';
 import { AppStateProvider, useAppState } from './context/AppStateContext';
 import { resolveRouteRedirect } from './logic/elo';
+import { getSupabase, hasPendingAuthRedirect } from './lib/supabaseClient';
 import { AppShell } from './components/AppShell';
 import { HomePage } from './pages/HomePage';
 import { BattlePage } from './pages/BattlePage';
@@ -20,19 +21,22 @@ import { SignInPage, OnboardingPage } from './pages/AuthPages';
 const RouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { isAuthenticated, profile } = useAppState();
+  const { isAuthenticated, profile, authReady, isOnlineAccount } = useAppState();
 
   useEffect(() => {
+    // Attendre la restauration de session et l'échange du code OAuth (sinon il serait perdu).
+    if (!authReady || hasPendingAuthRedirect()) return;
     const redirectTarget = resolveRouteRedirect({
       isAuthenticated,
       isProfileCompleted: Boolean(profile?.isProfileCompleted),
       pathname: location.pathname,
       search: location.search,
+      isGuest: getSupabase() !== null && !isOnlineAccount,
     });
     if (redirectTarget && redirectTarget !== `${location.pathname}${location.search}`) {
       navigate(redirectTarget, { replace: true });
     }
-  }, [isAuthenticated, profile, location.pathname, location.search, navigate]);
+  }, [isAuthenticated, profile, authReady, isOnlineAccount, location.pathname, location.search, navigate]);
 
   return <>{children}</>;
 };
