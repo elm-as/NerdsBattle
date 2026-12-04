@@ -1,0 +1,64 @@
+import React, { useEffect } from 'react';
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
+import { AppStateProvider, useAppState } from './context/AppStateContext';
+import { resolveRouteRedirect } from './logic/elo';
+import { AppShell } from './components/AppShell';
+import { HomePage } from './pages/HomePage';
+import { BattlePage } from './pages/BattlePage';
+import { CoursesPage } from './pages/CoursesPage';
+import { CourseDetailPage } from './pages/CourseDetailPage';
+import { LeaderboardPage } from './pages/LeaderboardPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { SignInPage, OnboardingPage } from './pages/AuthPages';
+
+const RouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { isAuthenticated, profile } = useAppState();
+
+  useEffect(() => {
+    const redirectTarget = resolveRouteRedirect({
+      isAuthenticated,
+      isProfileCompleted: Boolean(profile?.isProfileCompleted),
+      pathname: location.pathname,
+      search: location.search,
+    });
+    if (redirectTarget && redirectTarget !== `${location.pathname}${location.search}`) {
+      navigate(redirectTarget, { replace: true });
+    }
+  }, [isAuthenticated, profile, location.pathname, location.search, navigate]);
+
+  return <>{children}</>;
+};
+
+export const App: React.FC = () => {
+  return (
+    <AppStateProvider>
+      <BrowserRouter>
+        <RouteGuard>
+          <AppShell>
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/battle" element={<BattlePage />} />
+              <Route path="/courses" element={<CoursesPage />} />
+              <Route path="/courses/:slug" element={<CourseDetailPage />} />
+              <Route path="/leaderboard" element={<LeaderboardPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/sign-in" element={<SignInPage />} />
+              <Route path="/onboarding" element={<OnboardingPage />} />
+              <Route path="*" element={<HomePage />} />
+            </Routes>
+          </AppShell>
+        </RouteGuard>
+      </BrowserRouter>
+    </AppStateProvider>
+  );
+};
+
+export default App;
