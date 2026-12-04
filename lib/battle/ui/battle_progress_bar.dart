@@ -34,25 +34,19 @@ class BattleProgressBar extends StatelessWidget {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: AppPalette.panelRaised,
+                color: AppPalette.panel,
                 borderRadius: BorderRadius.circular(11),
-                border: Border.all(color: AppPalette.border, width: 1.5),
-                boxShadow: const [
-                  BoxShadow(color: AppPalette.borderBezel, offset: Offset(0, 2)),
-                ],
               ),
-              child: const Icon(Icons.close_rounded, color: AppPalette.inkSoft, size: 22),
+              child: const Icon(Icons.close_rounded, color: AppPalette.inkSoft, size: 20),
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Container(
-              height: 18,
-              padding: const EdgeInsets.all(2),
+              height: 10,
               decoration: BoxDecoration(
                 color: AppPalette.panel,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppPalette.border, width: 1.5),
+                borderRadius: BorderRadius.circular(10),
               ),
               child: LayoutBuilder(
                 builder: (context, constraints) {
@@ -64,18 +58,7 @@ class BattleProgressBar extends StatelessWidget {
                       width: constraints.maxWidth * progress.clamp(0.0, 1.0),
                       decoration: BoxDecoration(
                         color: AppPalette.duoGreen,
-                        borderRadius: BorderRadius.circular(9),
-                      ),
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        child: Container(
-                          height: 4,
-                          margin: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.38),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                     ),
                   );
@@ -95,25 +78,15 @@ class BattleProgressBar extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: isUrgent ? AppPalette.errorSurface : AppPalette.panelRaised,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: isUrgent ? AppPalette.duoRed : AppPalette.border,
-                  width: 1.6,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: isUrgent ? AppPalette.duoRedShadow : AppPalette.borderBezel,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+                color: isUrgent ? AppPalette.errorSurface : AppPalette.panel,
+                borderRadius: BorderRadius.circular(11),
               ),
               child: Row(
                 children: [
                   Icon(
                     Icons.timer_rounded,
-                    size: 15,
-                    color: isUrgent ? AppPalette.duoRed : AppPalette.duoYellowShadow,
+                    size: 14,
+                    color: isUrgent ? AppPalette.duoRed : AppPalette.inkSoft,
                   ),
                   const SizedBox(width: 4),
                   Text(

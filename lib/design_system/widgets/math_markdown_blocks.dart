@@ -130,7 +130,7 @@ class MarkdownBlockquoteCard extends StatelessWidget {
   }
 }
 
-/// Élément de liste à puce avec gestion d'indentation.
+/// Élément de liste à puce avec gestion d'indentation multi-niveaux.
 class MarkdownBulletItem extends StatelessWidget {
   const MarkdownBulletItem({
     super.key,
@@ -143,17 +143,19 @@ class MarkdownBulletItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final safeLevel = indentLevel.clamp(0, 4);
+    final isNested = safeLevel > 0;
     return Padding(
-      padding: EdgeInsets.only(left: indentLevel * 16.0, bottom: 5),
+      padding: EdgeInsets.only(left: safeLevel * 14.0, bottom: 5),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             margin: const EdgeInsets.only(top: 7),
-            width: indentLevel > 0 ? 5 : 6,
-            height: indentLevel > 0 ? 5 : 6,
+            width: isNested ? 5 : 6,
+            height: isNested ? 5 : 6,
             decoration: BoxDecoration(
-              color: indentLevel > 0 ? AppPalette.inkMute : AppPalette.duoGreen,
+              color: isNested ? AppPalette.inkMute : AppPalette.duoGreen,
               shape: BoxShape.circle,
             ),
           ),
@@ -185,20 +187,115 @@ class MarkdownOrderedItem extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 24,
-            child: Text(
-              '$numLabel.',
-              style: AppTypography.number.copyWith(
-                color: AppPalette.duoGreenShadow,
-                fontSize: size,
-                fontWeight: FontWeight.w900,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 24),
+            child: Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: Text(
+                '$numLabel.',
+                style: AppTypography.number.copyWith(
+                  color: AppPalette.duoGreenShadow,
+                  fontSize: size,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
             ),
           ),
           Expanded(child: child),
         ],
       ),
+    );
+  }
+}
+
+/// Bloc de code ou diagramme replié en monospace avec en-tête de langage.
+class MarkdownCodeBlock extends StatelessWidget {
+  const MarkdownCodeBlock({
+    super.key,
+    required this.code,
+    required this.language,
+  });
+
+  final String code;
+  final String language;
+
+  @override
+  Widget build(BuildContext context) {
+    final headerLabel =
+        language == 'mermaid' ? 'SCHÉMA LOGIQUE' : language.toUpperCase();
+
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        color: AppPalette.panel,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppPalette.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (headerLabel.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: const BoxDecoration(
+                color: AppPalette.panelHighlight,
+                border: Border(bottom: BorderSide(color: AppPalette.border)),
+              ),
+              child: Text(
+                headerLabel,
+                style: AppTypography.label.copyWith(
+                  fontSize: 10,
+                  color: AppPalette.inkSoft,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Text(
+                code,
+                style: AppTypography.number.copyWith(
+                  fontSize: 12.5,
+                  color: AppPalette.ink,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Conteneur de titre Markdown (`#` à `######`) avec accentuation bleue pour H1/H2.
+class MarkdownHeadingContainer extends StatelessWidget {
+  const MarkdownHeadingContainer({
+    super.key,
+    required this.level,
+    required this.child,
+  });
+
+  final int level;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (level <= 2) {
+      return Container(
+        margin: const EdgeInsets.only(top: 14, bottom: 7),
+        padding: const EdgeInsets.only(left: 10, top: 2, bottom: 4),
+        decoration: const BoxDecoration(
+          border: Border(left: BorderSide(color: AppPalette.duoBlue, width: 3.5)),
+        ),
+        child: child,
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 10, bottom: 4),
+      child: child,
     );
   }
 }

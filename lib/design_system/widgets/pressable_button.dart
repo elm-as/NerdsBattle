@@ -47,7 +47,7 @@ class PressableButton extends StatefulWidget {
 }
 
 class _PressableButtonState extends State<PressableButton> {
-  static const _depth = 4.0;
+  static const _depth = 2.5;
   bool _isPressed = false;
 
   bool get _isEnabled => widget.onPressed != null && !widget.isLoading;
@@ -66,8 +66,9 @@ class _PressableButtonState extends State<PressableButton> {
   @override
   Widget build(BuildContext context) {
     final tone = widget.tone;
-    final offset = _isPressed ? 3.0 : 0.0;
     final isNeutral = tone == PressableTone.panel || tone == PressableTone.white;
+    final depth = isNeutral ? 1.5 : _depth;
+    final offset = _isPressed ? (depth - 0.5).clamp(0.0, depth) : 0.0;
     final borderColor = isNeutral ? AppPalette.border : tone.edge;
 
     return Semantics(
@@ -82,19 +83,22 @@ class _PressableButtonState extends State<PressableButton> {
         child: Opacity(
           opacity: _isEnabled || widget.isLoading ? 1 : 0.45,
           child: Container(
-            constraints: const BoxConstraints(minHeight: 52),
-            padding: EdgeInsets.only(top: offset, bottom: _depth - offset),
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: EdgeInsets.only(top: offset, bottom: depth - offset),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 55),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
               decoration: BoxDecoration(
                 color: tone.face,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: borderColor, width: 1.8),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: borderColor,
+                  width: isNeutral ? 1.0 : 1.2,
+                ),
                 boxShadow: [
                   BoxShadow(
                     color: tone.edge,
-                    offset: Offset(0, _depth - offset),
+                    offset: Offset(0, depth - offset),
                     blurRadius: 0,
                   ),
                 ],

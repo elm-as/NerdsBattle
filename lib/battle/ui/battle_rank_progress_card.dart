@@ -28,9 +28,7 @@ class BattleRankProgressCard extends StatelessWidget {
 
     return TactileCard(
       borderColor: promoted ? AppPalette.duoGreen : AppPalette.border,
-      bezelColor: promoted ? AppPalette.duoGreenShadow : AppPalette.borderBezel,
       borderRadius: 16,
-      bezelHeight: 3.5,
       padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -112,12 +110,10 @@ class BattleRankProgressCard extends StatelessWidget {
             curve: Curves.easeOutCubic,
             builder: (context, value, _) {
               return Container(
-                height: 12,
-                padding: const EdgeInsets.all(2),
+                height: 8,
                 decoration: BoxDecoration(
                   color: AppPalette.panel,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppPalette.border, width: 1.2),
+                  borderRadius: BorderRadius.circular(6),
                 ),
                 child: FractionallySizedBox(
                   alignment: Alignment.centerLeft,
@@ -125,18 +121,7 @@ class BattleRankProgressCard extends StatelessWidget {
                   child: Container(
                     decoration: BoxDecoration(
                       color: accent,
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      child: Container(
-                        height: 3,
-                        margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.4),
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      ),
+                      borderRadius: BorderRadius.circular(6),
                     ),
                   ),
                 ),

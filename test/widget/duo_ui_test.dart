@@ -5,7 +5,7 @@ import 'package:nerdsbattle_app/design_system/widgets/app_brand_assets.dart';
 import 'package:nerdsbattle_app/design_system/widgets/duo_top_bar.dart';
 import 'package:nerdsbattle_app/design_system/widgets/pressable_button.dart';
 import 'package:nerdsbattle_app/design_system/widgets/tactile_card.dart';
-import 'package:nerdsbattle_app/home/ui/arena_hero_card.dart';
+import 'package:nerdsbattle_app/home/ui/home_mission_card.dart';
 import 'package:nerdsbattle_app/subjects/data/course_summary.dart';
 import 'package:nerdsbattle_app/subjects/data/subjects_registry.dart';
 import 'package:nerdsbattle_app/subjects/ui/course_path_card.dart';
@@ -33,29 +33,41 @@ void main() {
     expect(find.byType(RankCrestBadge), findsOneWidget);
   });
 
-  testWidgets('ArenaHeroCard affiche une matière au nom long sans débordement et déclenche le duel', (tester) async {
+  testWidgets('HomeMissionCard : duel par défaut, bascule sur le coffre une fois débloqué', (tester) async {
     var duelLaunched = false;
+    var chestOpened = false;
+    final svt = SubjectsRegistry.findById('svt');
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: ArenaHeroCard(
-            subjectId: 'svt',
-            subjectName: 'Sciences de la Vie et de la Terre',
-            subjectIcon: Icons.biotech_rounded,
-            onLaunchRanked: () => duelLaunched = true,
+    Future<void> pumpCard({required int duels, required bool unlocked}) {
+      return tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: HomeMissionCard(
+              subject: svt,
+              duelsToday: duels,
+              isChestUnlocked: unlocked,
+              isChestClaimed: false,
+              onLaunchDuel: () => duelLaunched = true,
+              onOpenChest: () => chestOpened = true,
+            ),
           ),
         ),
-      ),
-    );
+      );
+    }
 
-    expect(find.text('Sciences de la Vie et de la Terre'), findsOneWidget);
-    expect(find.text('DUEL CLASSÉ 1V1'), findsOneWidget);
-
+    await pumpCard(duels: 1, unlocked: false);
+    expect(find.text('Affronte un élève en direct'), findsOneWidget);
+    expect(find.text('2 duels pour ouvrir le coffre du jour'), findsOneWidget);
     await tester.tap(find.byType(PressableButton));
     await tester.pump(const Duration(milliseconds: 100));
-
     expect(duelLaunched, isTrue);
+
+    await pumpCard(duels: 3, unlocked: true);
+    await tester.pump(const Duration(milliseconds: 800));
+    expect(find.text('OUVRIR LE COFFRE'), findsOneWidget);
+    await tester.tap(find.byType(PressableButton));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(chestOpened, isTrue);
   });
 
   testWidgets('TactileCard, CoursePathCard et BattleOptionCard fonctionnent au tap sans erreur', (tester) async {
@@ -106,7 +118,7 @@ void main() {
       ),
     );
 
-    expect(find.text('01'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
     expect(find.text('Limites et continuité'), findsOneWidget);
     expect(find.text('Fiche + Quiz'), findsOneWidget);
     expect(find.text('A'), findsOneWidget);

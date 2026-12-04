@@ -13,32 +13,23 @@ class ProfileStatsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppPalette.panelRaised,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppPalette.border, width: 2),
-        boxShadow: const [
-          BoxShadow(color: AppPalette.borderShadow, offset: Offset(0, 3)),
-        ],
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppPalette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.bar_chart_rounded,
-                size: 18,
-                color: AppPalette.duoBlue,
-              ),
-              const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'STATISTIQUES DE COMBAT',
+                  'Statistiques',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTypography.label,
+                  style: AppTypography.title.copyWith(fontSize: 14.5, fontWeight: FontWeight.w800),
                 ),
               ),
               if (profile.playerTag != null) ...[
@@ -46,19 +37,18 @@ class ProfileStatsCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
-                    vertical: 4,
+                    vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: AppPalette.successSurface,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppPalette.duoGreen, width: 1),
+                    color: AppPalette.panel,
+                    borderRadius: BorderRadius.circular(7),
                   ),
                   child: Text(
                     '#${profile.playerTag}',
                     style: AppTypography.number.copyWith(
-                      color: AppPalette.duoGreenShadow,
+                      color: AppPalette.inkSoft,
                       fontSize: 11,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),

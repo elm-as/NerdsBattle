@@ -27,14 +27,14 @@ abstract final class AppPalette {
   static const duoPurple = Color(0xFF7C3AED); // Prestige & Philosophie
   static const duoPurpleShadow = Color(0xFF5B21B6);
 
-  // --- Surfaces & Contraste (Thème Clair Académique - Papier Crème) ---
-  static const canvas = Color(0xFFF5F3EE); // Fond papier cahier chaud anti-éblouissement
-  static const panel = Color(0xFFEDEAE2); // Surface secondaire / barres et champs
-  static const panelRaised = Color(0xFFFFFFFF); // Cartes blanches élevées
-  static const panelHighlight = Color(0xFFE5E0D5);
-  static const border = Color(0xFFD8D3C8); // Bordure cahier nette
-  static const borderBezel = Color(0xFFC7C0B0); // Lèvre tactile opaque 3D façon Duolingo/Mimo
-  static const borderShadow = Color(0x181E242B); // Ombre subtile de carte sur papier
+  // --- Surfaces & Contraste (Thème Clair Épuré - Alabaster Studio) ---
+  static const canvas = Color(0xFFF8F7F4); // Fond albâtre doux anti-éblouissement
+  static const panel = Color(0xFFF1EFEA); // Surface secondaire pierre douce (champs, onglets)
+  static const panelRaised = Color(0xFFFFFFFF); // Cartes blanches pures
+  static const panelHighlight = Color(0xFFEAE6DF);
+  static const border = Color(0xFFE6E3DC); // Bordure hairline discrète 1px
+  static const borderBezel = Color(0xFFD6D2C9); // Lèvre discrète réservée aux boutons principaux
+  static const borderShadow = Color(0x0A14191F); // Ombre douce et légère (4% opacité)
 
   /// Assombrit légèrement une couleur pour créer sa lèvre inférieure 3D opaque.
   static Color bezelOf(Color face, [double amount = 0.16]) {
@@ -50,9 +50,9 @@ abstract final class AppPalette {
   static const infoSurface = Color(0xFFEFF6FF);
 
   // --- Typographie & Hiérarchie (Encre Anthracite sur Papier) ---
-  static const ink = Color(0xFF1E242B); // Encre principale haute densité
-  static const inkSoft = Color(0xFF475569); // Texte secondaire confortable
-  static const inkMute = Color(0xFF64748B); // Labels & métadonnées
+  static const ink = Color(0xFF14191F); // Encre principale haute densité
+  static const inkSoft = Color(0xFF5A6572); // Texte secondaire calme
+  static const inkMute = Color(0xFF8A94A0); // Labels & métadonnées discrets
   static const onAccent = Color(0xFFFFFFFF); // Texte blanc sur boutons colorés
 
   // --- Aliases sémantiques ---

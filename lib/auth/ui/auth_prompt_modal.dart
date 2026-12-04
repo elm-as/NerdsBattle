@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../design_system/app_palette.dart';
 import '../../design_system/app_typography.dart';
+import '../../design_system/widgets/app_dialog_shell.dart';
 import '../../design_system/widgets/pressable_button.dart';
 
 /// Modale incitant un visiteur non authentifié à créer son compte pour sauvegarder sa progression.
@@ -16,9 +17,8 @@ class AuthPromptModal extends StatelessWidget {
   final String message;
 
   static Future<void> show(BuildContext context, {String? message}) {
-    return showDialog<void>(
-      context: context,
-      barrierColor: Colors.black87,
+    return showAppDialog<void>(
+      context,
       builder: (_) => AuthPromptModal(
         message: message ??
             'Crée ton compte pour sauvegarder tes flammes, ton Elo et défier tes camarades de classe !',
@@ -28,87 +28,68 @@ class AuthPromptModal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: AppPalette.panelRaised,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-        side: const BorderSide(color: AppPalette.border, width: 2),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Spacer(),
-                IconButton(
-                  icon: const Icon(Icons.close, color: AppPalette.inkSoft, size: 20),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ],
-            ),
-            Center(
-              child: Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  color: AppPalette.duoGreen.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppPalette.duoGreen, width: 2),
-                ),
-                child: const Icon(
-                  Icons.school_rounded,
-                  color: AppPalette.duoGreen,
-                  size: 40,
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'REJOINS L\'ARÈNE !',
-              textAlign: TextAlign.center,
-              style: AppTypography.display.copyWith(
-                color: AppPalette.duoGreen,
-                fontSize: 22,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: AppTypography.body.copyWith(
-                color: AppPalette.ink,
-                fontSize: 14,
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 24),
-            PressableButton(
-              label: 'Créer mon compte',
-              tone: PressableTone.green,
-              onPressed: () {
-                final router = GoRouter.of(context);
-                Navigator.of(context).pop();
-                router.push('/sign-in?mode=signup');
-              },
-            ),
-            const SizedBox(height: 10),
-            PressableButton(
-              label: 'J\'ai déjà un compte',
-              tone: PressableTone.panel,
-              onPressed: () {
-                final router = GoRouter.of(context);
-                Navigator.of(context).pop();
-                router.push('/sign-in?mode=signin');
-              },
-            ),
-          ],
+    return AppDialogShell(
+      eyebrow: 'Compte élève',
+      icon: Icons.school_rounded,
+      accent: AppPalette.duoGreen,
+      children: [
+        AppDialogHeadline(title: "Rejoins l'arène !", message: message),
+        const SizedBox(height: 16),
+        const _PerkRow(icon: Icons.local_fire_department_rounded, color: AppPalette.duoOrange, text: 'Ta série quotidienne sauvegardée'),
+        const _PerkRow(icon: Icons.trending_up_rounded, color: AppPalette.duoBlue, text: 'Ton Elo et tes divisions classées'),
+        const _PerkRow(icon: Icons.school_rounded, color: AppPalette.duoGreen, text: 'Des points pour ton lycée'),
+        const SizedBox(height: 18),
+        PressableButton(
+          label: 'Créer mon compte',
+          tone: PressableTone.green,
+          onPressed: () {
+            final router = GoRouter.of(context);
+            Navigator.of(context).pop();
+            router.push('/sign-in?mode=signup');
+          },
         ),
+        const SizedBox(height: 10),
+        PressableButton(
+          label: "J'ai déjà un compte",
+          tone: PressableTone.panel,
+          onPressed: () {
+            final router = GoRouter.of(context);
+            Navigator.of(context).pop();
+            router.push('/sign-in?mode=signin');
+          },
         ),
+      ],
+    );
+  }
+}
+
+class _PerkRow extends StatelessWidget {
+  const _PerkRow({required this.icon, required this.color, required this.text});
+
+  final IconData icon;
+  final Color color;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, color: color, size: 16),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(text, style: AppTypography.body.copyWith(color: AppPalette.ink, fontSize: 13.5)),
+          ),
+        ],
       ),
     );
   }

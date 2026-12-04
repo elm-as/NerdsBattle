@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../design_system/app_palette.dart';
 import '../../design_system/app_typography.dart';
+import '../../design_system/widgets/app_dialog_shell.dart';
+import '../../design_system/widgets/page_scaffolding.dart';
+import '../../design_system/widgets/pressable_button.dart';
 import '../../design_system/widgets/responsive_content_frame.dart';
 import '../../monetization/ui/kid_ad_dialog.dart';
+import '../../retention/logic/retention_providers.dart';
 import '../logic/battle_providers.dart';
 import '../logic/battle_state.dart';
 import 'battle_combo_banner.dart';
 import 'battle_finished_view.dart';
+import 'battle_matching_view.dart';
 import 'battle_option_card.dart';
 import 'battle_progress_bar.dart';
 import 'battle_question_card.dart';
@@ -51,31 +55,39 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
     });
   }
 
+  /// Quitte le duel en revenant à l'écran d'origine (fiche de cours, accueil…),
+  /// ou à l'accueil si le duel a été ouvert directement par URL.
+  void _exitBattle() => AppBackButton.navigateBack(context, '/');
+
   void _handleQuitConfirm() {
     final warningText = switch (widget.mode) {
       BattleMode.ranked => 'Tout abandon en duel classé compte comme un forfait.',
       BattleMode.solo => 'Ton entraînement en cours sera interrompu (sans perte d\'Elo).',
       BattleMode.friend => 'Tu vas quitter ce salon privé de duel entre amis.',
     };
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppPalette.panelRaised,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Quitter la partie ?', style: AppTypography.title),
-        content: Text(warningText, style: AppTypography.body),
-        actions: [
-          TextButton(
+    showAppDialog<void>(
+      context,
+      builder: (ctx) => AppDialogShell(
+        icon: Icons.flag_rounded,
+        accent: AppPalette.duoRed,
+        showClose: false,
+        children: [
+          AppDialogHeadline(title: 'Quitter la partie ?', message: warningText),
+          const SizedBox(height: 22),
+          PressableButton(
+            label: 'Continuer à jouer',
+            tone: PressableTone.green,
             onPressed: () => Navigator.pop(ctx),
-            child: Text('RESTER', style: AppTypography.label.copyWith(color: AppPalette.duoGreen)),
           ),
-          TextButton(
+          const SizedBox(height: 10),
+          PressableButton(
+            label: 'Abandonner',
+            tone: PressableTone.panel,
             onPressed: () {
               Navigator.pop(ctx);
               ref.read(battleNotifierProvider.notifier).abortBattle();
-              context.go('/');
+              _exitBattle();
             },
-            child: Text('ABANDONNER', style: AppTypography.label.copyWith(color: AppPalette.duoRed)),
           ),
         ],
       ),
@@ -119,8 +131,13 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
       return _buildSyncingView(state);
     }
     if (state.status == BattleStatus.finished) {
+      final retention = ref.watch(retentionNotifierProvider);
       return BattleFinishedView(
         state: state,
+        duelsToday: retention.duelsToday,
+        exitLabel: widget.courseSlug != null ? 'Retour à la fiche' : "Retour à l'accueil",
+        onExit: _exitBattle,
+        streakDays: retention.streakDays,
         onPlayAgain: () => ref.read(battleNotifierProvider.notifier).startMatchmaking(
               mode: widget.mode,
               roomCode: widget.roomCode,
@@ -134,49 +151,12 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
   }
 
   Widget _buildMatchingView(BattleState state) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 88,
-              height: 88,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppPalette.duoBlue.withValues(alpha: 0.12),
-                border: Border.all(color: AppPalette.duoBlue, width: 2.5),
-              ),
-              alignment: Alignment.center,
-              child: const CircularProgressIndicator(color: AppPalette.duoBlue, strokeWidth: 3.5),
-            ),
-            const SizedBox(height: 28),
-            Text(
-              state.opponentName,
-              textAlign: TextAlign.center,
-              style: AppTypography.title.copyWith(fontSize: 20),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Recherche d\'un adversaire de ton niveau...',
-              textAlign: TextAlign.center,
-              style: AppTypography.body,
-            ),
-            const SizedBox(height: 24),
-            TextButton(
-              onPressed: () {
-                ref.read(battleNotifierProvider.notifier).abortBattle();
-                context.go('/');
-              },
-              child: Text(
-                'Annuler et retourner à l\'accueil',
-                style: AppTypography.label.copyWith(color: AppPalette.inkSoft),
-              ),
-            ),
-          ],
-        ),
-      ),
+    return BattleMatchingView(
+      state: state,
+      onCancel: () {
+        ref.read(battleNotifierProvider.notifier).abortBattle();
+        _exitBattle();
+      },
     );
   }
 

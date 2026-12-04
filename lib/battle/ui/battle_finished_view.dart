@@ -7,6 +7,7 @@ import '../../design_system/app_typography.dart';
 import '../../design_system/widgets/app_brand_assets.dart';
 import '../../design_system/widgets/celebration_burst.dart';
 import '../../design_system/widgets/pressable_button.dart';
+import '../../design_system/widgets/progress_widgets.dart';
 import '../../design_system/widgets/tactile_card.dart';
 import '../logic/battle_state.dart';
 import '../logic/elo_calculator.dart';
@@ -20,10 +21,22 @@ class BattleFinishedView extends StatefulWidget {
     super.key,
     required this.state,
     required this.onPlayAgain,
+    this.duelsToday,
+    this.streakDays,
+    this.exitLabel = "Retour à l'accueil",
+    this.onExit,
   });
+
+  /// Libellé et action du bouton de sortie (par défaut : retour à l'accueil).
+  final String exitLabel;
+  final VoidCallback? onExit;
 
   final BattleState state;
   final VoidCallback onPlayAgain;
+
+  /// Progression de l'objectif quotidien après ce duel (null : bandeau masqué).
+  final int? duelsToday;
+  final int? streakDays;
 
   @override
   State<BattleFinishedView> createState() => _BattleFinishedViewState();
@@ -103,6 +116,13 @@ class _BattleFinishedViewState extends State<BattleFinishedView> {
                   ),
                   const SizedBox(height: 18),
                   _buildMetricsCard(state, accuracy, isSolo, updatedElo),
+                  if (widget.duelsToday != null) ...[
+                    const SizedBox(height: 14),
+                    _DailyGoalStrip(
+                      duelsToday: widget.duelsToday!,
+                      streakDays: widget.streakDays ?? 0,
+                    ),
+                  ],
                   if (!isSolo) ...[
                     const SizedBox(height: 14),
                     BattleRankProgressCard(
@@ -122,9 +142,9 @@ class _BattleFinishedViewState extends State<BattleFinishedView> {
                   ),
                   const SizedBox(height: 12),
                   PressableButton(
-                    label: 'Retour à l\'arène',
+                    label: widget.exitLabel,
                     tone: PressableTone.panel,
-                    onPressed: () => context.go('/'),
+                    onPressed: widget.onExit ?? () => context.go('/'),
                   ),
                 ],
               ),
@@ -165,17 +185,13 @@ class _BattleFinishedViewState extends State<BattleFinishedView> {
       curve: Curves.elasticOut,
       builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
       child: Container(
-        width: 82,
-        height: 82,
+        width: 72,
+        height: 72,
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: color, width: 2.2),
-          boxShadow: [
-            BoxShadow(color: AppPalette.bezelOf(color, 0.16), offset: const Offset(0, 4)),
-          ],
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(20),
         ),
-        child: Icon(icon, color: color, size: 42),
+        child: Icon(icon, color: color, size: 38),
       ),
     );
   }
@@ -341,6 +357,78 @@ class _AnimatedMetricColumn extends StatelessWidget {
           style: AppTypography.label.copyWith(fontSize: 10),
         ),
       ],
+    );
+  }
+}
+
+/// Bandeau de fin de partie rappelant l'objectif du jour et la flamme,
+/// pour donner envie d'enchaîner « encore un duel ».
+class _DailyGoalStrip extends StatelessWidget {
+  const _DailyGoalStrip({required this.duelsToday, required this.streakDays});
+
+  final int duelsToday;
+  final int streakDays;
+
+  @override
+  Widget build(BuildContext context) {
+    const goal = 3;
+    final done = duelsToday.clamp(0, goal);
+    final remaining = goal - done;
+    final isReached = remaining == 0;
+    final color = isReached ? AppPalette.duoYellow : AppPalette.duoGreen;
+
+    return TactileCard(
+      borderRadius: 18,
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          ProgressRing(
+            progress: done / goal,
+            color: color,
+            size: 46,
+            strokeWidth: 5,
+            child: Icon(
+              isReached ? Icons.redeem_rounded : Icons.flag_rounded,
+              size: 19,
+              color: color,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isReached ? 'Coffre du jour débloqué !' : 'Objectif du jour : $done/$goal',
+                  style: AppTypography.title.copyWith(fontSize: 14.5, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  isReached
+                      ? "Va l'ouvrir depuis l'accueil pour +75 XP."
+                      : 'Encore $remaining duel${remaining > 1 ? 's' : ''} pour ouvrir le coffre.',
+                  style: AppTypography.body.copyWith(fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.local_fire_department_rounded, color: AppPalette.duoOrange, size: 20),
+              Text(
+                '$streakDays',
+                style: AppTypography.number.copyWith(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: AppPalette.duoOrange,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

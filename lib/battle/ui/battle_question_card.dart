@@ -18,12 +18,8 @@ class BattleDuelHeader extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
       decoration: BoxDecoration(
-        color: AppPalette.panelRaised,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppPalette.border, width: 1.6),
-        boxShadow: const [
-          BoxShadow(color: AppPalette.borderBezel, offset: Offset(0, 2.5)),
-        ],
+        color: AppPalette.panel,
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
@@ -112,10 +108,14 @@ class BattleQuestionCard extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: AppPalette.panelRaised,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppPalette.border, width: 1.8),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppPalette.border, width: 1.0),
         boxShadow: const [
-          BoxShadow(color: AppPalette.borderBezel, offset: Offset(0, 4)),
+          BoxShadow(
+            color: AppPalette.borderShadow,
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
         ],
       ),
       child: Column(
@@ -127,8 +127,8 @@ class BattleQuestionCard extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: AppPalette.duoBlue.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(8),
+                    color: AppPalette.duoBlue.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(7),
                   ),
                   child: Text(
                     question.subject.toUpperCase(),
@@ -146,16 +146,17 @@ class BattleQuestionCard extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    const Icon(Icons.school_rounded, size: 14, color: AppPalette.duoGreen),
+                    const Icon(Icons.school_rounded, size: 13, color: AppPalette.duoGreen),
                     const SizedBox(width: 4),
                     Flexible(
                       child: Text(
-                        'Question Officielle',
+                        'Officiel',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.label.copyWith(
                           fontSize: 11,
-                          color: AppPalette.inkSoft,
+                          color: AppPalette.inkMute,
+                          letterSpacing: 0.1,
                         ),
                       ),
                     ),

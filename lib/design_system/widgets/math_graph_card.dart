@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../app_palette.dart';
 import '../app_typography.dart';
-import 'math_formatted_text.dart';
-import 'math_graph_data.dart';
+import '../data/math_graph_data.dart';
 import 'math_graph_painters.dart';
+import 'math_inline_text.dart';
 
 /// Carte de modélisation graphique (`mathgraph`) supportant les 5 types réels
 /// du programme : `function`, `points`, `sequence`, `histogram` et `pie`.
@@ -51,15 +51,20 @@ class MathGraphCard extends StatelessWidget {
           _buildHeader(spec.title, spec.type),
           Padding(
             padding: const EdgeInsets.all(14),
-            child: switch (spec.type) {
-              'pie' => _buildPieBody(spec),
-              'histogram' => _buildHistogramBarsBody(spec),
-              _ => _buildCartesianBody(spec),
-            },
+            child: _buildBody(spec),
           ),
         ],
       ),
     );
+  }
+
+  Widget _buildBody(MathGraphSpec spec) {
+    if (spec.type == 'pie') return _buildPieBody(spec);
+    if (spec.type == 'histogram' &&
+        (spec.histogramBars.isNotEmpty || spec.histogramClasses.isEmpty)) {
+      return _buildHistogramBarsBody(spec);
+    }
+    return _buildCartesianBody(spec);
   }
 
   Widget _buildHeader(String title, String type) {
@@ -80,14 +85,18 @@ class MathGraphCard extends StatelessWidget {
           Icon(icon, size: 16, color: AppPalette.duoGreen),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.title.copyWith(
-                color: AppPalette.ink,
+            child: MathInlineText(
+              text: title,
+              options: (
+                baseStyle: AppTypography.title.copyWith(
+                  color: AppPalette.ink,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                ),
+                mathColor: AppPalette.ink,
                 fontSize: 12.5,
-                fontWeight: FontWeight.w800,
+                textAlign: TextAlign.start,
+                maxLines: 2,
               ),
             ),
           ),
@@ -141,14 +150,22 @@ class MathGraphCard extends StatelessWidget {
                     decoration: BoxDecoration(color: seg.color, shape: BoxShape.circle),
                   ),
                   const SizedBox(width: 5),
-                  Text(
-                    total > 0
-                        ? '${seg.label} (${(seg.value * 100 / total).round()}%)'
-                        : seg.label,
-                    style: AppTypography.number.copyWith(
-                      fontSize: 11.5,
-                      color: AppPalette.ink,
-                      fontWeight: FontWeight.w700,
+                  Flexible(
+                    child: MathInlineText(
+                      text: total > 0
+                          ? '${seg.label} (${(seg.value * 100 / total).round()}%)'
+                          : seg.label,
+                      options: (
+                        baseStyle: AppTypography.number.copyWith(
+                          fontSize: 11.5,
+                          color: AppPalette.ink,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        mathColor: AppPalette.ink,
+                        fontSize: 11.5,
+                        textAlign: TextAlign.start,
+                        maxLines: 1,
+                      ),
                     ),
                   ),
                 ],
@@ -171,11 +188,18 @@ class MathGraphCard extends StatelessWidget {
             children: [
               Expanded(
                 flex: 4,
-                child: Text(
-                  bar.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.body.copyWith(fontSize: 12, fontWeight: FontWeight.w700),
+                child: MathInlineText(
+                  text: bar.label,
+                  options: (
+                    baseStyle: AppTypography.body.copyWith(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    mathColor: AppPalette.ink,
+                    fontSize: 12,
+                    textAlign: TextAlign.start,
+                    maxLines: 1,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -220,26 +244,8 @@ class MathGraphCard extends StatelessWidget {
     return Column(
       children: [
         AspectRatio(
-          aspectRatio: 360 / 170,
-          child: CustomPaint(
-            painter: CartesianMathGraphPainter(
-              xMin: spec.xRange.$1,
-              xMax: spec.xRange.$2,
-              yMin: spec.yRange.$1,
-              yMax: spec.yRange.$2,
-              functions: spec.functions
-                  .map((f) => (expression: f.expression, color: f.color, dashed: f.dashed))
-                  .toList(),
-              points: spec.points
-                  .map((p) => (x: p.x, y: p.y, color: p.color))
-                  .toList(),
-              histogramClasses: spec.histogramClasses,
-              verticalLines: spec.verticalLines,
-              constantValue: spec.constantValue,
-              constantColor: spec.constantColor,
-              hasArea: spec.hasArea,
-            ),
-          ),
+          aspectRatio: 360 / 180,
+          child: CustomPaint(painter: CartesianMathGraphPainter(spec: spec)),
         ),
         const SizedBox(height: 10),
         const Divider(color: AppPalette.border, height: 1),
@@ -250,46 +256,47 @@ class MathGraphCard extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             for (final fn in spec.functions)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(color: fn.color, shape: BoxShape.circle),
-                  ),
-                  const SizedBox(width: 5),
-                  Flexible(
-                    child: MathFormattedText(
-                      text: fn.name,
-                      textStyle: AppTypography.body.copyWith(fontSize: 11.5, fontWeight: FontWeight.w700),
-                      fontSize: 11.5,
-                      maxLines: 1,
-                    ),
-                  ),
-                ],
-              ),
+              _buildLegendBadge(fn.color, fn.name, AppPalette.ink),
             for (final pt in spec.points.take(5))
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(color: pt.color, shape: BoxShape.circle),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    pt.name,
-                    style: AppTypography.number.copyWith(fontSize: 11, color: AppPalette.inkSoft),
-                  ),
-                ],
-              ),
+              _buildLegendBadge(pt.color, pt.name, AppPalette.inkSoft),
             Text(
               'x ∈ [${_fmtNum(spec.xRange.$1)}, ${_fmtNum(spec.xRange.$2)}]',
-              style: AppTypography.number.copyWith(fontSize: 11, color: AppPalette.inkMute),
+              style: AppTypography.number.copyWith(
+                fontSize: 11,
+                color: AppPalette.inkMute,
+              ),
             ),
           ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLegendBadge(Color color, String label, Color textColor) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 9,
+          height: 9,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 5),
+        Flexible(
+          child: MathInlineText(
+            text: label,
+            options: (
+              baseStyle: AppTypography.body.copyWith(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: textColor,
+              ),
+              mathColor: textColor,
+              fontSize: 11.5,
+              textAlign: TextAlign.start,
+              maxLines: 1,
+            ),
+          ),
         ),
       ],
     );

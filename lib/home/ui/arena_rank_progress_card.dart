@@ -29,16 +29,14 @@ class ArenaRankProgressCard extends StatelessWidget {
     return TactileCard(
       onTap: onTapPlay,
       borderColor: isCloseToPromotion ? AppPalette.duoGreen : AppPalette.border,
-      bezelColor: isCloseToPromotion ? AppPalette.duoGreenShadow : AppPalette.borderBezel,
       borderRadius: 16,
-      bezelHeight: 3.5,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              RankCrestBadge(elo: elo, size: 30),
+              RankCrestBadge(elo: elo, size: 28),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -53,7 +51,7 @@ class ArenaRankProgressCard extends StatelessWidget {
                           division.currentRank,
                           style: AppTypography.title.copyWith(
                             fontSize: 14.5,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                         if (winStreak >= 2)
@@ -62,9 +60,6 @@ class ArenaRankProgressCard extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: AppPalette.warningSurface,
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                color: AppPalette.duoOrange.withValues(alpha: 0.55),
-                              ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -80,7 +75,7 @@ class ArenaRankProgressCard extends StatelessWidget {
                                   style: AppTypography.label.copyWith(
                                     color: AppPalette.duoOrangeShadow,
                                     fontSize: 9.5,
-                                    fontWeight: FontWeight.w900,
+                                    fontWeight: FontWeight.w800,
                                   ),
                                 ),
                               ],
@@ -102,7 +97,7 @@ class ArenaRankProgressCard extends StatelessWidget {
                         color: isCloseToPromotion
                             ? AppPalette.duoGreenShadow
                             : AppPalette.inkSoft,
-                        fontWeight: isCloseToPromotion ? FontWeight.w700 : FontWeight.w500,
+                        fontWeight: isCloseToPromotion ? FontWeight.w700 : FontWeight.w400,
                       ),
                     ),
                   ],
@@ -112,12 +107,10 @@ class ArenaRankProgressCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Container(
-            height: 10,
-            padding: const EdgeInsets.all(1.5),
+            height: 6,
             decoration: BoxDecoration(
               color: AppPalette.panel,
-              borderRadius: BorderRadius.circular(7),
-              border: Border.all(color: AppPalette.border, width: 1.1),
+              borderRadius: BorderRadius.circular(6),
             ),
             child: TweenAnimationBuilder<double>(
               tween: Tween(begin: 0.0, end: division.progress),
@@ -130,18 +123,7 @@ class ArenaRankProgressCard extends StatelessWidget {
                   child: Container(
                     decoration: BoxDecoration(
                       color: barColor,
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      child: Container(
-                        height: 2.5,
-                        margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.42),
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      ),
+                      borderRadius: BorderRadius.circular(6),
                     ),
                   ),
                 );
@@ -168,7 +150,7 @@ class ArenaRankProgressCard extends StatelessWidget {
                     : '$elo / ${division.nextFloorElo} Elo',
                 style: AppTypography.number.copyWith(
                   fontSize: 11.5,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w800,
                   color: barColor,
                 ),
               ),

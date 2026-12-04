@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../design_system/app_palette.dart';
 import '../../design_system/app_typography.dart';
+import '../../design_system/widgets/app_dialog_shell.dart';
 import '../../design_system/widgets/pressable_button.dart';
 
 /// Modal permettant de créer ou rejoindre un salon privé entre camarades.
@@ -26,9 +27,8 @@ class FriendRoomDialog extends StatefulWidget {
     String? initialRoomCode,
     String? friendName,
   }) {
-    return showDialog<void>(
-      context: context,
-      barrierColor: Colors.black54,
+    return showAppDialog<void>(
+      context,
       builder: (_) => FriendRoomDialog(
         subjectId: subjectId,
         initialRoomCode: initialRoomCode,
@@ -92,72 +92,70 @@ class _FriendRoomDialogState extends State<FriendRoomDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final friendLabel = widget.friendName != null
-        ? 'DÉFI CONTRE ${widget.friendName!.toUpperCase()}'
-        : 'DÉFI DIRECT D\'AMI';
+    final title = widget.friendName != null
+        ? 'Défie ${widget.friendName}'
+        : 'Salon privé';
 
-    return Dialog(
-      backgroundColor: AppPalette.panelRaised,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppPalette.border, width: 1.5),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(22),
-          child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Icon(
-                  Icons.people_alt_rounded,
-                  color: AppPalette.duoBlue,
-                  size: 20,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    friendLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.label.copyWith(
-                      color: AppPalette.duoBlue,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(
-                    Icons.close,
-                    color: AppPalette.inkSoft,
-                    size: 20,
-                  ),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ],
+    return AppDialogShell(
+      eyebrow: 'Duel entre amis',
+      icon: Icons.people_alt_rounded,
+      accent: AppPalette.duoBlue,
+      children: [
+        AppDialogHeadline(title: title),
+        const SizedBox(height: 16),
+        _buildModeToggle(),
+        const SizedBox(height: 16),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 200),
+          child: !_isJoining
+              ? KeyedSubtree(key: const ValueKey('host'), child: _buildHostSection())
+              : KeyedSubtree(key: const ValueKey('join'), child: _buildJoinSection()),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildModeToggle() {
+    Widget segment(String label, bool selected, VoidCallback onTap) {
+      return Expanded(
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.symmetric(vertical: 9),
+            decoration: BoxDecoration(
+              color: selected ? AppPalette.panelRaised : Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+              boxShadow: selected
+                  ? const [BoxShadow(color: AppPalette.borderShadow, blurRadius: 4, offset: Offset(0, 1))]
+                  : null,
             ),
-            const SizedBox(height: 12),
-            if (!_isJoining) _buildHostSection() else _buildJoinSection(),
-            const SizedBox(height: 14),
-            TextButton(
-              onPressed: () => setState(() => _isJoining = !_isJoining),
-              child: Text(
-                _isJoining
-                    ? 'Créer plutôt mon propre salon'
-                    : 'J\'ai déjà un code d\'ami',
-                style: AppTypography.body.copyWith(
-                  color: AppPalette.duoBlue,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                ),
+            alignment: Alignment.center,
+            child: Text(
+              label,
+              style: AppTypography.label.copyWith(
+                color: selected ? AppPalette.ink : AppPalette.inkMute,
+                fontSize: 12,
+                letterSpacing: 0.2,
               ),
             ),
-          ],
+          ),
         ),
-        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppPalette.panel,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          segment('Créer un salon', !_isJoining, () => setState(() => _isJoining = false)),
+          segment("J'ai un code", _isJoining, () => setState(() => _isJoining = true)),
+        ],
       ),
     );
   }
@@ -178,8 +176,8 @@ class _FriendRoomDialogState extends State<FriendRoomDialog> {
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
             decoration: BoxDecoration(
               color: AppPalette.warningSurface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppPalette.duoYellow, width: 1.5),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppPalette.duoYellow.withValues(alpha: 0.5), width: 1.5),
             ),
             child: FittedBox(
               fit: BoxFit.scaleDown,

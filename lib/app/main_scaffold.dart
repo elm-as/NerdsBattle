@@ -24,11 +24,11 @@ class MainScaffold extends StatelessWidget {
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: Container(
-        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+        padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
         decoration: const BoxDecoration(
           color: AppPalette.panelRaised,
           border: Border(
-            top: BorderSide(color: AppPalette.border, width: 2),
+            top: BorderSide(color: AppPalette.border, width: 1.0),
           ),
         ),
         child: SafeArea(
@@ -42,7 +42,6 @@ class MainScaffold extends StatelessWidget {
                 isSelected: currentIndex == 0,
                 onTap: () => _onTap(0),
               ),
-              const SizedBox(width: 6),
               _NavTabItem(
                 label: 'Cours',
                 icon: Icons.menu_book_rounded,
@@ -50,7 +49,6 @@ class MainScaffold extends StatelessWidget {
                 isSelected: currentIndex == 1,
                 onTap: () => _onTap(1),
               ),
-              const SizedBox(width: 6),
               _NavTabItem(
                 label: 'Ligue',
                 icon: Icons.emoji_events_rounded,
@@ -58,7 +56,6 @@ class MainScaffold extends StatelessWidget {
                 isSelected: currentIndex == 2,
                 onTap: () => _onTap(2),
               ),
-              const SizedBox(width: 6),
               _NavTabItem(
                 label: 'Profil',
                 icon: Icons.person_rounded,
@@ -91,41 +88,26 @@ class _NavTabItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fg = isSelected ? activeColor : AppPalette.inkMute;
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
-          padding: const EdgeInsets.symmetric(vertical: 7),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? activeColor.withValues(alpha: 0.13)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: isSelected
-                  ? activeColor.withValues(alpha: 0.75)
-                  : Colors.transparent,
-              width: 1.8,
-            ),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: activeColor.withValues(alpha: 0.35),
-                      offset: const Offset(0, 2.5),
-                      blurRadius: 0,
-                    ),
-                  ]
-                : null,
-          ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                icon,
-                color: isSelected ? activeColor : AppPalette.inkMute,
-                size: 24,
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 140),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? activeColor.withValues(alpha: 0.12)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: fg, size: 22),
               ),
               const SizedBox(height: 2),
               Text(
@@ -133,10 +115,10 @@ class _NavTabItem extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.label.copyWith(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.2,
-                  color: isSelected ? activeColor : AppPalette.inkMute,
+                  fontSize: 10.5,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                  letterSpacing: 0.1,
+                  color: fg,
                 ),
               ),
             ],

@@ -26,11 +26,11 @@ class LevelAcademicCard extends ConsumerWidget {
         null;
 
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppPalette.panelRaised,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppPalette.border, width: 2),
+        border: Border.all(color: AppPalette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -38,19 +38,19 @@ class LevelAcademicCard extends ConsumerWidget {
           Row(
             children: [
               const Icon(
-                Icons.verified_user_rounded,
+                Icons.school_rounded,
                 color: AppPalette.duoGreen,
-                size: 20,
+                size: 18,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'NIVEAU SCOLAIRE OFFICIEL',
+                  currentLevelLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTypography.label.copyWith(
-                    color: AppPalette.duoGreen,
-                    fontWeight: FontWeight.w900,
+                  style: AppTypography.title.copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
@@ -58,9 +58,8 @@ class LevelAcademicCard extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppPalette.canvas,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppPalette.border),
+                  color: AppPalette.panel,
+                  borderRadius: BorderRadius.circular(7),
                 ),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
@@ -72,7 +71,7 @@ class LevelAcademicCard extends ConsumerWidget {
                     ),
                     SizedBox(width: 4),
                     Text(
-                      'Verrouillé',
+                      'Certifié',
                       style: TextStyle(
                         color: AppPalette.inkSoft,
                         fontSize: 10,
@@ -84,48 +83,19 @@ class LevelAcademicCard extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Text(
-            currentLevelLabel,
-            style: AppTypography.title.copyWith(
-              fontSize: 18,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
           if (profile.schoolName != null && profile.schoolName!.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                const Icon(
-                  Icons.school_outlined,
-                  size: 14,
-                  color: AppPalette.inkSoft,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    profile.schoolName!,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.body.copyWith(
-                      color: AppPalette.inkSoft,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-              ],
+            const SizedBox(height: 6),
+            Text(
+              profile.schoolName!,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.body.copyWith(
+                color: AppPalette.inkSoft,
+                fontSize: 13,
+              ),
             ),
           ],
-          const SizedBox(height: 8),
-          const Text(
-            'Le niveau est verrouillé pour préserver l\'intégrité des classements et tournois inter-lycées.',
-            style: TextStyle(
-              color: AppPalette.inkMute,
-              fontSize: 11,
-              height: 1.3,
-            ),
-          ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           pendingRequestAsync.when(
             loading: () => const SizedBox.shrink(),
             error: (_, _) => const SizedBox.shrink(),

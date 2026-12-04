@@ -48,8 +48,8 @@ class OnboardingProgressHeader extends StatelessWidget {
           value: stepNumber / totalSteps,
           backgroundColor: AppPalette.panel,
           valueColor: const AlwaysStoppedAnimation(AppPalette.duoGreen),
-          minHeight: 8,
-          borderRadius: BorderRadius.circular(4),
+          minHeight: 6,
+          borderRadius: BorderRadius.circular(3),
         ),
       ],
     );
@@ -79,13 +79,13 @@ class OnboardingOptionTile extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
             color: isSelected ? AppPalette.successSurface : AppPalette.panelRaised,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: isSelected ? AppPalette.duoGreen : AppPalette.border,
-              width: isSelected ? 2.0 : 1.5,
+              width: isSelected ? 1.5 : 1.0,
             ),
           ),
           child: Row(

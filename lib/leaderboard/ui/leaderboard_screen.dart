@@ -52,9 +52,8 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppPalette.panelRaised,
+        color: AppPalette.panel,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppPalette.border, width: 1.5),
       ),
       child: Row(
         children: [
@@ -87,30 +86,30 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     return GestureDetector(
       onTap: () => setState(() => _selectedTab = index),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(vertical: 9),
         decoration: BoxDecoration(
-          color: isSelected ? AppPalette.duoGreen : Colors.transparent,
+          color: isSelected ? AppPalette.panelRaised : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
           boxShadow: isSelected
-              ? const [BoxShadow(color: AppPalette.duoGreenShadow, offset: Offset(0, 2.5))]
+              ? const [BoxShadow(color: AppPalette.borderShadow, blurRadius: 4, offset: Offset(0, 1))]
               : null,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 17, color: isSelected ? AppPalette.onAccent : AppPalette.inkMute),
-            const SizedBox(width: 8),
+            Icon(icon, size: 16, color: isSelected ? AppPalette.duoGreen : AppPalette.inkMute),
+            const SizedBox(width: 6),
             Flexible(
               child: Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.label.copyWith(
-                  color: isSelected ? AppPalette.onAccent : AppPalette.inkMute,
+                  color: isSelected ? AppPalette.ink : AppPalette.inkMute,
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: 0.6,
+                  letterSpacing: 0.3,
                 ),
               ),
             ),
@@ -180,75 +179,67 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
   }
 
   Widget _buildPromotionDivider() {
-    return Row(
-      children: [
-        const Icon(Icons.arrow_upward_rounded, size: 14, color: AppPalette.duoGreen),
-        const SizedBox(width: 6),
-        Text(
-          'CLASSEMENT GÉNÉRAL',
-          style: AppTypography.label.copyWith(
-            color: AppPalette.duoGreen,
-            fontSize: 10,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        const SizedBox(width: 8),
-        const Expanded(child: Divider(color: AppPalette.duoGreen, thickness: 1.5)),
-      ],
+    return Text(
+      'Classement général',
+      style: AppTypography.title.copyWith(fontSize: 14, fontWeight: FontWeight.w700),
     );
   }
 
   Widget _buildRankingList(List<LeaderboardEntry> rest) {
-    return Column(
-      children: rest.map((entry) {
-        return Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: AppPalette.panelRaised,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppPalette.border, width: 1.6),
-            boxShadow: const [BoxShadow(color: AppPalette.borderBezel, offset: Offset(0, 3))],
-          ),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 34,
-                child: Text(
-                  '#${entry.rank}',
-                  style: AppTypography.number.copyWith(color: AppPalette.inkMute, fontSize: 13),
-                ),
-              ),
-              RankCrestBadge(elo: entry.elo, size: 26),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      entry.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.title.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
+    if (rest.isEmpty) return const SizedBox.shrink();
+    return Container(
+      decoration: BoxDecoration(
+        color: AppPalette.panelRaised,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppPalette.border),
+      ),
+      child: Column(
+        children: [
+          for (var i = 0; i < rest.length; i++) ...[
+            if (i > 0) const Divider(height: 1, color: AppPalette.border),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 32,
+                    child: Text(
+                      '#${rest[i].rank}',
+                      style: AppTypography.number.copyWith(color: AppPalette.inkMute, fontSize: 13),
                     ),
-                    Text(
-                      entry.levelId,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.body.copyWith(fontSize: 12),
+                  ),
+                  RankCrestBadge(elo: rest[i].elo, size: 24),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          rest[i].name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.title.copyWith(fontSize: 14.5, fontWeight: FontWeight.w700),
+                        ),
+                        Text(
+                          rest[i].levelId,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.body.copyWith(fontSize: 12),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${rest[i].elo}',
+                    style: AppTypography.number.copyWith(fontSize: 15, color: AppPalette.duoBlue),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              Text(
-                '${entry.elo}',
-                style: AppTypography.number.copyWith(fontSize: 16, color: AppPalette.duoYellow),
-              ),
-            ],
-          ),
-        );
-      }).toList(),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

@@ -24,7 +24,7 @@ class PlayerTagBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppPalette.panelRaised,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppPalette.border, width: 1.5),
+        border: Border.all(color: AppPalette.border),
       ),
       child: Row(
         children: [
@@ -204,8 +204,8 @@ class FriendListCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppPalette.panelRaised,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppPalette.border, width: 1.5),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppPalette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

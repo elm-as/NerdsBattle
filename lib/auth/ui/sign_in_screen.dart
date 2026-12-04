@@ -172,26 +172,16 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final isSignIn = _mode == _AuthMode.signIn;
     return Column(
       children: [
-        const BrandLogo(size: 72),
-        const SizedBox(height: 14),
+        const BrandLogo(size: 56),
+        const SizedBox(height: 16),
         Text(
-          'NERDSBATTLE',
-          style: AppTypography.label.copyWith(
-            color: AppPalette.duoGreen,
-            fontSize: 12,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 1.5,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          isSignIn ? 'Reprends la partie !' : 'Rejoins l\'Arène !',
-          style: AppTypography.display.copyWith(fontSize: 26, fontWeight: FontWeight.w900),
+          isSignIn ? 'Bon retour !' : 'Rejoins l\'Arène',
+          style: AppTypography.display.copyWith(fontSize: 25, fontWeight: FontWeight.w800),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 6),
         Text(
-          'Défie tes camarades, révise tes cours et grimpe les ligues nationales.',
+          'Révise tes cours et affronte ta ligue nationale.',
           style: AppTypography.body.copyWith(fontSize: 14),
           textAlign: TextAlign.center,
         ),
@@ -268,37 +258,59 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             const SizedBox(height: 12),
             _AuthStatusBanner(text: _errorMessage!, isError: true),
           ],
-          const SizedBox(height: 22),
+          const SizedBox(height: 20),
           PressableButton(
             label: isSignIn ? 'Se connecter' : 'Créer mon compte',
             tone: PressableTone.green,
             isLoading: _isBusy,
             onPressed: _handleEmailSubmit,
           ),
-          const SizedBox(height: 12),
-          PressableButton(
-            label: 'Explorer sans compte',
-            tone: PressableTone.panel,
-            onPressed: _isBusy ? null : _handleDismissToHome,
-          ),
-          const SizedBox(height: 12),
-          PressableButton(
-            label: 'Continuer avec Google',
-            tone: PressableTone.panel,
+          const SizedBox(height: 10),
+          OutlinedButton(
             onPressed: _isBusy ? null : _handleGoogleSignIn,
-          ),
-          const SizedBox(height: 18),
-          TextButton(
-            onPressed: _handleModeToggle,
-            child: Text(
-              isSignIn
-                  ? 'Pas encore de compte ? Inscris-toi'
-                  : 'Déjà inscrit ? Connecte-toi',
-              style: AppTypography.body.copyWith(
-                color: AppPalette.duoGreen,
-                fontWeight: FontWeight.w700,
-              ),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppPalette.ink,
+              backgroundColor: AppPalette.panelRaised,
+              side: const BorderSide(color: AppPalette.border),
+              minimumSize: const Size.fromHeight(48),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
+            child: Text(
+              'Continuer avec Google',
+              style: AppTypography.button.copyWith(color: AppPalette.ink, fontSize: 14),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: TextButton(
+                  onPressed: _isBusy ? null : _handleDismissToHome,
+                  child: Text(
+                    'Explorer sans compte',
+                    style: AppTypography.body.copyWith(
+                      color: AppPalette.inkSoft,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              Flexible(
+                child: TextButton(
+                  onPressed: _handleModeToggle,
+                  child: Text(
+                    isSignIn ? 'Créer un compte' : 'Déjà inscrit ?',
+                    style: AppTypography.body.copyWith(
+                      color: AppPalette.duoGreen,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),

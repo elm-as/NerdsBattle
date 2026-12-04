@@ -186,7 +186,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/courses',
-                builder: (_, _) => const CoursesScreen(),
+                builder: (_, state) => CoursesScreen(
+                  initialSubjectId: state.uri.queryParameters['subject'],
+                ),
               ),
             ],
           ),

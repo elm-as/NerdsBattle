@@ -5,243 +5,254 @@ import 'package:go_router/go_router.dart';
 import '../../design_system/app_palette.dart';
 import '../../design_system/app_typography.dart';
 import '../../design_system/widgets/math_formatted_text.dart';
+import '../../design_system/widgets/page_scaffolding.dart';
 import '../../design_system/widgets/pressable_button.dart';
+import '../../design_system/widgets/progress_widgets.dart';
 import '../../design_system/widgets/responsive_content_frame.dart';
-import '../../design_system/widgets/tactile_card.dart';
 import '../data/course_summary.dart';
 import '../data/subject_model.dart';
 import '../data/subjects_registry.dart';
 import '../logic/subjects_providers.dart';
 import 'course_detail_sections.dart';
 
-/// Fiche Mémo officielle structurée façon Nomad Education / Mimo.
-class CourseDetailScreen extends ConsumerWidget {
+/// Fiche de cours en mode lecture : barre de progression de lecture,
+/// contenu du chapitre et quiz d'assimilation toujours à portée de pouce.
+class CourseDetailScreen extends ConsumerStatefulWidget {
   const CourseDetailScreen({super.key, required this.slug});
 
   final String slug;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final courseAsync = ref.watch(courseDetailProvider(slug));
+  ConsumerState<CourseDetailScreen> createState() => _CourseDetailScreenState();
+}
 
-    return courseAsync.when(
-      loading: () => const Scaffold(
-        backgroundColor: AppPalette.canvas,
-        body: Center(
-          child: CircularProgressIndicator(
-            color: AppPalette.duoGreen,
-            strokeWidth: 3,
+class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen> {
+  final _scrollController = ScrollController();
+  final _readProgress = ValueNotifier<double>(0);
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_updateProgress);
+  }
+
+  void _updateProgress() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    final max = position.maxScrollExtent;
+    _readProgress.value = max <= 0 ? 1 : (position.pixels / max).clamp(0.0, 1.0);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    _readProgress.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final courseAsync = ref.watch(courseDetailProvider(widget.slug));
+
+    return Scaffold(
+      backgroundColor: AppPalette.canvas,
+      body: SafeArea(
+        child: courseAsync.when(
+          loading: () => Column(
+            children: [
+              _buildTopBar(null),
+              const Expanded(
+                child: Center(
+                  child: CircularProgressIndicator(color: AppPalette.duoGreen, strokeWidth: 3),
+                ),
+              ),
+            ],
           ),
-        ),
-      ),
-      error: (_, _) => Scaffold(
-        backgroundColor: AppPalette.canvas,
-        appBar: AppBar(
-          backgroundColor: AppPalette.canvas,
-          foregroundColor: AppPalette.ink,
-        ),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+          error: (_, _) => Column(
+            children: [
+              _buildTopBar(null),
+              Expanded(
+                child: AppEmptyState(
+                  icon: Icons.wifi_off_rounded,
+                  title: 'Fiche indisponible',
+                  message: 'Impossible de charger cette fiche pour le moment.',
+                  actionLabel: 'Réessayer',
+                  onAction: () => ref.invalidate(courseDetailProvider(widget.slug)),
+                ),
+              ),
+            ],
+          ),
+          data: (course) {
+            if (course == null) {
+              return Column(
+                children: [
+                  _buildTopBar(null),
+                  Expanded(
+                    child: AppEmptyState(
+                      icon: Icons.menu_book_rounded,
+                      title: 'Fiche introuvable',
+                      message: 'Ce chapitre n\'existe plus ou a été déplacé.',
+                      actionLabel: 'Voir tous les cours',
+                      onAction: () => context.go('/courses'),
+                    ),
+                  ),
+                ],
+              );
+            }
+            final subject = SubjectsRegistry.findById(course.subjectId);
+            WidgetsBinding.instance.addPostFrameCallback((_) => _updateProgress());
+            return Column(
               children: [
-                const Text(
-                  'Impossible de charger cette fiche de cours.',
-                  textAlign: TextAlign.center,
-                  style: AppTypography.body,
-                ),
-                const SizedBox(height: 16),
-                PressableButton(
-                  label: 'Réessayer',
-                  tone: PressableTone.blue,
-                  onPressed: () => ref.invalidate(courseDetailProvider(slug)),
-                ),
+                _buildTopBar(course, subject: subject),
+                Expanded(child: _buildContent(course, subject)),
+                _buildQuizDock(course, subject),
               ],
-            ),
-          ),
+            );
+          },
         ),
       ),
-      data: (course) {
-        if (course == null) {
-          return Scaffold(
-            backgroundColor: AppPalette.canvas,
-            appBar: AppBar(
-              backgroundColor: AppPalette.canvas,
-              foregroundColor: AppPalette.ink,
-            ),
-            body: const Center(
-              child: Text('Fiche de cours introuvable.', style: AppTypography.body),
-            ),
-          );
-        }
+    );
+  }
 
-        final subject = SubjectsRegistry.findById(course.subjectId);
-
-        return Scaffold(
-          backgroundColor: AppPalette.canvas,
-          appBar: AppBar(
-            backgroundColor: AppPalette.canvas,
-            foregroundColor: AppPalette.ink,
-            elevation: 0,
-            title: Text(subject.name, style: AppTypography.title),
-          ),
-          body: ResponsiveContentFrame(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+  Widget _buildTopBar(CourseSummary? course, {Subject? subject}) {
+    final color = subject?.flatColor ?? AppPalette.duoGreen;
+    return ResponsiveContentFrame(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+        child: Column(
+          children: [
+            Row(
               children: [
-                _buildHeader(course, subject),
-                const SizedBox(height: 16),
-                _buildSummaryCard(course.summary),
-                if (course.lesson.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  _buildLessonCard(course.lesson),
-                ],
-                const SizedBox(height: 16),
-                CourseKeyPointsSection(keyPoints: course.keyPoints),
-                if (course.examPitfalls.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  CoursePitfallsSection(pitfalls: course.examPitfalls),
-                ],
-                const SizedBox(height: 22),
-                TactileCard(
-                  backgroundColor: AppPalette.successSurface,
-                  borderColor: AppPalette.duoGreen,
-                  bezelColor: AppPalette.duoGreenShadow,
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                const AppBackButton(fallbackLocation: '/courses'),
+                const SizedBox(width: 12),
+                if (subject != null)
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Icon(subject.icon, size: 16, color: color),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            subject.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.label.copyWith(
+                              color: AppPalette.ink,
+                              fontSize: 12.5,
+                              letterSpacing: 0.1,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  const Spacer(),
+                if (course != null)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
+                      const Icon(Icons.schedule_rounded, size: 14, color: AppPalette.inkMute),
+                      const SizedBox(width: 4),
                       Text(
-                        'PRÊT POUR L\'ÉVALUATION ?',
-                        style: AppTypography.label.copyWith(
-                          color: AppPalette.duoGreenShadow,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Valide ta maîtrise du chapitre sans impacter ton Elo classé.',
-                        style: AppTypography.body.copyWith(
-                          color: AppPalette.ink,
-                          fontSize: 13,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      PressableButton(
-                        label: 'Quiz d\'assimilation du chapitre',
-                        tone: PressableTone.green,
-                        leading: const Icon(
-                          Icons.quiz_rounded,
-                          color: AppPalette.onAccent,
-                          size: 20,
-                        ),
-                        onPressed: () => context.push(
-                          '/quiz/${course.slug}?subject=${course.subjectId}',
-                        ),
+                        '${course.estimatedMinutes} min',
+                        style: AppTypography.number.copyWith(color: AppPalette.inkMute, fontSize: 12.5),
                       ),
                     ],
                   ),
-                ),
               ],
             ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildHeader(CourseSummary course, Subject subject) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: subject.flatColor.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: subject.flatColor),
-              ),
-              child: Text(
-                subject.shortName.toUpperCase(),
-                style: AppTypography.label.copyWith(color: subject.flatColor),
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppPalette.warningSurface,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppPalette.duoYellow),
-              ),
-              child: Text(
-                'FICHE OFFICIELLE',
-                style: AppTypography.label.copyWith(
-                  color: AppPalette.duoYellowShadow,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w900,
+            if (course != null) ...[
+              const SizedBox(height: 10),
+              ValueListenableBuilder<double>(
+                valueListenable: _readProgress,
+                builder: (context, value, _) => AnimatedProgressBar(
+                  progress: value,
+                  color: color,
+                  height: 6,
                 ),
               ),
-            ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.schedule_rounded, size: 14, color: AppPalette.inkMute),
-                const SizedBox(width: 4),
-                Text(
-                  '${course.estimatedMinutes} min',
-                  style: AppTypography.number.copyWith(color: AppPalette.inkMute, fontSize: 12.5),
-                ),
-              ],
-            ),
+            ],
           ],
         ),
-        const SizedBox(height: 12),
-        MathFormattedText(
-          text: course.title,
-          textStyle: AppTypography.display.copyWith(fontSize: 23),
-          fontSize: 23,
-        ),
-      ],
+      ),
     );
   }
 
-  Widget _buildSummaryCard(String summary) {
-    return TactileCard(
-      bezelHeight: 3,
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildContent(CourseSummary course, Subject subject) {
+    return ResponsiveContentFrame(
+      child: ListView(
+        controller: _scrollController,
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
         children: [
-          const Text('SYNTHÈSE DU CHAPITRE', style: AppTypography.label),
-          const SizedBox(height: 8),
           MathFormattedText(
-            text: summary,
-            textStyle: AppTypography.body.copyWith(color: AppPalette.ink, height: 1.45),
+            text: course.title,
+            textStyle: AppTypography.display.copyWith(fontSize: 25, height: 1.15),
+            fontSize: 25,
           ),
+          if (course.summary.trim().isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _buildSummaryLead(course.summary, subject.flatColor),
+          ],
+          if (course.lesson.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            MathFormattedText(
+              text: course.lesson,
+              textStyle: AppTypography.body.copyWith(
+                color: AppPalette.ink,
+                fontSize: 15,
+                height: 1.55,
+              ),
+            ),
+          ],
+          if (course.keyPoints.isNotEmpty) ...[
+            const SizedBox(height: 22),
+            CourseKeyPointsSection(keyPoints: course.keyPoints),
+          ],
+          if (course.examPitfalls.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            CoursePitfallsSection(pitfalls: course.examPitfalls),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildLessonCard(String lesson) {
-    return TactileCard(
-      bezelHeight: 3,
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('CONTENU DU COURS (EXIGIBLE)', style: AppTypography.label),
-          const SizedBox(height: 10),
-          MathFormattedText(
-            text: lesson,
-            textStyle: AppTypography.body.copyWith(color: AppPalette.ink, height: 1.48),
+  Widget _buildSummaryLead(String summary, Color accentColor) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: accentColor.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(14),
+        border: Border(left: BorderSide(color: accentColor, width: 3.0)),
+      ),
+      child: MathFormattedText(
+        text: summary,
+        textStyle: AppTypography.body.copyWith(
+          color: AppPalette.ink,
+          fontSize: 14,
+          height: 1.48,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuizDock(CourseSummary course, Subject subject) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppPalette.panelRaised,
+        border: Border(top: BorderSide(color: AppPalette.border)),
+      ),
+      child: ResponsiveContentFrame(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          child: PressableButton(
+            label: 'Valider le chapitre en quiz',
+            tone: PressableTone.green,
+            leading: const Icon(Icons.bolt_rounded, color: AppPalette.onAccent, size: 20),
+            onPressed: () => context.push('/quiz/${course.slug}?subject=${course.subjectId}'),
           ),
-        ],
+        ),
       ),
     );
   }

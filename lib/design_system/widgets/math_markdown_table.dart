@@ -2,19 +2,28 @@ import 'package:flutter/material.dart';
 
 import '../app_palette.dart';
 import '../app_typography.dart';
-import 'math_formatted_text.dart';
+import '../logic/math_tex_sanitizer.dart';
+import 'math_inline_text.dart';
+
+/// Indique si une ligne Markdown est un séparateur d'en-tête GFM (`|---|---|` ou `|---|:---`).
+bool isMarkdownTableSeparatorLine(String line) {
+  final trimmed = line.trim();
+  if (!trimmed.contains('|') || !trimmed.contains('-')) return false;
+  return RegExp(r'^\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)*\|?$').hasMatch(trimmed);
+}
 
 /// Découpe une ligne de tableau Markdown sans casser les barres verticales `|`
 /// situées à l'intérieur d'une formule mathématique `$ ... $` (ex: `$\ln|x|$`).
+/// Supporte aussi les lignes sans `|` final ou avec espaces finaux et montants `$15`.
 List<String> splitMarkdownTableCells(String line) {
+  final trimmed = line.trim();
   final cells = <String>[];
   final current = StringBuffer();
-  var inInlineMath = false;
   var inDisplayMath = false;
 
-  for (var i = 0; i < line.length; i++) {
-    final ch = line[i];
-    final next = i + 1 < line.length ? line[i + 1] : '';
+  for (var i = 0; i < trimmed.length; i++) {
+    final ch = trimmed[i];
+    final next = i + 1 < trimmed.length ? trimmed[i + 1] : '';
 
     if (ch == r'\' && next.isNotEmpty) {
       current.write(ch);
@@ -22,18 +31,21 @@ List<String> splitMarkdownTableCells(String line) {
       i++;
       continue;
     }
-    if (ch == r'$' && next == r'$' && !inInlineMath) {
+    if (ch == r'$' && next == r'$') {
       inDisplayMath = !inDisplayMath;
       current.write(r'$$');
       i++;
       continue;
     }
-    if (ch == r'$' && !inDisplayMath) {
-      inInlineMath = !inInlineMath;
-      current.write(ch);
-      continue;
+    if (!inDisplayMath && ch == r'$') {
+      final mathMatch = MathTexSanitizer.inlineMathPattern.matchAsPrefix(trimmed, i);
+      if (mathMatch != null) {
+        current.write(mathMatch.group(0)!);
+        i = mathMatch.end - 1;
+        continue;
+      }
     }
-    if (ch == '|' && !inInlineMath && !inDisplayMath) {
+    if (ch == '|' && !inDisplayMath) {
       cells.add(current.toString().trim());
       current.clear();
       continue;
@@ -42,10 +54,15 @@ List<String> splitMarkdownTableCells(String line) {
   }
   cells.add(current.toString().trim());
 
-  if (cells.length >= 2 && cells.first.isEmpty && cells.last.isEmpty) {
-    return cells.sublist(1, cells.length - 1);
+  var start = 0;
+  var end = cells.length;
+  if (end > 1 && trimmed.startsWith('|') && cells.first.isEmpty) {
+    start = 1;
   }
-  return cells;
+  if (end - start > 1 && trimmed.endsWith('|') && cells.last.isEmpty) {
+    end--;
+  }
+  return cells.sublist(start, end);
 }
 
 /// Tableau Markdown GFM avec défilement horizontal et rendu TeX dans chaque cellule.
@@ -67,7 +84,7 @@ class MarkdownTableBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final rows = <List<String>>[];
     for (final line in tableLines) {
-      if (RegExp(r'^\|\s*[-:]+').hasMatch(line)) continue;
+      if (isMarkdownTableSeparatorLine(line)) continue;
       final cells = splitMarkdownTableCells(line);
       if (cells.isNotEmpty) rows.add(cells);
     }
@@ -104,24 +121,7 @@ class MarkdownTableBlock extends StatelessWidget {
                   ),
                   children: [
                     for (int c = 0; c < colCount; c++)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        child: MathFormattedText(
-                          text: c < rows[r].length ? rows[r][c] : '',
-                          textStyle: r == 0
-                              ? AppTypography.label.copyWith(
-                                  color: AppPalette.ink,
-                                  fontSize: size - 1,
-                                  fontWeight: FontWeight.w900,
-                                )
-                              : baseStyle.copyWith(fontSize: size - 1),
-                          mathColor: color,
-                          fontSize: size - 1,
-                        ),
-                      ),
+                      _buildCell(c < rows[r].length ? rows[r][c] : '', r == 0),
                   ],
                 ),
             ],
@@ -130,65 +130,27 @@ class MarkdownTableBlock extends StatelessWidget {
       ),
     );
   }
-}
 
-/// Bloc de code ou diagramme formaté dans les fiches de cours.
-class MarkdownCodeBlock extends StatelessWidget {
-  const MarkdownCodeBlock({
-    super.key,
-    required this.code,
-    required this.language,
-  });
+  Widget _buildCell(String cellText, bool isHeader) {
+    final style = isHeader
+        ? AppTypography.label.copyWith(
+            color: AppPalette.ink,
+            fontSize: size - 1,
+            fontWeight: FontWeight.w900,
+          )
+        : baseStyle.copyWith(fontSize: size - 1);
 
-  final String code;
-  final String language;
-
-  @override
-  Widget build(BuildContext context) {
-    final headerLabel =
-        language == 'mermaid' ? 'SCHÉMA LOGIQUE' : language.toUpperCase();
-
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      decoration: BoxDecoration(
-        color: AppPalette.panel,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppPalette.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (headerLabel.isNotEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: const BoxDecoration(
-                color: AppPalette.panelHighlight,
-                border: Border(bottom: BorderSide(color: AppPalette.border)),
-              ),
-              child: Text(
-                headerLabel,
-                style: AppTypography.label.copyWith(
-                  fontSize: 10,
-                  color: AppPalette.inkSoft,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Text(
-                code,
-                style: AppTypography.number.copyWith(
-                  fontSize: 12.5,
-                  color: AppPalette.ink,
-                ),
-              ),
-            ),
-          ),
-        ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: MathInlineText(
+        text: cellText,
+        options: (
+          baseStyle: style,
+          mathColor: color,
+          fontSize: size - 1,
+          textAlign: TextAlign.start,
+          maxLines: null,
+        ),
       ),
     );
   }

@@ -94,16 +94,12 @@ class DuoTopBar extends StatelessWidget {
         ),
         child: Container(
           padding: EdgeInsets.symmetric(
-            horizontal: isNarrow ? 6 : 10,
+            horizontal: isNarrow ? 7 : 10,
             vertical: 6,
           ),
           decoration: BoxDecoration(
-            color: AppPalette.panelRaised,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppPalette.border, width: 1.8),
-            boxShadow: const [
-              BoxShadow(color: AppPalette.borderBezel, offset: Offset(0, 2.5)),
-            ],
+            color: AppPalette.panel,
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -113,7 +109,7 @@ class DuoTopBar extends StatelessWidget {
                 color: AppPalette.duoBlue,
                 size: isNarrow ? 13 : 15,
               ),
-              SizedBox(width: isNarrow ? 3 : 5),
+              SizedBox(width: isNarrow ? 4 : 6),
               Flexible(
                 child: Text(
                   currentSubject,
@@ -121,7 +117,7 @@ class DuoTopBar extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.label.copyWith(
                     color: AppPalette.ink,
-                    fontSize: isNarrow ? 11 : 12,
+                    fontSize: isNarrow ? 11.5 : 12.5,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.1,
                   ),
@@ -151,32 +147,22 @@ class DuoTopBar extends StatelessWidget {
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: horizontalPad, vertical: 6),
         decoration: BoxDecoration(
-          color: isActive ? AppPalette.warningSurface : AppPalette.panelRaised,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isActive ? AppPalette.duoOrange.withValues(alpha: 0.6) : AppPalette.border,
-            width: 1.8,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: isActive ? AppPalette.duoOrange.withValues(alpha: 0.35) : AppPalette.borderBezel,
-              offset: const Offset(0, 2.5),
-            ),
-          ],
+          color: isActive ? AppPalette.warningSurface : AppPalette.panel,
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               Icons.local_fire_department_rounded,
-              color: AppPalette.duoOrange,
+              color: isActive ? AppPalette.duoOrange : AppPalette.inkMute,
               size: isNarrow ? 14 : 16,
             ),
             SizedBox(width: isNarrow ? 2 : 3),
             Text(
               '$streakDays',
               style: AppTypography.number.copyWith(
-                color: AppPalette.duoOrange,
+                color: isActive ? AppPalette.duoOrange : AppPalette.inkSoft,
                 fontSize: isNarrow ? 12 : 13,
                 fontWeight: FontWeight.w800,
               ),
@@ -198,14 +184,7 @@ class DuoTopBar extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: horizontalPad, vertical: 5),
         decoration: BoxDecoration(
           color: AppPalette.infoSurface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppPalette.duoBlue.withValues(alpha: 0.55), width: 1.8),
-          boxShadow: [
-            BoxShadow(
-              color: AppPalette.duoBlue.withValues(alpha: 0.32),
-              offset: const Offset(0, 2.5),
-            ),
-          ],
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -236,18 +215,8 @@ class DuoTopBar extends StatelessWidget {
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: horizontalPad, vertical: 6),
         decoration: BoxDecoration(
-          color: isPremium ? AppPalette.warningSurface : AppPalette.panelRaised,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isPremium ? AppPalette.duoYellow : AppPalette.border,
-            width: 1.8,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: isPremium ? AppPalette.duoYellowShadow : AppPalette.borderBezel,
-              offset: const Offset(0, 2.5),
-            ),
-          ],
+          color: isPremium ? AppPalette.warningSurface : AppPalette.panel,
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -261,7 +230,7 @@ class DuoTopBar extends StatelessWidget {
             Text(
               isPremium ? 'VIP' : 'PRO',
               style: AppTypography.label.copyWith(
-                color: isPremium ? AppPalette.duoYellow : AppPalette.inkSoft,
+                color: isPremium ? AppPalette.duoYellowShadow : AppPalette.inkSoft,
                 fontSize: isNarrow ? 10 : 11,
                 fontWeight: FontWeight.w800,
               ),

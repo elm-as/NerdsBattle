@@ -51,8 +51,11 @@ class ProfileBadgesCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('MES BADGES & TITRES ACADÉMIQUES', style: AppTypography.label),
-        const SizedBox(height: 12),
+        Text(
+          'Badges & Titres',
+          style: AppTypography.title.copyWith(fontSize: 15, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 10),
         GridView(
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
@@ -104,8 +107,8 @@ class _BadgeChip extends StatelessWidget {
         color: unlocked ? AppPalette.panelRaised : AppPalette.panel,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: unlocked ? color.withValues(alpha: 0.55) : AppPalette.border,
-          width: 1.5,
+          color: unlocked ? color.withValues(alpha: 0.4) : Colors.transparent,
+          width: 1.0,
         ),
       ),
       child: Row(

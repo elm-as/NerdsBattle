@@ -42,14 +42,8 @@ class BattleComboBanner extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: accent, width: 1.6),
-            boxShadow: [
-              BoxShadow(
-                color: AppPalette.bezelOf(accent, 0.14).withValues(alpha: 0.35),
-                offset: const Offset(0, 2),
-              ),
-            ],
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: accent.withValues(alpha: 0.45), width: 1.0),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,

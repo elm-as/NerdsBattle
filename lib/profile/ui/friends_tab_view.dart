@@ -213,11 +213,11 @@ class _FriendsTabViewState extends ConsumerState<FriendsTabView> {
 
   Widget _buildSearchBox() {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppPalette.panelRaised,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppPalette.border, width: 2),
+        border: Border.all(color: AppPalette.border),
       ),
       child: Row(
         children: [
@@ -225,17 +225,10 @@ class _FriendsTabViewState extends ConsumerState<FriendsTabView> {
             child: TextField(
               controller: _searchController,
               style: const TextStyle(color: AppPalette.ink, fontSize: 14),
-              decoration: InputDecoration(
+              decoration: const InputDecoration(
                 hintText: 'Tag d\'ami (ex : NERD-1234)',
-                hintStyle: const TextStyle(color: AppPalette.inkMute, fontSize: 13),
                 isDense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                filled: true,
-                fillColor: AppPalette.canvas,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppPalette.border),
-                ),
+                contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               ),
               onSubmitted: (_) => _handleSearch(),
             ),

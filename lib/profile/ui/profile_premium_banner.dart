@@ -21,47 +21,49 @@ class ProfilePremiumBanner extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
           color: AppPalette.warningSurface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppPalette.duoYellow, width: 2),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppPalette.duoYellow.withValues(alpha: 0.45)),
         ),
         child: const Row(
           children: [
-            Icon(Icons.workspace_premium_rounded, color: AppPalette.duoYellowShadow, size: 24),
-            SizedBox(width: 12),
-            Expanded(child: Text('MEMBRE PREMIUM À VIE (ZÉRO PUB)', style: AppTypography.title)),
+            Icon(Icons.workspace_premium_rounded, color: AppPalette.duoYellowShadow, size: 22),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Pass Sans Pub actif à vie',
+                style: AppTypography.title,
+              ),
+            ),
           ],
         ),
       );
     }
 
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppPalette.panelRaised,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppPalette.border, width: 2),
+        border: Border.all(color: AppPalette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const Icon(Icons.workspace_premium_rounded, color: AppPalette.duoYellow, size: 20),
+              const Icon(Icons.workspace_premium_rounded, color: AppPalette.duoYellow, size: 19),
               const SizedBox(width: 8),
-              Text(
-                'PASS SANS PUB',
-                style: AppTypography.label.copyWith(
-                  color: AppPalette.duoYellowShadow,
-                  fontWeight: FontWeight.w900,
+              Expanded(
+                child: Text(
+                  'Pass Sans Pub — 2 500 FCFA à vie',
+                  style: AppTypography.title.copyWith(fontSize: 14.5, fontWeight: FontWeight.w800),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          const Text('Supprime 100% des publicités pour toujours.', style: AppTypography.body),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           PressableButton(
-            label: 'Passer en Premium (2 500 FCFA)',
+            label: 'Passer en Premium',
             tone: PressableTone.yellow,
             onPressed: () => PremiumPassModal.show(context),
           ),

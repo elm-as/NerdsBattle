@@ -63,10 +63,10 @@ class _BattleResultDrawerState extends State<BattleResultDrawer> {
         );
       },
       child: Container(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
         decoration: BoxDecoration(
           color: bgColor,
-          border: Border(top: BorderSide(color: borderColor, width: 2.2)),
+          border: Border(top: BorderSide(color: borderColor.withValues(alpha: 0.65), width: 1.5)),
         ),
         child: SafeArea(
           top: false,
@@ -82,13 +82,13 @@ class _BattleResultDrawerState extends State<BattleResultDrawer> {
                   Row(
                     children: [
                       Container(
-                        width: 30,
-                        height: 30,
+                        width: 28,
+                        height: 28,
                         decoration: BoxDecoration(
                           color: borderColor,
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(iconData, color: AppPalette.onAccent, size: 20),
+                        child: Icon(iconData, color: AppPalette.onAccent, size: 18),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -96,14 +96,14 @@ class _BattleResultDrawerState extends State<BattleResultDrawer> {
                           title,
                           style: AppTypography.title.copyWith(
                             color: titleColor,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w900,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
                       if (isCorrect)
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
                             color: AppPalette.duoGreen,
                             borderRadius: BorderRadius.circular(8),
@@ -114,8 +114,8 @@ class _BattleResultDrawerState extends State<BattleResultDrawer> {
                                 : '+20 XP',
                             style: AppTypography.number.copyWith(
                               color: AppPalette.onAccent,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w900,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                         ),
@@ -123,65 +123,47 @@ class _BattleResultDrawerState extends State<BattleResultDrawer> {
                   ),
                   if (!isCorrect) ...[
                     const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                      decoration: BoxDecoration(
-                        color: AppPalette.panelRaised,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppPalette.duoGreen.withValues(alpha: 0.5)),
+                    Text(
+                      'Bonne réponse :',
+                      style: AppTypography.label.copyWith(
+                        color: AppPalette.inkSoft,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.1,
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Bonne réponse :',
-                            style: AppTypography.label.copyWith(
-                              color: AppPalette.inkSoft,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          MathFormattedText(
-                            text: widget.correctAnswerText,
-                            textStyle: AppTypography.body.copyWith(
-                              color: AppPalette.duoGreenShadow,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                            ),
-                            mathColor: AppPalette.duoGreenShadow,
-                          ),
-                        ],
+                    ),
+                    const SizedBox(height: 2),
+                    MathFormattedText(
+                      text: widget.correctAnswerText,
+                      textStyle: AppTypography.body.copyWith(
+                        color: AppPalette.duoGreenShadow,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
                       ),
+                      mathColor: AppPalette.duoGreenShadow,
                     ),
                   ],
                   if (widget.explanation != null && widget.explanation!.trim().isNotEmpty) ...[
                     const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.all(11),
-                      decoration: BoxDecoration(
-                        color: AppPalette.panelRaised,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppPalette.border, width: 1.2),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(Icons.lightbulb_rounded, size: 17, color: AppPalette.duoYellow),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: MathFormattedText(
-                              text: widget.explanation!,
-                              textStyle: AppTypography.body.copyWith(
-                                fontSize: 13,
-                                color: AppPalette.ink,
-                                height: 1.35,
-                              ),
+                    Divider(height: 1, color: borderColor.withValues(alpha: 0.25)),
+                    const SizedBox(height: 10),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.lightbulb_rounded, size: 16, color: AppPalette.duoYellow),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: MathFormattedText(
+                            text: widget.explanation!,
+                            textStyle: AppTypography.body.copyWith(
                               fontSize: 13,
+                              color: AppPalette.ink,
+                              height: 1.4,
                             ),
+                            fontSize: 13,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ],
                   const SizedBox(height: 14),

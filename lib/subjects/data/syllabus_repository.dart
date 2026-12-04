@@ -29,6 +29,105 @@ class SyllabusRepository {
     return clean.split('-').first.trim();
   }
 
+  /// Déduplique côté client les chapitres quasi-identiques (ex. `ℝ x ℝ` vs
+  /// `\mathbb{R} \times \mathbb{R}`, ou singulier/pluriel sans accents) en
+  /// conservant la fiche au contenu le plus riche, puis trie par ordre A→Z.
+  static List<CourseSummary> deduplicateCourses(List<CourseSummary> courses) {
+    if (courses.length <= 1) return List<CourseSummary>.from(courses);
+
+    final byCanonicalKey = <String, CourseSummary>{};
+    for (final course in courses) {
+      final key = _canonicalCourseKey(course.title);
+      final existing = byCanonicalKey[key];
+      if (existing == null) {
+        byCanonicalKey[key] = course;
+      } else {
+        byCanonicalKey[key] = _selectPreferredCourse(existing, course);
+      }
+    }
+
+    final result = byCanonicalKey.values.toList();
+    result.sort((a, b) => _sortKey(a.title).compareTo(_sortKey(b.title)));
+    return result;
+  }
+
+  static CourseSummary _selectPreferredCourse(CourseSummary current, CourseSummary candidate) {
+    final lengthDiff = candidate.lesson.length.compareTo(current.lesson.length);
+    if (lengthDiff != 0) {
+      return lengthDiff > 0 ? candidate : current;
+    }
+
+    final accentDiff = _countAccents(candidate.title).compareTo(_countAccents(current.title));
+    if (accentDiff != 0) {
+      return accentDiff > 0 ? candidate : current;
+    }
+
+    final slashDiff = _countBackslashes(current.title).compareTo(_countBackslashes(candidate.title));
+    if (slashDiff != 0) {
+      return slashDiff > 0 ? candidate : current;
+    }
+
+    return current;
+  }
+
+  static int _countAccents(String text) =>
+      RegExp(r'[àâäéèêëîïôöùûüçœæÀÂÄÉÈÊËÎÏÔÖÙÛÜÇŒÆ]').allMatches(text).length;
+
+  static int _countBackslashes(String text) => '\\'.allMatches(text).length;
+
+  static String _foldMathAndAccents(String raw) {
+    var out = raw
+        .replaceAll(r'\mathbb{R}', ' r ')
+        .replaceAll(r'\mathbb{r}', ' r ')
+        .replaceAll(r'\mathbb{N}', ' n ')
+        .replaceAll(r'\mathbb{n}', ' n ')
+        .replaceAll(r'\mathbb{Z}', ' z ')
+        .replaceAll(r'\mathbb{z}', ' z ')
+        .replaceAll(r'\mathbb{Q}', ' q ')
+        .replaceAll(r'\mathbb{q}', ' q ')
+        .replaceAll(r'\mathbb{C}', ' c ')
+        .replaceAll(r'\mathbb{c}', ' c ')
+        .replaceAll(r'\times', ' x ')
+        .replaceAll('ℝ', ' r ')
+        .replaceAll('ℕ', ' n ')
+        .replaceAll('ℤ', ' z ')
+        .replaceAll('ℚ', ' q ')
+        .replaceAll('ℂ', ' c ')
+        .replaceAll('×', ' x ')
+        .toLowerCase();
+
+    const accentMap = {
+      'à': 'a', 'â': 'a', 'ä': 'a',
+      'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
+      'î': 'i', 'ï': 'i',
+      'ô': 'o', 'ö': 'o',
+      'ù': 'u', 'û': 'u', 'ü': 'u',
+      'ç': 'c',
+      'œ': 'oe',
+      'æ': 'ae',
+    };
+    final buf = StringBuffer();
+    for (var i = 0; i < out.length; i++) {
+      final ch = out[i];
+      buf.write(accentMap[ch] ?? ch);
+    }
+    return buf
+        .toString()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+        .trim();
+  }
+
+  static String _canonicalCourseKey(String title) {
+    final normalized = _foldMathAndAccents(title);
+    if (normalized.isEmpty) return '';
+    return normalized
+        .split(' ')
+        .map((w) => (w.length >= 5 && w.endsWith('s')) ? w.substring(0, w.length - 1) : w)
+        .join(' ');
+  }
+
+  static String _sortKey(String title) => _foldMathAndAccents(title);
+
   /// Récupère la liste des chapitres d'une matière depuis la table Supabase `courses`,
   /// strictement filtrée selon le niveau et la série de l'élève.
   Future<List<CourseSummary>> fetchCoursesForSubject(
@@ -54,11 +153,12 @@ class SyllabusRepository {
         if (baseLevel != null) {
           query = query.eq('level_id', baseLevel);
         }
-        final rows = await query.order('title').limit(60);
+        final rows = await query.order('title', ascending: true).limit(60);
         if (rows.isNotEmpty) {
-          return rows
+          final parsed = rows
               .map<CourseSummary>((r) => CourseSummary.fromJson(r))
               .toList();
+          return deduplicateCourses(parsed);
         }
       } catch (error) {
         debugPrint('[SyllabusRepository] Fallback fetchCoursesForSubject: $error');

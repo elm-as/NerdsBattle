@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../design_system/app_palette.dart';
 import '../../design_system/app_typography.dart';
+import '../../design_system/widgets/app_dialog_shell.dart';
 import '../data/subject_model.dart';
 import '../data/subjects_registry.dart';
 
@@ -22,6 +23,7 @@ class SubjectPickerBottomSheet {
 
     return showModalBottomSheet<void>(
       context: context,
+      barrierColor: appDialogBarrier,
       isScrollControlled: true,
       backgroundColor: AppPalette.panelRaised,
       shape: const RoundedRectangleBorder(

@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../design_system/app_palette.dart';
 import '../../design_system/app_typography.dart';
+import '../../design_system/widgets/app_dialog_shell.dart';
 import '../../design_system/widgets/celebration_burst.dart';
 import '../../design_system/widgets/pressable_button.dart';
+import '../../design_system/widgets/progress_widgets.dart';
 import '../../profile/logic/profile_providers.dart';
 import '../logic/retention_providers.dart';
 
@@ -15,9 +17,8 @@ class RewardChestModal extends ConsumerStatefulWidget {
 
   static Future<void> show(BuildContext context) {
     HapticFeedback.mediumImpact();
-    return showDialog<void>(
-      context: context,
-      barrierColor: Colors.black54,
+    return showAppDialog<void>(
+      context,
       builder: (_) => const RewardChestModal(),
     );
   }
@@ -66,149 +67,102 @@ class _RewardChestModalState extends ConsumerState<RewardChestModal>
     final retention = ref.watch(retentionNotifierProvider);
     final alreadyClaimed = retention.chestClaimedToday || _isOpened;
     final isUnlocked = retention.duelsToday >= 3;
+    final accent = alreadyClaimed
+        ? AppPalette.duoGreen
+        : (isUnlocked ? AppPalette.duoYellow : AppPalette.inkMute);
+    final remaining = (3 - retention.duelsToday).clamp(0, 3);
 
-    return Dialog(
-      backgroundColor: AppPalette.panelRaised,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppPalette.border, width: 2),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Stack(
-          children: [
-            SingleChildScrollView(
-              padding: const EdgeInsets.all(22),
-              child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Expanded(
-                  child: Text('COFFRE DE RÉVISION DU JOUR', style: AppTypography.label),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close, color: AppPalette.inkSoft, size: 20),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ],
+    return AppDialogShell(
+      eyebrow: 'Coffre du jour',
+      overlay: IgnorePointer(child: CelebrationBurst(active: _isOpened)),
+      children: [
+        ScaleTransition(
+          scale: _scaleAnimation,
+          child: Center(
+            child: AppIconMedallion(
+              icon: alreadyClaimed
+                  ? Icons.military_tech_rounded
+                  : (isUnlocked ? Icons.redeem_rounded : Icons.lock_rounded),
+              color: accent,
+              size: 96,
             ),
-            const SizedBox(height: 12),
-            ScaleTransition(
-              scale: _scaleAnimation,
-              child: Container(
-                height: 92,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: alreadyClaimed
-                      ? AppPalette.successSurface
-                      : (isUnlocked ? AppPalette.warningSurface : AppPalette.canvas),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: alreadyClaimed
-                        ? AppPalette.duoGreen
-                        : (isUnlocked ? AppPalette.duoYellow : AppPalette.border),
-                    width: 2.5,
-                  ),
-                ),
-                child: Icon(
-                  alreadyClaimed
-                      ? Icons.military_tech_rounded
-                      : (isUnlocked ? Icons.workspace_premium_rounded : Icons.lock_rounded),
-                  color: alreadyClaimed
-                      ? AppPalette.duoGreen
-                      : (isUnlocked ? AppPalette.duoYellow : AppPalette.inkSoft),
-                  size: 46,
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            Text(
-              alreadyClaimed
-                  ? 'COFFRE DÉJÀ RÉCUPÉRÉ'
-                  : (isUnlocked ? 'COFFRE DÉBLOQUÉ !' : 'COFFRE VERROUILLÉ (${retention.duelsToday}/3)'),
-              textAlign: TextAlign.center,
-              style: AppTypography.title.copyWith(
-                color: alreadyClaimed
-                    ? AppPalette.duoGreen
-                    : (isUnlocked ? AppPalette.duoYellow : AppPalette.ink),
-                fontSize: 18,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              alreadyClaimed
-                  ? 'Tes +75 XP et ton gel de série ont été ajoutés à ton profil. Reviens demain !'
-                  : (isUnlocked
-                      ? 'Bravo pour tes 3 duels ! Ouvre le coffre pour créditer +75 XP et recharger ton gel de série.'
-                      : 'Termine encore ${3 - retention.duelsToday} duel(s) aujourd\'hui pour ouvrir ce coffre.'),
-              textAlign: TextAlign.center,
-              style: AppTypography.body.copyWith(fontSize: 13, height: 1.4),
-            ),
-            const SizedBox(height: 18),
-            if (alreadyClaimed) ...[
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
-                decoration: BoxDecoration(
-                  color: AppPalette.canvas,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppPalette.border),
-                ),
-                child: Wrap(
-                  alignment: WrapAlignment.spaceEvenly,
-                  spacing: 12,
-                  runSpacing: 8,
-                  children: [
-                    _buildRewardBadge(Icons.bolt_rounded, '+75 XP Crédités', AppPalette.duoGreen),
-                    _buildRewardBadge(Icons.shield_rounded, '1 Gel Actif', AppPalette.duoYellow),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-              PressableButton(
-                label: 'Fermer',
-                tone: PressableTone.panel,
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ] else if (isUnlocked) ...[
-              PressableButton(
-                label: 'Ouvrir le coffre (+75 XP)',
-                tone: PressableTone.gold,
-                onPressed: _handleOpenChest,
-              ),
-            ] else ...[
-              PressableButton(
-                label: 'Continuer les révisions',
-                tone: PressableTone.green,
-                onPressed: () => Navigator.of(context).pop(),
-              ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        AppDialogHeadline(
+          title: alreadyClaimed
+              ? 'Coffre récupéré !'
+              : (isUnlocked ? 'Coffre débloqué !' : 'Coffre verrouillé'),
+          titleColor: alreadyClaimed
+              ? AppPalette.duoGreenShadow
+              : (isUnlocked ? AppPalette.duoYellowShadow : AppPalette.ink),
+          message: alreadyClaimed
+              ? 'Tes +75 XP et ton gel de série sont sur ton profil. Reviens demain !'
+              : (isUnlocked
+                  ? 'Bravo pour tes 3 duels ! Ouvre-le pour gagner +75 XP et recharger ton gel de série.'
+                  : 'Encore $remaining duel${remaining > 1 ? 's' : ''} aujourd\'hui pour l\'ouvrir.'),
+        ),
+        if (!alreadyClaimed) ...[
+          const SizedBox(height: 16),
+          AnimatedProgressBar(
+            progress: retention.duelsToday.clamp(0, 3) / 3,
+            color: isUnlocked ? AppPalette.duoYellow : AppPalette.duoGreen,
+          ),
+        ],
+        const SizedBox(height: 18),
+        if (alreadyClaimed) ...[
+          Row(
+            children: [
+              Expanded(child: _buildRewardBadge(Icons.bolt_rounded, '+75 XP', AppPalette.duoGreen)),
+              const SizedBox(width: 10),
+              Expanded(child: _buildRewardBadge(Icons.ac_unit_rounded, '1 gel actif', AppPalette.duoBlue)),
             ],
-          ],
-        ),
-            ),
-            Positioned.fill(
-              child: CelebrationBurst(active: _isOpened),
-            ),
-          ],
-        ),
-      ),
+          ),
+          const SizedBox(height: 18),
+          PressableButton(
+            label: 'Super !',
+            tone: PressableTone.green,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ] else if (isUnlocked) ...[
+          PressableButton(
+            label: 'Ouvrir le coffre (+75 XP)',
+            tone: PressableTone.gold,
+            onPressed: _handleOpenChest,
+          ),
+        ] else ...[
+          PressableButton(
+            label: 'Continuer les révisions',
+            tone: PressableTone.green,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ],
+      ],
     );
   }
 
   Widget _buildRewardBadge(IconData icon, String label, Color color) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: color, size: 18),
-        const SizedBox(width: 5),
-        Flexible(
-          child: Text(
-            label,
-            style: AppTypography.label.copyWith(color: color, fontSize: 12),
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, color: color, size: 18),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.label.copyWith(color: AppPalette.bezelOf(color, 0.1), fontSize: 12),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

@@ -7,19 +7,23 @@ import '../../auth/ui/auth_prompt_modal.dart';
 import '../../battle/logic/elo_calculator.dart';
 import '../../battle/ui/friend_room_dialog.dart';
 import '../../design_system/app_palette.dart';
-import '../../design_system/widgets/duo_top_bar.dart';
-import '../../design_system/widgets/math_pattern_background.dart';
+import '../../design_system/widgets/progress_widgets.dart';
+import '../../design_system/widgets/responsive_content_frame.dart';
 import '../../monetization/logic/monetization_providers.dart';
 import '../../profile/logic/profile_providers.dart';
 import '../../retention/logic/retention_providers.dart';
-import '../../retention/ui/daily_challenge_card.dart';
+import '../../retention/ui/reward_chest_modal.dart';
 import '../../subjects/data/subject_model.dart';
 import '../../subjects/data/subjects_registry.dart';
-import 'arena_hero_card.dart';
-import 'arena_quick_modes.dart';
+import '../../subjects/logic/subjects_providers.dart';
+import '../../subjects/ui/subject_chips_bar.dart';
 import 'arena_rank_progress_card.dart';
 import 'arena_school_card.dart';
-import 'arena_subject_selector.dart';
+import 'home_chapters_carousel.dart';
+import 'home_mission_card.dart';
+import 'home_modes_row.dart';
+import 'home_streak_card.dart';
+import 'home_top_bar.dart';
 
 /// Hub d'Arène Unifié : écran d'accueil direct pour réviser et combattre.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -30,9 +34,10 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  String _selectedSubjectId = 'maths';
+  /// Matière active résolue au dernier build (partagée avec l'onglet Cours).
+  Subject _currentSubject = SubjectsRegistry.findById('maths');
 
-  Subject get _currentSubject => SubjectsRegistry.findById(_selectedSubjectId);
+  void _openCourses() => context.go('/courses?subject=${_currentSubject.id}');
 
   void _handleLaunchRanked(bool isAuthenticated) {
     if (!isAuthenticated) {
@@ -70,54 +75,70 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final playerProfile = profile.value;
     final playerElo = playerProfile?.elo ?? EloCalculator.initialElo;
     final isAuthenticated = session != null;
-    final subject = _currentSubject;
+    final levelId = playerProfile?.levelId ?? 'tous';
+    final subject = _currentSubject =
+        resolveActiveSubject(ref.watch(selectedSubjectProvider), levelId);
 
     return Scaffold(
       backgroundColor: AppPalette.canvas,
-      body: MathPatternBackground(
-        child: SafeArea(
+      body: SafeArea(
+        child: ResponsiveContentFrame(
           child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
             children: [
-              DuoTopBar(
+              HomeTopBar(
+                playerName: playerProfile?.name,
+                totalXp: playerProfile?.totalXp ?? 0,
                 streakDays: retention.streakDays,
                 elo: playerElo,
                 isPremium: monetization.isPremium,
-                currentSubject: subject.shortName,
-                availableLevel: playerProfile?.levelId,
-                onSubjectChanged: (subjectId) {
-                  setState(() => _selectedSubjectId = SubjectsRegistry.findById(subjectId).id);
-                },
               ),
               const SizedBox(height: 18),
-              ArenaSubjectSelector(
+              SubjectChipsBar(
+                subjects: SubjectsRegistry.getSubjectsForLevel(levelId),
                 selectedSubjectId: subject.id,
-                levelId: playerProfile?.levelId,
-                onSubjectSelected: (id) => setState(() => _selectedSubjectId = id),
+                onSelect: (id) => ref.read(selectedSubjectProvider.notifier).select(id),
               ),
-              const SizedBox(height: 18),
-              ArenaHeroCard(
-                subjectId: subject.id,
-                subjectName: subject.name,
-                subjectIcon: subject.icon,
-                onLaunchRanked: () => _handleLaunchRanked(isAuthenticated),
+              const SizedBox(height: 14),
+              HomeMissionCard(
+                subject: subject,
+                duelsToday: retention.duelsToday,
+                isChestUnlocked: retention.isChestUnlocked,
+                isChestClaimed: retention.chestClaimedToday,
+                onLaunchDuel: () => _handleLaunchRanked(isAuthenticated),
+                onOpenChest: () => RewardChestModal.show(context),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
+              HomeModesRow(
+                onTrain: _handleLaunchSolo,
+                onFriend: () => _handleLaunchFriend(isAuthenticated),
+                onCourses: _openCourses,
+              ),
+              const SizedBox(height: 14),
+              HomeStreakCard(
+                streakDays: retention.streakDays,
+                playedToday: retention.duelsToday > 0,
+                freezeAvailable: retention.streakFreezeAvailable,
+              ),
+              const SizedBox(height: 26),
+              AppSectionHeader(
+                title: 'À réviser en ${subject.shortName}',
+                actionLabel: 'Tout voir',
+                onAction: _openCourses,
+              ),
+              HomeChaptersCarousel(
+                subject: subject,
+                levelId: playerProfile?.levelId ?? 'terminale',
+              ),
+              const SizedBox(height: 26),
+              const AppSectionHeader(title: 'Ta progression'),
               ArenaRankProgressCard(
                 elo: playerElo,
                 winStreak: playerProfile?.winStreak ?? 0,
                 onTapPlay: () => _handleLaunchRanked(isAuthenticated),
               ),
-              const SizedBox(height: 14),
-              ArenaQuickModes(
-                onLaunchSolo: _handleLaunchSolo,
-                onLaunchFriend: () => _handleLaunchFriend(isAuthenticated),
-              ),
-              const SizedBox(height: 16),
-              DailyChallengeCard(selectedSubjectId: subject.id),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               ArenaSchoolCard(schoolName: playerProfile?.schoolName),
-              const SizedBox(height: 28),
             ],
           ),
         ),

@@ -21,22 +21,18 @@ class ArenaSchoolCard extends StatelessWidget {
 
     return TactileCard(
       onTap: () => context.go('/leaderboard'),
-      borderColor: AppPalette.duoYellow.withValues(alpha: 0.55),
-      bezelColor: AppPalette.borderBezel,
-      borderRadius: 18,
-      bezelHeight: 3.5,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      borderRadius: 16,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       child: Row(
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
               color: AppPalette.warningSurface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppPalette.duoYellow, width: 1.5),
+              borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(Icons.account_balance_rounded, color: AppPalette.duoYellowShadow, size: 22),
+            child: const Icon(Icons.account_balance_rounded, color: AppPalette.duoYellowShadow, size: 19),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -44,24 +40,16 @@ class ArenaSchoolCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'CHAMPIONNAT DES LYCÉES',
-                  style: AppTypography.label.copyWith(
-                    color: AppPalette.duoYellowShadow,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
                   displayName,
-                  style: AppTypography.title.copyWith(fontSize: 15, fontWeight: FontWeight.w800),
+                  style: AppTypography.title.copyWith(fontSize: 14.5, fontWeight: FontWeight.w700),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
+                const SizedBox(height: 1),
                 Text(
                   hasSchool
-                      ? 'Chaque victoire rapporte +3 pts à ton établissement'
-                      : 'Renseigne ton lycée pour faire grimper son classement',
+                      ? '+3 pts pour ton lycée à chaque victoire'
+                      : 'Classement des lycées — associer mon établissement',
                   style: AppTypography.body.copyWith(color: AppPalette.inkSoft, fontSize: 11.5),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -70,7 +58,7 @@ class ArenaSchoolCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          const Icon(Icons.chevron_right_rounded, size: 22, color: AppPalette.inkSoft),
+          const Icon(Icons.chevron_right_rounded, size: 20, color: AppPalette.inkMute),
         ],
       ),
     );

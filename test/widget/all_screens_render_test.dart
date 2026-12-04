@@ -8,12 +8,14 @@ import 'package:nerdsbattle_app/auth/ui/sign_in_screen.dart';
 import 'package:nerdsbattle_app/battle/logic/battle_state.dart';
 import 'package:nerdsbattle_app/battle/ui/battle_combo_banner.dart';
 import 'package:nerdsbattle_app/battle/ui/battle_finished_view.dart';
+import 'package:nerdsbattle_app/battle/ui/battle_matching_view.dart';
 import 'package:nerdsbattle_app/battle/ui/battle_option_card.dart';
 import 'package:nerdsbattle_app/battle/ui/battle_progress_bar.dart';
 import 'package:nerdsbattle_app/battle/ui/battle_question_card.dart';
 import 'package:nerdsbattle_app/battle/ui/battle_result_drawer.dart';
 import 'package:nerdsbattle_app/battle/ui/friend_room_dialog.dart';
 import 'package:nerdsbattle_app/design_system/app_theme.dart';
+import 'package:nerdsbattle_app/design_system/widgets/math_markdown_blocks.dart';
 import 'package:nerdsbattle_app/home/ui/home_screen.dart';
 import 'package:nerdsbattle_app/leaderboard/data/leaderboard_entry.dart';
 import 'package:nerdsbattle_app/leaderboard/data/school_leaderboard_entry.dart';
@@ -218,6 +220,63 @@ void main() {
         (name: 'PremiumPassModal', widget: const Scaffold(body: PremiumPassModal())),
         (name: 'RewardChestModal', widget: const Scaffold(body: RewardChestModal())),
         (
+          name: 'BattleMatchingView (classé)',
+          widget: Scaffold(
+            body: BattleMatchingView(
+              state: const BattleState(
+                status: BattleStatus.matching,
+                mode: BattleMode.ranked,
+                questions: [],
+                currentIndex: 0,
+                playerScore: 0,
+                opponentScore: 0,
+                opponentName: 'Recherche en cours…',
+                opponentElo: 1500,
+                playerElo: 1620,
+              ),
+              onCancel: () {},
+            ),
+          ),
+        ),
+        (
+          name: 'BattleMatchingView (solo)',
+          widget: Scaffold(
+            body: BattleMatchingView(
+              state: const BattleState(
+                status: BattleStatus.matching,
+                mode: BattleMode.solo,
+                questions: [],
+                currentIndex: 0,
+                playerScore: 0,
+                opponentScore: 0,
+                opponentName: 'Entraînement',
+                opponentElo: 1000,
+              ),
+              onCancel: () {},
+            ),
+          ),
+        ),
+        (
+          name: 'BattleFinishedView (objectif du jour)',
+          widget: Scaffold(
+            body: BattleFinishedView(
+              state: const BattleState(
+                status: BattleStatus.finished,
+                mode: BattleMode.solo,
+                questions: [],
+                currentIndex: 0,
+                playerScore: 0,
+                opponentScore: 0,
+                opponentName: 'Entraînement',
+                opponentElo: 1000,
+              ),
+              duelsToday: 2,
+              streakDays: 12,
+              onPlayAgain: () {},
+            ),
+          ),
+        ),
+        (
           name: 'FriendRoomDialog',
           widget: const Scaffold(body: FriendRoomDialog(friendName: 'Aminata Diabaté')),
         ),
@@ -386,5 +445,63 @@ void main() {
 
     expect(find.text('Lycée Scientifique de Yamoussoukro'), findsOneWidget);
     expect(find.text('Lycée Classique d\'Abidjan'), findsOneWidget);
+  });
+
+  testWidgets('CoursesScreen et CourseDetailScreen rendent tous les cours embarqués à 320px et 412px sans overflow',
+      (tester) async {
+    const courseSlugs = [
+      'equations-differentielles',
+      'cinematique-dynamique',
+      'genetique-brassages',
+      'decolonisation-cote-divoire',
+      'conscience-inconscient',
+      'dissertation-methodologie-litteraire',
+    ];
+    const viewports = [Size(320, 568), Size(412, 915)];
+
+    final failures = <String>[];
+    final prevOnError = FlutterError.onError;
+    FlutterError.onError = (details) {
+      failures.add(details.toString().split('\n').take(3).join(' | '));
+    };
+
+    try {
+      for (final size in viewports) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: _baseOverrides().cast(),
+            child: MaterialApp(theme: buildAppTheme(), home: const CoursesScreen()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        for (final slug in courseSlugs) {
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: _baseOverrides().cast(),
+              child: MaterialApp(
+                theme: buildAppTheme(),
+                home: CourseDetailScreen(slug: slug),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            find.descendant(of: find.byType(TeXFormulaView), matching: find.byType(Text)),
+            findsNothing,
+            reason: 'Fallback TeX détecté sur $slug (${size.width}x${size.height})',
+          );
+        }
+      }
+    } finally {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+      FlutterError.onError = prevOnError;
+    }
+
+    expect(failures, isEmpty);
   });
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../design_system/app_palette.dart';
 import '../../design_system/app_typography.dart';
+import '../../design_system/widgets/app_dialog_shell.dart';
 import '../../design_system/widgets/pressable_button.dart';
 import '../data/level_upgrade_repository.dart';
 import '../data/player_profile.dart';
@@ -18,6 +19,7 @@ class LevelUpgradeModal extends ConsumerStatefulWidget {
   static Future<void> show(BuildContext context, {required PlayerProfile profile}) {
     return showModalBottomSheet(
       context: context,
+      barrierColor: appDialogBarrier,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => LevelUpgradeModal(profile: profile),

@@ -32,7 +32,7 @@ class BattleOptionCard extends StatefulWidget {
 }
 
 class _BattleOptionCardState extends State<BattleOptionCard> {
-  static const _depth = 4.0;
+  static const _depth = 2.0;
   bool _isPressed = false;
 
   void _handleTapDown(_) {
@@ -53,13 +53,13 @@ class _BattleOptionCardState extends State<BattleOptionCard> {
 
   @override
   Widget build(BuildContext context) {
-    final offset = _isPressed ? 3.0 : 0.0;
+    final offset = _isPressed ? 1.5 : 0.0;
     final colors = _resolveColors();
     final isWrongSelected = widget.isAnswered && widget.isSelected && !widget.isCorrect;
     final isRightSelected = widget.isAnswered && widget.isSelected && widget.isCorrect;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
-    Widget card = Padding(
+    final card = Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: GestureDetector(
         onTapDown: _handleTapDown,
@@ -69,44 +69,30 @@ class _BattleOptionCardState extends State<BattleOptionCard> {
           padding: EdgeInsets.only(top: offset, bottom: _depth - offset),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 60),
-            constraints: const BoxConstraints(minHeight: 58),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            constraints: const BoxConstraints(minHeight: 54),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
               color: colors.face,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: colors.border, width: 1.8),
-              boxShadow: [
-                BoxShadow(
-                  color: colors.edge,
-                  offset: Offset(0, _depth - offset),
-                  blurRadius: 0,
-                ),
-              ],
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: colors.border, width: 1.2),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Container(
-                  width: 32,
-                  height: 32,
+                  width: 30,
+                  height: 30,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: colors.badgeBg,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: colors.badgeBorder, width: 1.4),
-                    boxShadow: [
-                      BoxShadow(
-                        color: colors.badgeBorder.withValues(alpha: 0.45),
-                        offset: const Offset(0, 1.5),
-                      ),
-                    ],
+                    borderRadius: BorderRadius.circular(9),
                   ),
                   child: Text(
                     String.fromCharCode(65 + widget.index),
                     style: AppTypography.number.copyWith(
                       color: colors.badgeText,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w900,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),

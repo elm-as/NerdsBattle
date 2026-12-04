@@ -19,19 +19,16 @@ class LeaderboardLeagueBanner extends StatelessWidget {
     final tier = EloCalculator.resolveTier(playerElo);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
         color: AppPalette.panelRaised,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppPalette.duoBlue, width: 1.8),
-        boxShadow: const [
-          BoxShadow(color: AppPalette.duoBlueShadow, offset: Offset(0, 3.5)),
-        ],
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppPalette.border),
       ),
       child: Row(
         children: [
-          RankCrestBadge(elo: playerElo, size: 44),
-          const SizedBox(width: 14),
+          RankCrestBadge(elo: playerElo, size: 38),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -40,41 +37,40 @@ class LeaderboardLeagueBanner extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        'LIGUE $fullRank',
+                        'Ligue $fullRank',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.title.copyWith(
-                          color: AppPalette.duoBlue,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
+                          color: AppPalette.ink,
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                       decoration: BoxDecoration(
-                        color: AppPalette.warningSurface,
+                        color: AppPalette.infoSurface,
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: AppPalette.duoYellow),
                       ),
                       child: Text(
                         '$playerElo ELO',
                         style: AppTypography.number.copyWith(
-                          color: AppPalette.duoYellowShadow,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w900,
+                          color: AppPalette.duoBlue,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
                 Text(
                   tier == EloTier.legend
-                      ? 'Sommet national atteint : défends ton trône !'
-                      : 'Gagne des duels classés pour monter de division.',
-                  style: AppTypography.body.copyWith(fontSize: 13),
+                      ? 'Sommet national atteint'
+                      : 'Gagne des duels pour monter de division',
+                  style: AppTypography.body.copyWith(fontSize: 12.5),
                 ),
               ],
             ),
@@ -173,19 +169,16 @@ class _PodiumColumn extends StatelessWidget {
         Container(
           height: height,
           decoration: BoxDecoration(
-            color: AppPalette.panelRaised,
+            color: crownColor.withValues(alpha: 0.12),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
-            border: Border.all(color: crownColor, width: 2),
-            boxShadow: [
-              BoxShadow(color: AppPalette.bezelOf(crownColor, 0.14), offset: const Offset(0, 3)),
-            ],
+            border: Border.all(color: crownColor.withValues(alpha: 0.45), width: 1.0),
           ),
           alignment: Alignment.center,
           child: Text(
             '#$rank',
             style: AppTypography.number.copyWith(
               color: crownColor,
-              fontSize: 22,
+              fontSize: 21,
               fontWeight: FontWeight.w900,
             ),
           ),

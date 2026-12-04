@@ -38,8 +38,8 @@ ThemeData buildAppTheme() {
       backgroundColor: AppPalette.panelRaised,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppPalette.border, width: 1.5),
+        borderRadius: BorderRadius.circular(22),
+        side: const BorderSide(color: AppPalette.border, width: 1.0),
       ),
     ),
     inputDecorationTheme: _inputTheme(),
@@ -54,19 +54,22 @@ ThemeData buildAppTheme() {
 
 InputDecorationTheme _inputTheme() {
   OutlineInputBorder border(Color color, [double width = 1.5]) => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: color, width: width),
       );
 
   return InputDecorationTheme(
     filled: true,
-    fillColor: AppPalette.panelRaised,
+    fillColor: AppPalette.panel,
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     hintStyle: AppTypography.body.copyWith(color: AppPalette.inkMute, fontSize: 14),
     labelStyle: AppTypography.body.copyWith(color: AppPalette.ink),
-    enabledBorder: border(AppPalette.border),
-    focusedBorder: border(AppPalette.move, 2.0),
-    errorBorder: border(AppPalette.loss),
-    focusedErrorBorder: border(AppPalette.loss, 2.0),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide.none,
+    ),
+    focusedBorder: border(AppPalette.move, 1.5),
+    errorBorder: border(AppPalette.loss, 1.5),
+    focusedErrorBorder: border(AppPalette.loss, 1.5),
   );
 }

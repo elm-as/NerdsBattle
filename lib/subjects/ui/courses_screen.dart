@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../design_system/app_palette.dart';
 import '../../design_system/app_typography.dart';
-import '../../design_system/widgets/pressable_button.dart';
+import '../../design_system/widgets/page_scaffolding.dart';
 import '../../design_system/widgets/responsive_content_frame.dart';
 import '../../profile/data/level_upgrade_repository.dart';
 import '../../profile/logic/profile_providers.dart';
@@ -12,27 +12,65 @@ import '../data/course_summary.dart';
 import '../data/subjects_registry.dart';
 import '../logic/subjects_providers.dart';
 import 'course_path_card.dart';
-import 'courses_filter_chips.dart';
+import 'subject_chips_bar.dart';
 
-/// Écran des cours et fiches mémos en parcours structuré façon Nomad / Mimo.
+/// Onglet Cours : parcours de chapitres de la matière active (partagée avec l'accueil),
+/// recherche, et accès direct fiche → quiz.
 class CoursesScreen extends ConsumerStatefulWidget {
-  const CoursesScreen({super.key});
+  const CoursesScreen({super.key, this.initialSubjectId});
+
+  /// Matière imposée par l'URL (`/courses?subject=physique`).
+  final String? initialSubjectId;
 
   @override
   ConsumerState<CoursesScreen> createState() => _CoursesScreenState();
 }
 
 class _CoursesScreenState extends ConsumerState<CoursesScreen> {
+  static const _guestLevels = [
+    ('terminale', 'Terminale'),
+    ('premiere', 'Première'),
+    ('seconde', 'Seconde'),
+    ('troisieme', '3ème'),
+    ('quatrieme', '4ème'),
+    ('cinquieme', '5ème'),
+    ('sixieme', '6ème'),
+  ];
+
   final _searchController = TextEditingController();
   String _guestSelectedLevel = 'terminale';
-  String _selectedSubjectId = 'maths';
   String _searchQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _applyRouteSubject();
+  }
+
+  @override
+  void didUpdateWidget(covariant CoursesScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialSubjectId != widget.initialSubjectId) _applyRouteSubject();
+  }
+
+  void _applyRouteSubject() {
+    final subjectId = widget.initialSubjectId;
+    if (subjectId == null || subjectId.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(selectedSubjectProvider.notifier).select(subjectId);
+    });
+  }
 
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
   }
+
+  void _clearSearch() => setState(() {
+        _searchController.clear();
+        _searchQuery = '';
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -42,17 +80,13 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
             ? profile.levelId!.trim().toLowerCase()
             : null;
     final effectiveLevel = lockedLevelId ?? _guestSelectedLevel;
-    final availableSubjects =
-        SubjectsRegistry.getSubjectsForLevel(effectiveLevel);
+    final availableSubjects = SubjectsRegistry.getSubjectsForLevel(effectiveLevel);
     final effectiveSubjectId =
-        availableSubjects.any((s) => s.id == _selectedSubjectId)
-            ? _selectedSubjectId
-            : (availableSubjects.isNotEmpty
-                ? availableSubjects.first.id
-                : 'maths');
+        resolveActiveSubject(ref.watch(selectedSubjectProvider), effectiveLevel).id;
 
     final query = (subjectId: effectiveSubjectId, levelId: effectiveLevel);
     final coursesAsync = ref.watch(subjectCoursesProvider(query));
+    final formattedLevel = LevelUpgradeRepository.formatLevelName(effectiveLevel);
 
     return Scaffold(
       backgroundColor: AppPalette.canvas,
@@ -61,65 +95,55 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _buildHeader(lockedLevelId, effectiveLevel),
+              AppPageHeader(
+                title: 'Cours',
+                subtitle: 'Lis la fiche, puis valide avec le quiz.',
+                trailing: lockedLevelId == null
+                    ? null
+                    : AppHeaderBadge(label: formattedLevel, icon: Icons.school_rounded),
+              ),
               _buildSearchBar(),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               if (lockedLevelId == null) ...[
-                GuestLevelChipsBar(
-                  selectedLevelId: _guestSelectedLevel,
-                  onSelectLevel: (levelId) =>
-                      setState(() => _guestSelectedLevel = levelId),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < _guestLevels.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 8),
+                        AppChip(
+                          label: _guestLevels[i].$2,
+                          color: AppPalette.ink,
+                          isSelected: _guestLevels[i].$1 == _guestSelectedLevel,
+                          onTap: () => setState(() => _guestSelectedLevel = _guestLevels[i].$1),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 8),
               ],
-              SubjectFilterChipsBar(
+              SubjectChipsBar(
                 subjects: availableSubjects,
                 selectedSubjectId: effectiveSubjectId,
-                onSelectSubject: (subjectId) =>
-                    setState(() => _selectedSubjectId = subjectId),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                onSelect: (id) => ref.read(selectedSubjectProvider.notifier).select(id),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 14),
               Expanded(
                 child: coursesAsync.when(
                   loading: () => const Center(
-                    child: CircularProgressIndicator(
-                      color: AppPalette.duoGreen,
-                      strokeWidth: 3,
-                    ),
+                    child: CircularProgressIndicator(color: AppPalette.duoGreen, strokeWidth: 3),
                   ),
-                  error: (_, _) => Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.wifi_off_rounded,
-                            size: 38,
-                            color: AppPalette.inkMute,
-                          ),
-                          const SizedBox(height: 10),
-                          const Text(
-                            'Impossible de charger les fiches pour le moment.',
-                            textAlign: TextAlign.center,
-                            style: AppTypography.body,
-                          ),
-                          const SizedBox(height: 14),
-                          PressableButton(
-                            label: 'Réessayer',
-                            tone: PressableTone.blue,
-                            onPressed: () =>
-                                ref.invalidate(subjectCoursesProvider(query)),
-                          ),
-                        ],
-                      ),
-                    ),
+                  error: (_, _) => AppEmptyState(
+                    icon: Icons.wifi_off_rounded,
+                    title: 'Fiches indisponibles',
+                    message: 'Vérifie ta connexion puis réessaie.',
+                    actionLabel: 'Réessayer',
+                    onAction: () => ref.invalidate(subjectCoursesProvider(query)),
                   ),
-                  data: (courses) => _buildCoursePath(
-                    courses,
-                    effectiveLevel,
-                    effectiveSubjectId,
-                  ),
+                  data: (courses) => _buildCoursePath(courses, formattedLevel, effectiveSubjectId),
                 ),
               ),
             ],
@@ -129,91 +153,26 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
     );
   }
 
-  Widget _buildHeader(String? lockedLevelId, String effectiveLevel) {
-    final formattedClass =
-        LevelUpgradeRepository.formatLevelName(effectiveLevel);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('PARCOURS DE RÉVISION', style: AppTypography.label),
-                SizedBox(height: 2),
-                Text('Cours & Fiches Mémos', style: AppTypography.display),
-              ],
-            ),
-          ),
-          if (lockedLevelId != null)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: AppPalette.successSurface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppPalette.duoGreen, width: 1.6),
-                boxShadow: const [
-                  BoxShadow(
-                    color: AppPalette.duoGreenShadow,
-                    offset: Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.school_rounded,
-                    size: 14,
-                    color: AppPalette.duoGreenShadow,
-                  ),
-                  const SizedBox(width: 5),
-                  Text(
-                    formattedClass,
-                    style: AppTypography.label.copyWith(
-                      color: AppPalette.duoGreenShadow,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildSearchBar() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: TextField(
         controller: _searchController,
-        onChanged: (value) =>
-            setState(() => _searchQuery = value.trim().toLowerCase()),
+        onChanged: (value) => setState(() => _searchQuery = value.trim().toLowerCase()),
         style: AppTypography.body.copyWith(color: AppPalette.ink),
+        textInputAction: TextInputAction.search,
         decoration: InputDecoration(
-          hintText: 'Rechercher un chapitre ou une notion...',
-          prefixIcon:
-              const Icon(Icons.search_rounded, color: AppPalette.inkMute, size: 20),
+          hintText: 'Rechercher un chapitre…',
+          isDense: true,
+          prefixIcon: const Icon(Icons.search_rounded, color: AppPalette.inkMute, size: 20),
           suffixIcon: _searchQuery.isEmpty
               ? null
               : IconButton(
-                  icon: const Icon(
-                    Icons.clear_rounded,
-                    color: AppPalette.inkMute,
-                    size: 18,
-                  ),
-                  onPressed: () => setState(() {
-                    _searchController.clear();
-                    _searchQuery = '';
-                  }),
+                  tooltip: 'Effacer',
+                  icon: const Icon(Icons.close_rounded, color: AppPalette.inkMute, size: 18),
+                  onPressed: _clearSearch,
                 ),
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         ),
       ),
     );
@@ -221,9 +180,10 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
 
   Widget _buildCoursePath(
     List<CourseSummary> courses,
-    String effectiveLevel,
+    String formattedLevel,
     String activeSubjectId,
   ) {
+    final activeSubject = SubjectsRegistry.findById(activeSubjectId);
     final filtered = _searchQuery.isEmpty
         ? courses
         : courses
@@ -232,40 +192,46 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
                 c.summary.toLowerCase().contains(_searchQuery))
             .toList();
 
-    final formattedLevel =
-        LevelUpgradeRepository.formatLevelName(effectiveLevel);
-    final activeSubject = SubjectsRegistry.findById(activeSubjectId);
-
+    if (courses.isEmpty) {
+      return AppEmptyState(
+        icon: activeSubject.icon,
+        color: activeSubject.flatColor,
+        title: 'Fiches en préparation',
+        message: 'Les chapitres de ${activeSubject.name} arrivent bientôt pour ta classe.',
+      );
+    }
     if (filtered.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            'Aucune fiche disponible pour cette recherche.',
-            textAlign: TextAlign.center,
-            style: AppTypography.body.copyWith(color: AppPalette.inkMute),
-          ),
-        ),
+      return AppEmptyState(
+        icon: Icons.search_off_rounded,
+        title: 'Aucun chapitre trouvé',
+        message: 'Aucun résultat pour « $_searchQuery » en ${activeSubject.shortName}.',
+        actionLabel: 'Effacer la recherche',
+        onAction: _clearSearch,
       );
     }
 
+    final totalMinutes = filtered.fold<int>(0, (sum, c) => sum + c.estimatedMinutes);
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      padding: const EdgeInsets.fromLTRB(20, 2, 20, 28),
       children: [
         UnitHeaderCard(
           subject: activeSubject,
           levelLabel: formattedLevel,
           chapterCount: filtered.length,
+          totalMinutes: totalMinutes,
+          onPractice: () => context.push('/battle?mode=solo&subject=${activeSubject.id}'),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         for (var i = 0; i < filtered.length; i++)
           CoursePathCard(
             index: i,
             isLast: i == filtered.length - 1,
             course: filtered[i],
-            subject: SubjectsRegistry.findById(filtered[i].subjectId),
+            subject: activeSubject,
             levelLabel: formattedLevel,
             onTap: () => context.push('/courses/${filtered[i].slug}'),
+            onQuiz: () => context.push('/quiz/${filtered[i].slug}?subject=${filtered[i].subjectId}'),
           ),
       ],
     );
