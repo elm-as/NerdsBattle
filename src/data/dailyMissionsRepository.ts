@@ -1,5 +1,6 @@
 import { AcademicLevelRules, BattleMode, BattleOutcome, EloCalculator } from '../logic/elo';
-import { getSubjectsForLevel } from './curriculum';
+import { findSubjectById, getSubjectsForLevel } from './curriculum';
+import { getSupabase } from '../lib/supabaseClient';
 
 export type DailyChallengeType =
   | 'win_subject_duel'
@@ -21,26 +22,6 @@ export interface DailyMissionModel {
   xpReward: number;
   isCompleted: boolean;
   isClaimed: boolean;
-}
-
-function getSupabaseConfig(): { url: string; anonKey: string } | null {
-  const env = (import.meta as unknown as { env?: Record<string, string> }).env;
-  const url = env?.VITE_SUPABASE_URL?.trim();
-  const anonKey = env?.VITE_SUPABASE_ANON_KEY?.trim();
-
-  if (
-    !url ||
-    !anonKey ||
-    url.includes('your-project.supabase.co') ||
-    anonKey === 'your-anon-key'
-  ) {
-    return null;
-  }
-
-  return {
-    url: url.replace(/\/+$/, ''),
-    anonKey,
-  };
 }
 
 export function getTodayDateKey(now = new Date()): string {
@@ -279,136 +260,108 @@ export function claimDailyMissionReward(params: {
   };
 }
 
-/**
- * Calls the Supabase RPC `get_or_assign_daily_missions` if available,
- * falling back seamlessly to deterministic class-matched missions.
- */
-export async function fetchOrAssignSupabaseDailyMissions(params: {
-  userId: string;
-  levelId: string;
-  existingMissions?: DailyMissionModel[];
-}): Promise<DailyMissionModel[]> {
-  const { userId, levelId, existingMissions = [] } = params;
-  const todayKey = getTodayDateKey();
+const CHALLENGE_TYPES: DailyChallengeType[] = [
+  'win_subject_duel',
+  'high_precision_duel',
+  'play_ranked_duels',
+];
 
-  const validExisting = existingMissions.filter(
-    (m) =>
-      m.dateKey === todayKey &&
-      AcademicLevelRules.resolveBaseLevel(m.levelId) ===
-        AcademicLevelRules.resolveBaseLevel(levelId)
-  );
-
-  const cfg = getSupabaseConfig();
-  const env = (import.meta as unknown as { env?: Record<string, string> }).env;
-  const rpcEnabled = env?.VITE_SUPABASE_DAILY_MISSIONS_RPC === 'true';
-
-  if (!cfg || !rpcEnabled) {
-    return validExisting.length === 3
-      ? validExisting
-      : generateDailyMissionsForStudent({ userId, levelId, dateKey: todayKey });
+/** Titre et sous-titre affichés, construits à partir du type de défi et de la matière. */
+export function describeDailyMission(
+  challengeType: DailyChallengeType,
+  subjectId: string,
+  levelId: string,
+  targetCount: number
+): { title: string; subtitle: string } {
+  const short = findSubjectById(subjectId).shortName;
+  switch (challengeType) {
+    case 'win_subject_duel':
+      return { title: `Duel ${short}`, subtitle: '1 victoire classée' };
+    case 'high_precision_duel':
+      return { title: `80% ${short}`, subtitle: 'Précision ≥ 80%' };
+    default:
+      return {
+        title: `${targetCount} duels classés`,
+        subtitle: AcademicLevelRules.formatLevelName(levelId),
+      };
   }
+}
 
-  try {
-    const res = await fetch(`${cfg.url}/rest/v1/rpc/get_or_assign_daily_missions`, {
-      method: 'POST',
-      headers: {
-        apikey: cfg.anonKey,
-        Authorization: `Bearer ${cfg.anonKey}`,
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({
-        p_user_id: userId,
-        p_level_id: levelId,
-      }),
-    });
-
-    if (res.ok) {
-      const rows = await res.json();
-      if (Array.isArray(rows) && rows.length > 0) {
-        return rows.map((r: Record<string, unknown>, idx: number) => ({
-          id: String(r.id ?? `mission-${todayKey}-${idx}`),
-          missionKey: String(r.mission_key ?? `daily_${idx}`),
-          dateKey: String(r.mission_date ?? todayKey),
-          title: String(r.title ?? 'Défi académique'),
-          subtitle: String(r.description ?? ''),
-          subjectId: AcademicLevelRules.normalizeSubjectId(
-            String(r.subject_id ?? 'maths')
-          ),
-          levelId: String(r.level_id ?? levelId),
-          challengeType: (r.challenge_type as DailyChallengeType) || 'win_subject_duel',
-          targetCount: Number(r.target_count ?? 1),
-          currentProgress: Number(r.current_progress ?? 0),
-          eloReward: Number(r.elo_reward ?? 12),
-          xpReward: Number(r.xp_reward ?? 40),
-          isCompleted: Boolean(r.is_completed),
-          isClaimed: Boolean(r.is_claimed),
-        }));
-      }
-    }
-  } catch {
-    // Fallback to deterministic local missions
-  }
-
-  return validExisting.length === 3
-    ? validExisting
-    : generateDailyMissionsForStudent({ userId, levelId, dateKey: todayKey });
+/** Convertit une ligne `daily_missions` du serveur en modèle d'affichage. */
+export function parseServerDailyMission(
+  row: Record<string, unknown>,
+  fallbackLevelId: string
+): DailyMissionModel | null {
+  const challengeType = row.challenge_type as DailyChallengeType;
+  if (!CHALLENGE_TYPES.includes(challengeType)) return null;
+  const subjectId = AcademicLevelRules.normalizeSubjectId(String(row.subject_id ?? 'maths'));
+  const levelId = String(row.level_id ?? fallbackLevelId);
+  const targetCount = Math.max(1, Number(row.target_count ?? 1));
+  return {
+    id: String(row.id),
+    missionKey: String(row.mission_key),
+    dateKey: String(row.mission_date ?? getTodayDateKey()),
+    ...describeDailyMission(challengeType, subjectId, levelId, targetCount),
+    subjectId,
+    levelId,
+    challengeType,
+    targetCount,
+    currentProgress: Number(row.current_progress ?? 0),
+    eloReward: Number(row.elo_reward ?? 0),
+    xpReward: Number(row.xp_reward ?? 0),
+    isCompleted: Boolean(row.is_completed),
+    isClaimed: Boolean(row.is_claimed),
+  };
 }
 
 /**
- * Syncs the claimed daily mission's Elo + XP reward to Supabase `profiles` (and invokes `claim_daily_mission_elo` RPC when enabled).
+ * Compte en ligne : missions du jour tirées et suivies par le serveur
+ * (la progression avance quand un duel classé est clos par le serveur).
+ * Renvoie `null` si le serveur est injoignable.
  */
-export async function syncClaimMissionEloToSupabase(params: {
-  userId: string;
-  playerTag?: string;
-  missionKey: string;
-  newElo: number;
-  newXp: number;
-}): Promise<void> {
-  const cfg = getSupabaseConfig();
-  if (!cfg) return;
-
-  const env = (import.meta as unknown as { env?: Record<string, string> }).env;
-  const rpcEnabled = env?.VITE_SUPABASE_DAILY_MISSIONS_RPC === 'true';
-
-  try {
-    if (rpcEnabled) {
-      const rpcRes = await fetch(`${cfg.url}/rest/v1/rpc/claim_daily_mission_elo`, {
-        method: 'POST',
-        headers: {
-          apikey: cfg.anonKey,
-          Authorization: `Bearer ${cfg.anonKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          p_user_id: params.userId,
-          p_mission_key: params.missionKey,
-        }),
-      });
-      if (rpcRes.ok) return;
-    }
-
-    if (params.playerTag) {
-      await fetch(
-        `${cfg.url}/rest/v1/profiles?player_tag=eq.${encodeURIComponent(
-          params.playerTag
-        )}`,
-        {
-          method: 'PATCH',
-          headers: {
-            apikey: cfg.anonKey,
-            Authorization: `Bearer ${cfg.anonKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            elo: params.newElo,
-            total_xp: params.newXp,
-            updated_at: new Date().toISOString(),
-          }),
-        }
-      );
-    }
-  } catch {
-    // Non-blocking sync
+export async function fetchServerDailyMissions(
+  levelId: string
+): Promise<DailyMissionModel[] | null> {
+  const sb = getSupabase();
+  if (!sb) return null;
+  const { data, error } = await sb.rpc('get_or_assign_daily_missions');
+  if (error || !Array.isArray(data)) {
+    console.warn('[missions] chargement serveur impossible :', error?.message);
+    return null;
   }
+  const missions = data
+    .map((row) => parseServerDailyMission(row as Record<string, unknown>, levelId))
+    .filter((m): m is DailyMissionModel => m !== null);
+  return missions.length > 0 ? missions : null;
+}
+
+export type ServerClaimResult =
+  | { status: 'claimed'; eloReward: number; xpReward: number; newElo: number; newXp: number }
+  | { status: 'not_found' | 'incomplete' | 'already_claimed' };
+
+/** Réclame la récompense d'une mission auprès du serveur, seul juge de la complétion. */
+export async function claimServerDailyMission(
+  missionKey: string
+): Promise<ServerClaimResult | null> {
+  const sb = getSupabase();
+  if (!sb) return null;
+  const { data, error } = await sb.rpc('claim_daily_mission', { p_mission_key: missionKey });
+  if (error || !data || typeof data !== 'object') {
+    console.warn('[missions] réclamation serveur impossible :', error?.message);
+    return null;
+  }
+  const d = data as Record<string, unknown>;
+  if (d.status === 'claimed') {
+    return {
+      status: 'claimed',
+      eloReward: Number(d.elo_reward ?? 0),
+      xpReward: Number(d.xp_reward ?? 0),
+      newElo: Number(d.new_elo ?? 0),
+      newXp: Number(d.new_xp ?? 0),
+    };
+  }
+  if (d.status === 'not_found' || d.status === 'incomplete' || d.status === 'already_claimed') {
+    return { status: d.status };
+  }
+  return null;
 }

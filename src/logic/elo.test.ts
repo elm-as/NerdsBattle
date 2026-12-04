@@ -38,6 +38,7 @@ import {
   generateDailyMissionsForStudent,
   advanceDailyMissionsAfterBattle,
   claimDailyMissionReward,
+  parseServerDailyMission,
 } from '../data/dailyMissionsRepository';
 import { filterCoursesForClassAndSubject } from '../data/syllabusRepository';
 import { getCoursesForClassAndSubject, OFFICIAL_COURSES } from '../data/curriculum';
@@ -679,4 +680,33 @@ test('filterCoursesForClassAndSubject enforces strict per-level course isolation
   );
 });
 
+test('missions du jour : lecture des lignes renvoyées par le serveur', () => {
+  const mission = parseServerDailyMission(
+    {
+      id: 'b1c2',
+      mission_key: 'daily_ranked_marathon',
+      mission_date: '2026-12-04',
+      subject_id: 'histoire_geo',
+      level_id: 'terminale-c',
+      challenge_type: 'play_ranked_duels',
+      target_count: 2,
+      current_progress: 1,
+      elo_reward: 18,
+      xp_reward: 60,
+      is_completed: false,
+      is_claimed: false,
+    },
+    'terminale-c'
+  );
+  assert.ok(mission);
+  assert.equal(mission.subjectId, 'histoire');
+  assert.equal(mission.title, '2 duels classés');
+  assert.equal(mission.currentProgress, 1);
+  assert.equal(mission.targetCount, 2);
 
+  // Un type de défi inconnu est ignoré plutôt qu'affiché de travers.
+  assert.equal(
+    parseServerDailyMission({ id: 'x', mission_key: 'x', challenge_type: 'autre' }, 'terminale-c'),
+    null
+  );
+});

@@ -44,8 +44,8 @@ import {
   generateDailyMissionsForStudent,
   advanceDailyMissionsAfterBattle,
   claimDailyMissionReward,
-  fetchOrAssignSupabaseDailyMissions,
-  syncClaimMissionEloToSupabase,
+  fetchServerDailyMissions,
+  claimServerDailyMission,
   getTodayDateKey,
 } from '../data/dailyMissionsRepository';
 import { getSupabase } from '../lib/supabaseClient';
@@ -417,37 +417,38 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     );
   }, []);
 
-  // Refresh daily missions if student changes class or a new day begins
+  // Compte en ligne : missions tirées et suivies par le serveur.
+  const refreshDailyMissions = useCallback(async () => {
+    if (!accountId) return;
+    const missions = await fetchServerDailyMissions(
+      profile?.levelId ?? INITIAL_STUDENT_PROFILE.levelId
+    );
+    if (missions) setDailyMissions(missions);
+  }, [accountId, profile?.levelId]);
+
+  // Nouvelle journée, changement de classe ou de compte : on recharge les missions.
   useEffect(() => {
+    if (accountId) {
+      void refreshDailyMissions();
+      return;
+    }
     const activeLevel = profile?.levelId ?? INITIAL_STUDENT_PROFILE.levelId;
     const activeUserId = profile?.id ?? INITIAL_STUDENT_PROFILE.id;
     const today = getTodayDateKey();
-
-    let cancelled = false;
-    fetchOrAssignSupabaseDailyMissions({
-      userId: activeUserId,
-      levelId: activeLevel,
-      existingMissions: dailyMissions,
-    }).then((resolved) => {
-      if (!cancelled) {
-        setDailyMissions((prev) => {
-          const prevMatches =
-            prev.length === 3 &&
-            prev.every(
-              (m) =>
-                m.dateKey === today &&
-                AcademicLevelRules.resolveBaseLevel(m.levelId) ===
-                  AcademicLevelRules.resolveBaseLevel(activeLevel)
-            );
-          return prevMatches ? prev : resolved;
-        });
-      }
+    setDailyMissions((prev) => {
+      const prevMatches =
+        prev.length === 3 &&
+        prev.every(
+          (m) =>
+            m.dateKey === today &&
+            AcademicLevelRules.resolveBaseLevel(m.levelId) ===
+              AcademicLevelRules.resolveBaseLevel(activeLevel)
+        );
+      return prevMatches
+        ? prev
+        : generateDailyMissionsForStudent({ userId: activeUserId, levelId: activeLevel, dateKey: today });
     });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [profile?.id, profile?.levelId]);
+  }, [accountId, profile?.id, profile?.levelId, refreshDailyMissions]);
 
   useEffect(() => {
     let active = true;
@@ -793,7 +794,10 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     };
     setRecentDuels((prev) => [newRecord, ...prev.slice(0, 19)]);
 
-    if (integrityReport.status !== 'disqualified') {
+    if (accountId) {
+      // Le serveur a fait avancer les missions en clôturant le duel classé.
+      if (serverElo) void refreshDailyMissions();
+    } else if (integrityReport.status !== 'disqualified') {
       const precisionPercent = Math.round(
         (playerScore / Math.max(1, totalQuestions)) * 100
       );
@@ -827,18 +831,27 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     setDailyMissions(result.updatedMissions);
+
+    if (accountId) {
+      // Affichage immédiat, puis le serveur tranche et donne les vrais totaux.
+      const missionKey = result.claimedMission.missionKey;
+      void claimServerDailyMission(missionKey).then((server) => {
+        if (server?.status === 'claimed') {
+          setProfile((prev) =>
+            prev ? { ...prev, elo: server.newElo, totalXp: server.newXp } : prev
+          );
+        } else {
+          void refreshDailyMissions();
+        }
+      });
+      return result.eloReward;
+    }
+
     if (profile) {
       setProfile({
         ...profile,
         elo: result.newElo,
         totalXp: result.newXp,
-      });
-      syncClaimMissionEloToSupabase({
-        userId: profile.id,
-        playerTag: profile.playerTag,
-        missionKey: result.claimedMission.missionKey,
-        newElo: result.newElo,
-        newXp: result.newXp,
       });
     }
 
