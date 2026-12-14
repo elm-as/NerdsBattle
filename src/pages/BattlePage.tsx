@@ -1,3 +1,4 @@
+import { BottomSheet } from '../components/Sheets';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
@@ -1101,10 +1102,10 @@ export const BattlePage: React.FC = () => {
       {latestAlert && (
         <div
           role="alert"
-          className="px-4 py-2.5 rounded-xl bg-[#FEF2F2] border-2 border-[#FCA5A5] text-[#991B1B] text-xs font-semibold flex items-center justify-between gap-2"
+          className="px-4 py-3 rounded-2xl bg-[#FFE9E4] text-coral-ink text-sm font-semibold flex items-center justify-between gap-2"
         >
           <div className="flex items-center gap-2 min-w-0">
-            <ShieldAlert className="w-4 h-4 text-[#DC2626] shrink-0" />
+            <ShieldAlert className="w-4 h-4 shrink-0" />
             <span className="truncate">
               NerdsShield ({totalStrikes}/{ANTI_CHEAT_THRESHOLDS.maxStrikesBeforeDisqualification}) : {latestAlert}
             </span>
@@ -1120,13 +1121,13 @@ export const BattlePage: React.FC = () => {
         aria-label="Question officielle du duel"
         className="bg-white rounded-3xl overflow-hidden"
       >
-        <div className="px-4 sm:px-6 pt-3.5 pb-3 space-y-3 border-b border-[#ECEBF2]">
+        <div className="px-4 sm:px-6 pt-4 space-y-3.5">
           <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 min-w-0 text-xs">
-              <span className="px-2 py-0.5 rounded-md bg-[#ECEBF2] font-bold text-[#17142A] shrink-0">
+            <div className="flex items-center gap-2 min-w-0 text-sm">
+              <span className="px-3 py-1 rounded-full bg-brand-soft font-bold text-[#4327D9] shrink-0">
                 {subject.shortName}
               </span>
-              <span className="text-[#6A6680] truncate">
+              <span className="text-muted truncate">
                 {currentQuestion.chapterRef || 'Programme officiel'}
               </span>
             </div>
@@ -1137,17 +1138,12 @@ export const BattlePage: React.FC = () => {
                 onClick={() => setShowShieldModal(true)}
                 title="Voir les protections anti-triche"
                 aria-label={`Protection anti-triche : ${liveIntegrityPercent} %`}
-                className={`w-7 h-7 rounded-lg border inline-flex items-center justify-center cursor-pointer transition-colors ${
-                  totalStrikes === 0
-                    ? 'bg-[#F4F1FF] border-[#DCD3FF] text-[#5B3DF5]'
-                    : 'bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]'
+                className={`w-9 h-9 rounded-full inline-flex items-center justify-center cursor-pointer transition-colors ${
+                  totalStrikes === 0 ? 'bg-paper text-muted' : 'bg-[#FFE9E4] text-coral-ink'
                 }`}
               >
-                {totalStrikes === 0 ? <ShieldCheck className="w-3.5 h-3.5" /> : <ShieldAlert className="w-3.5 h-3.5" />}
+                {totalStrikes === 0 ? <ShieldCheck className="w-4 h-4" /> : <ShieldAlert className="w-4 h-4" />}
               </button>
-              <span className="font-mono text-xs font-bold text-[#17142A] tabular-nums">
-                Question {currentIndex + 1}/{questions.length}
-              </span>
             </div>
           </div>
           <QuestionTimer
@@ -1194,7 +1190,7 @@ export const BattlePage: React.FC = () => {
                   onClick={(e) => handleSelectAnswer(idx, e.nativeEvent.isTrusted)}
                   className={`w-full min-h-[60px] flex items-center gap-3.5 px-4 py-3 rounded-[18px] border-2 text-left text-base font-medium transition-all cursor-pointer disabled:cursor-default ${cardClasses}`}
                 >
-                  <span className="w-7 h-7 rounded-[9px] bg-white font-mono text-xs font-bold text-[#4A4660] flex items-center justify-center shrink-0">
+                  <span className="w-8 h-8 rounded-full bg-white font-display text-sm font-extrabold text-muted flex items-center justify-center shrink-0">
                     {letter}
                   </span>
                   <span className="flex-1">
@@ -1213,8 +1209,8 @@ export const BattlePage: React.FC = () => {
         </div>
 
         {verdictPending && (
-          <div className="px-4 sm:px-6 py-3 border-t border-[#E6E4EE] bg-[#F7F6FB] flex items-center gap-2 text-xs font-semibold text-[#4A4660]">
-            <Loader2 className="w-4 h-4 animate-spin text-[#5B3DF5]" aria-hidden />
+          <div className="px-4 sm:px-6 pb-5 flex items-center gap-2 text-sm font-semibold text-muted">
+            <Loader2 className="w-4 h-4 animate-spin text-brand" aria-hidden />
             Vérification de ta réponse par le serveur…
           </div>
         )}
@@ -1230,7 +1226,7 @@ export const BattlePage: React.FC = () => {
                 data-testid="battle-next-button"
                 onClick={handleAdvanceQuestion}
                 disabled={awaitingOpponent}
-                className="w-full sm:w-auto min-h-[46px] px-6 py-2.5 bg-[#17142A] hover:bg-[#3A3555] text-white text-sm font-display font-bold rounded-xl transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer disabled:cursor-wait disabled:opacity-80"
+                className="nb-btn nb-btn-ink w-full sm:w-auto whitespace-nowrap disabled:cursor-wait disabled:opacity-80"
               >
                 {awaitingOpponent ? (
                   <>
@@ -1251,133 +1247,68 @@ export const BattlePage: React.FC = () => {
         )}
       </section>
 
-      {/* Clean Tactile NerdsShield Modal */}
-      {showShieldModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#17142A]/50 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Protections Anti-Triche NerdsShield"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowShieldModal(false);
-          }}
-        >
-          <div className="w-full max-w-sm bg-white border border-[#E6E4EE] rounded-3xl overflow-hidden">
-            <div className="px-4 py-3.5 bg-[#F7F6FB] border-b border-[#E6E4EE] flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
-                <div className="w-8 h-8 rounded-xl bg-[#ECE8FF] text-[#5B3DF5] flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-4 h-4" />
+      <BottomSheet isOpen={showShieldModal} onClose={() => setShowShieldModal(false)} title="Partie équitable">
+        <div className="space-y-4">
+          <p className="text-muted">Pour que chaque Elo soit mérité, la partie surveille trois choses :</p>
+          <ul className="space-y-2">
+            {[
+              ['Tu restes sur l’écran', 'Changer d’onglet pendant une question compte comme une alerte.'],
+              ['Réponses mélangées', 'Chaque joueur voit les réponses dans un ordre différent.'],
+              ['Rythme naturel', 'Les réponses trop rapides ou automatiques sont repérées.'],
+            ].map(([title, desc]) => (
+              <li key={title} className="flex gap-3 p-3.5 rounded-2xl bg-paper">
+                <ShieldCheck className="w-5 h-5 text-brand shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-bold">{title}</div>
+                  <div className="text-sm text-muted">{desc}</div>
                 </div>
-                <div className="min-w-0 flex-1 overflow-hidden">
-                  <h2 className="font-display font-extrabold text-sm text-[#17142A] truncate leading-tight">
-                    NerdsShield
-                  </h2>
-                  <p className="text-[11px] text-[#6A6680] truncate leading-tight mt-0.5">
-                    Protection anti-triche active
-                  </p>
-                </div>
-              </div>
-              <span className="px-2 py-1 rounded-lg bg-[#F4F1FF] border border-[#DCD3FF] font-mono text-[11px] font-extrabold text-[#5B3DF5] shrink-0 whitespace-nowrap">
-                {liveIntegrityPercent}%
-              </span>
-            </div>
-
-            <div className="p-4 space-y-2.5">
-              <div className="space-y-1.5">
-                <div className="p-2.5 rounded-2xl bg-[#F7F6FB] border border-[#E6E4EE] flex items-center gap-2.5">
-                  <Lock className="w-4 h-4 text-[#5B3DF5] shrink-0" />
-                  <div className="min-w-0 flex-1 overflow-hidden">
-                    <div className="font-display font-bold text-xs text-[#17142A] truncate">
-                      Focus d’onglet verrouillé
-                    </div>
-                    <div className="text-[11px] text-[#6A6680] truncate">
-                      Sortie d’écran détectée en direct
-                    </div>
-                  </div>
-                </div>
-                <div className="p-2.5 rounded-2xl bg-[#F7F6FB] border border-[#E6E4EE] flex items-center gap-2.5">
-                  <Lock className="w-4 h-4 text-[#5B3DF5] shrink-0" />
-                  <div className="min-w-0 flex-1 overflow-hidden">
-                    <div className="font-display font-bold text-xs text-[#17142A] truncate">
-                      Anti-copie & options mélangées
-                    </div>
-                    <div className="text-[11px] text-[#6A6680] truncate">
-                      Ordre des réponses unique par joueur
-                    </div>
-                  </div>
-                </div>
-                <div className="p-2.5 rounded-2xl bg-[#F7F6FB] border border-[#E6E4EE] flex items-center gap-2.5">
-                  <Lock className="w-4 h-4 text-[#5B3DF5] shrink-0" />
-                  <div className="min-w-0 flex-1 overflow-hidden">
-                    <div className="font-display font-bold text-xs text-[#17142A] truncate">
-                      Cadence & anti-boosting
-                    </div>
-                    <div className="text-[11px] text-[#6A6680] truncate">
-                      Contrôle de vitesse et d’équité Elo
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between text-[11px] font-mono font-bold text-[#6A6680] px-1">
-                <span>
-                  Alertes : {totalStrikes}/{ANTI_CHEAT_THRESHOLDS.maxStrikesBeforeDisqualification}
-                </span>
-                <span>Max 3 alertes</span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setShowShieldModal(false)}
-                className="w-full h-10 bg-[#17142A] hover:bg-[#3A3555] text-white font-display font-bold text-xs rounded-xl cursor-pointer transition-colors"
-              >
-                Fermer
-              </button>
-            </div>
+              </li>
+            ))}
+          </ul>
+          <div className={`p-3.5 rounded-2xl text-sm font-semibold ${totalStrikes === 0 ? 'bg-[#E3F6EC] text-ok' : 'bg-[#FFE9E4] text-coral-ink'}`}>
+            {totalStrikes === 0
+              ? 'Aucune alerte pour l’instant.'
+              : `${totalStrikes} alerte${totalStrikes > 1 ? 's' : ''} sur ${ANTI_CHEAT_THRESHOLDS.maxStrikesBeforeDisqualification}.`}
           </div>
-        </div>
-      )}
-
-      {/* Quit Confirmation Dialog */}
-      {showQuitConfirm && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#17142A]/50 p-4"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-sm bg-white rounded-[28px] p-6 space-y-4">
-            <h2 className="text-base font-bold text-[#17142A]">
-              Quitter la partie en cours ?
-            </h2>
-            <p className="text-sm text-[#4A4660]">
-              {mode === BattleMode.solo
-                ? 'Ton entraînement en cours sera interrompu (sans perte de points Elo).'
-                : isOnlineMatch
-                ? 'Abandonner un duel en ligne compte comme une défaite par forfait : ton adversaire gagne et tu perds des points Elo.'
-                : 'Tout abandon en duel classé compte comme un forfait.'}
-            </p>
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowQuitConfirm(false)}
-                className="px-4 py-2 text-xs font-semibold text-[#5B3DF5] hover:underline"
-              >
-                Rester en jeu
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (onlineRoomRef.current) leaveOnlineRoom(true);
-                  navigate('/');
-                }}
-                className="px-4 py-2 bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-semibold rounded-lg"
-              >
-                Abandonner
-              </button>
-            </div>
+          <div className="text-sm text-muted space-y-1">
+            <div>1 alerte : tes gains d’Elo sont divisés par deux.</div>
+            <div>2 alertes : tu ne gagnes plus d’Elo sur ce duel.</div>
+            <div>{ANTI_CHEAT_THRESHOLDS.maxStrikesBeforeDisqualification} alertes : défaite par forfait, avec pénalité.</div>
           </div>
+          <button type="button" onClick={() => setShowShieldModal(false)} className="nb-btn nb-btn-ink w-full">
+            Compris
+          </button>
         </div>
-      )}
+      </BottomSheet>
+
+      <BottomSheet
+        isOpen={showQuitConfirm}
+        onClose={() => setShowQuitConfirm(false)}
+        title={mode === BattleMode.solo ? 'Arrêter l’entraînement ?' : 'Abandonner le duel ?'}
+      >
+        <div className="space-y-4">
+          <p className="text-muted">
+            {mode === BattleMode.solo
+              ? 'Rien n’est perdu : l’entraînement ne compte pas pour ton Elo.'
+              : isOnlineMatch
+              ? 'Un abandon compte comme une défaite : ton adversaire gagne et tu perds des points Elo.'
+              : 'Un abandon en duel classé compte comme une défaite.'}
+          </p>
+          <button type="button" onClick={() => setShowQuitConfirm(false)} className="nb-btn nb-btn-primary w-full">
+            Continuer à jouer
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (onlineRoomRef.current) leaveOnlineRoom(true);
+              navigate('/');
+            }}
+            className="w-full h-12 rounded-2xl font-bold text-coral-ink cursor-pointer"
+          >
+            {mode === BattleMode.solo ? 'Arrêter' : 'Abandonner'}
+          </button>
+        </div>
+      </BottomSheet>
     </div>
   );
 };

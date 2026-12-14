@@ -1,4 +1,6 @@
 import React, { useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
+import { Bitou } from './Bitou';
 import {
   X,
   Search,
@@ -7,7 +9,7 @@ import {
   Clock,
   AlertCircle,
   Copy,
-  Users,
+  Loader2,
 } from 'lucide-react';
 import { describeFriendAction } from '../data/friendsRepository';
 import { useAppState, FriendModel } from '../context/AppStateContext';
@@ -61,7 +63,8 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
         elo: p.elo,
         levelId: p.levelId,
         schoolName: p.schoolName,
-        isOnline: true,
+        // Présence non vérifiée : pas de point « en ligne ».
+        isOnline: false,
       })),
     [topPlayers]
   );
@@ -227,92 +230,38 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
     return 'none';
   };
 
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#17142A]/50 p-0 sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="user-search-modal-title"
-    >
-      <div className="w-full max-w-md bg-white border-t-2 sm:border border-[#E6E4EE] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
-        {/* Modal Header */}
-        <div className="px-4 py-3.5 border-b border-[#ECEBF2] bg-[#F7F6FB] flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-2xl bg-[#ECE8FF] text-[#5B3DF5] flex items-center justify-center shrink-0">
-              <UserPlus className="w-4 h-4 stroke-[2.3]" />
-            </div>
-            <div className="min-w-0">
-              <h2
-                id="user-search-modal-title"
-                className="font-display font-extrabold text-sm sm:text-base text-[#17142A] truncate"
-              >
-                Rechercher un élève
-              </h2>
-              <p className="text-[11px] text-[#6A6680] whitespace-nowrap">
-                Par pseudo ou #Tag · Acceptation requise
-              </p>
-            </div>
-          </div>
+  const pill = 'h-10 px-4 rounded-full text-sm font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer';
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fermer la recherche"
-            className="w-9 h-9 rounded-xl bg-white border border-[#E6E4EE] text-[#6A6680] hover:text-[#17142A] flex items-center justify-center shrink-0 cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Modal Body */}
-        <div className="p-4 space-y-3.5 overflow-y-auto">
-          {/* Current User Identity Reminder (Self-Friending Guard Context) */}
-          <div className="px-3 py-2 rounded-xl bg-[#F7F6FB] border border-[#E6E4EE] flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <span className="text-[10px] font-bold uppercase text-[#6A6680] block">
-                Ton identité (non ajoutable)
-              </span>
-              <div className="text-xs font-display font-bold text-[#17142A] truncate">
-                {profile.name}{' '}
-                <span className="font-mono text-[11px] text-[#5B3DF5]">
-                  #{profile.playerTag}
-                </span>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={handleCopyOwnIdentity}
-              className="h-8 px-2.5 rounded-lg bg-white border border-[#E6E4EE] hover:bg-[#ECEBF2] text-[11px] font-bold text-[#17142A] inline-flex items-center gap-1 shrink-0 cursor-pointer"
-            >
-              {copiedOwnTag ? (
-                <>
-                  <Check className="w-3 h-3 text-[#5B3DF5]" />
-                  <span>Copié</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3 h-3 text-[#6A6680]" />
-                  <span>Copier</span>
-                </>
-              )}
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="user-search-modal-title">
+      <button type="button" aria-label="Fermer" onClick={onClose} className="absolute inset-0 bg-ink/50 nb-fade cursor-default" />
+      <div className="relative w-full max-w-[480px] bg-white rounded-t-[32px] sm:rounded-[32px] flex flex-col max-h-[90dvh] nb-sheet">
+        <div className="px-5 pt-3 pb-3">
+          <div className="mx-auto w-10 h-1.5 rounded-full bg-line mb-3" aria-hidden />
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="user-search-modal-title" className="font-display font-extrabold text-2xl">Trouver un camarade</h2>
+            <button type="button" onClick={onClose} aria-label="Fermer la recherche" className="w-11 h-11 rounded-full bg-paper flex items-center justify-center shrink-0 cursor-pointer">
+              <X className="w-5 h-5" />
             </button>
           </div>
+        </div>
 
-          {/* Search Form by Username or Tag */}
+        <div className="px-5 pb-6 space-y-4 overflow-y-auto">
           <form onSubmit={handleSearchSubmit} className="flex gap-2">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[#6A6680] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-5 h-5 text-muted absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 data-testid="username-search-input"
                 aria-label="Rechercher par pseudo ou tag"
                 value={query}
+                autoFocus
                 onChange={(e) => {
                   setQuery(e.target.value);
                   setFeedback(null);
                 }}
-                placeholder="Pseudo (ex. Elmas, Dayana, Sékou)…"
-                className="w-full min-h-[42px] pl-9 pr-8 py-2 bg-[#F7F6FB] border border-[#E6E4EE] rounded-xl text-xs sm:text-sm text-[#17142A] focus:outline-none focus:border-[#5B3DF5]"
+                placeholder="Pseudo ou tag"
+                className="w-full h-13 pl-12 pr-10 bg-paper border-2 border-paper rounded-2xl text-base outline-none focus:border-brand focus:bg-white"
               />
               {query && (
                 <button
@@ -323,193 +272,139 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
                     setRemoteResult(null);
                     setFeedback(null);
                   }}
-                  className="w-6 h-6 rounded-md text-[#6A6680] hover:text-[#17142A] absolute right-2 top-1/2 -translate-y-1/2 flex items-center justify-center cursor-pointer"
+                  className="w-8 h-8 rounded-full text-muted absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center justify-center cursor-pointer"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-4 h-4" />
                 </button>
               )}
             </div>
-            <button
-              type="submit"
-              disabled={isSearchingRemote}
-              className="min-h-[42px] px-3.5 bg-[#17142A] hover:bg-[#3A3555] text-white font-display font-bold text-xs rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              {isSearchingRemote ? '...' : 'Chercher'}
+            <button type="submit" disabled={isSearchingRemote} className="nb-btn nb-btn-ink shrink-0 px-5">
+              {isSearchingRemote ? <Loader2 className="w-5 h-5 animate-spin" aria-label="Recherche" /> : 'Chercher'}
             </button>
           </form>
 
-          {/* Self-Friending Prevention Banner */}
+          <div className="flex items-center justify-between gap-2 p-3 pl-4 rounded-2xl bg-brand-soft">
+            <div className="min-w-0 text-sm">
+              <span className="text-[#4327D9]">Ton tag : </span>
+              <span className="font-bold text-[#4327D9]">#{profile.playerTag}</span>
+            </div>
+            <button type="button" onClick={handleCopyOwnIdentity} className={`${pill} bg-white text-ink h-9`}>
+              {copiedOwnTag ? <Check className="w-4 h-4 text-ok" /> : <Copy className="w-4 h-4" />}
+              {copiedOwnTag ? 'Copié' : 'Copier'}
+            </button>
+          </div>
+
           {isSelfQueryMatch && (
-            <div
-              data-testid="self-friend-warning"
-              className="p-3 rounded-xl bg-[#FEF2F2] border border-[#FECACA] flex items-center gap-2.5 text-xs text-[#B91C1C]"
-            >
-              <AlertCircle className="w-4 h-4 shrink-0 text-[#DC2626]" />
-              <span className="font-semibold leading-snug">
-                C’est ton propre pseudo ({profile.name} · #{profile.playerTag}).
-                Tu ne peux pas t’envoyer une demande d’ami à toi-même.
-              </span>
+            <div data-testid="self-friend-warning" className="p-3.5 rounded-2xl bg-[#FFE9E4] flex items-center gap-2.5 text-sm text-coral-ink font-medium">
+              <AlertCircle className="w-5 h-5 shrink-0" />
+              C’est toi ! Cherche le pseudo d’un autre élève.
             </div>
           )}
 
-          {/* Action Feedback Banner */}
           {feedback && !isSelfQueryMatch && (
             <div
               data-testid="user-search-modal-feedback"
-              className={`px-3 py-2 rounded-xl border text-xs font-semibold flex items-center gap-2 ${
+              className={`p-3.5 rounded-2xl text-sm font-medium ${
                 feedback.type === 'success'
-                  ? 'bg-[#F4F1FF] border-[#DCD3FF] text-[#5B3DF5]'
+                  ? 'bg-[#E3F6EC] text-ok'
                   : feedback.type === 'error'
-                  ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
-                  : 'bg-[#FFFBEB] border-[#FDE68A] text-[#B45309]'
+                  ? 'bg-[#FFE9E4] text-coral-ink'
+                  : 'bg-[#FFF6D6] text-[#8A6A00]'
               }`}
             >
-              <span>{feedback.message}</span>
+              {feedback.message}
             </div>
           )}
 
-          {/* Results List */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between px-0.5">
-              <span className="font-display font-extrabold text-xs text-[#17142A] flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5 text-[#5B3DF5]" />
-                {query.trim()
-                  ? `Résultats (${localResults.length})`
-                  : 'Élèves suggérés'}
-              </span>
-              <span className="text-[10px] font-semibold text-[#6A6680]">
-                {AcademicLevelRules.formatLevelName(profile.levelId)} & National
-              </span>
+          <div className="space-y-2">
+            <div className="flex items-baseline justify-between px-1">
+              <span className="font-bold">{query.trim() ? `Résultats (${localResults.length})` : 'Élèves à défier'}</span>
+              <span className="text-sm text-muted">{AcademicLevelRules.formatLevelName(profile.levelId)}</span>
             </div>
 
             {localResults.length === 0 ? (
-              <div className="p-4 rounded-xl bg-[#F7F6FB] border border-dashed border-[#E6E4EE] text-center">
-                <p className="text-xs text-[#6A6680]">
-                  {isSelfQueryMatch
-                    ? 'Saisis le pseudo d’un autre camarade pour l’inviter.'
-                    : 'Aucun élève trouvé avec ce pseudo.'}
+              <div className="py-4 flex flex-col items-center text-center gap-2">
+                <Bitou size={80} searching />
+                <p className="text-sm text-muted max-w-xs">
+                  {isSelfQueryMatch ? 'Saisis le pseudo d’un camarade pour l’inviter.' : 'Personne avec ce pseudo. Essaie son tag, comme NERD-4821.'}
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-[#ECEBF2] border border-[#E6E4EE] rounded-xl bg-[#F7F6FB] overflow-hidden max-h-[260px] overflow-y-auto">
+              <ul className="space-y-1">
                 {localResults.map((candidate) => {
                   const rel = resolveRelationship(candidate);
                   return (
-                    <div
+                    <li
                       key={candidate.playerTag}
                       data-testid={`modal-user-row-${candidate.playerTag}`}
-                      className="px-2.5 py-2 flex items-center justify-between gap-2 hover:bg-white transition-colors"
+                      className="flex items-center gap-3 p-2 pr-1 rounded-2xl hover:bg-paper transition-colors"
                     >
-                      <div className="flex items-center gap-2 min-w-0 flex-1">
-                        <div className="relative shrink-0">
-                          <RankCrest
-                            elo={candidate.elo}
-                            size={24}
-                            showDivision={false}
-                          />
-                          <span
-                            className={`w-2 h-2 rounded-full border border-white absolute -bottom-0.5 -right-0.5 ${
-                              candidate.isOnline === true
-                                ? 'bg-[#16A34A]'
-                                : 'bg-[#8E8AA3]'
-                            }`}
-                          />
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="font-display font-bold text-xs text-[#17142A] truncate leading-tight">
-                              {candidate.name}
-                            </span>
-                            <span className="font-mono text-[10px] font-semibold text-[#6A6680] whitespace-nowrap shrink-0 leading-tight">
-                              #{candidate.playerTag}
-                            </span>
-                          </div>
-                          <div className="font-mono text-[10px] text-[#6A6680] whitespace-nowrap leading-tight mt-0.5">
-                            <span className="font-bold text-[#5B3DF5]">
-                              {candidate.elo} Elo
-                            </span>{' '}
-                            · {EloCalculator.formatFullRank(candidate.elo)}
-                          </div>
+                      <RankCrest elo={candidate.elo} size={36} showDivision={false} />
+                      <div className="min-w-0 flex-1">
+                        <div className="font-bold truncate leading-tight">{candidate.name}</div>
+                        <div className="text-sm text-muted truncate">
+                          {candidate.elo} Elo · {EloCalculator.formatFullRank(candidate.elo)}
                         </div>
                       </div>
-
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="shrink-0">
                         {rel === 'self' ? (
-                          <span className="px-2 py-1 rounded-lg bg-[#F1EFEA] text-[#6A6680] text-[10px] font-bold whitespace-nowrap">
-                            Toi-même
-                          </span>
+                          <span className={`${pill} bg-paper text-muted cursor-default`}>Toi</span>
                         ) : rel === 'friend' ? (
-                          <span className="px-2 py-1 rounded-lg bg-[#ECE8FF] text-[#5B3DF5] text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap">
-                            <Check className="w-3 h-3" />
-                            <span>Ami</span>
+                          <span className={`${pill} bg-[#E3F6EC] text-ok cursor-default`}>
+                            <Check className="w-4 h-4" />
+                            Ami
                           </span>
                         ) : rel === 'sent' ? (
                           <button
                             type="button"
                             onClick={() => {
                               const sentObj = friendRequestsSent.find(
-                                (r) =>
-                                  r.id === candidate.id ||
-                                  r.playerTag.toUpperCase() ===
-                                    candidate.playerTag.toUpperCase()
+                                (r) => r.id === candidate.id || r.playerTag.toUpperCase() === candidate.playerTag.toUpperCase()
                               );
                               if (sentObj) cancelFriendRequest(sentObj.id);
                             }}
-                            title="Cliquer pour annuler la demande"
-                            className="h-7 px-2 rounded-lg bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309] text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                            title="Annuler la demande"
+                            className={`${pill} bg-paper text-muted`}
                           >
-                            <Clock className="w-3 h-3" />
-                            <span>En attente</span>
+                            <Clock className="w-4 h-4" />
+                            Envoyée
                           </button>
                         ) : rel === 'received' ? (
                           <button
                             type="button"
                             onClick={() => {
                               const recObj = friendRequestsReceived.find(
-                                (r) =>
-                                  r.id === candidate.id ||
-                                  r.playerTag.toUpperCase() ===
-                                    candidate.playerTag.toUpperCase()
+                                (r) => r.id === candidate.id || r.playerTag.toUpperCase() === candidate.playerTag.toUpperCase()
                               );
                               if (recObj) acceptFriendRequest(recObj.id);
                             }}
-                            className="h-7 px-2.5 rounded-lg bg-[#5B3DF5] hover:bg-[#4327D9] text-white text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                            className={`${pill} bg-brand text-white`}
                           >
-                            <Check className="w-3 h-3" />
-                            <span>Accepter</span>
+                            <Check className="w-4 h-4" />
+                            Accepter
                           </button>
                         ) : (
                           <button
                             type="button"
                             data-testid={`modal-send-request-${candidate.playerTag}`}
                             onClick={() => handleInitiateRequest(candidate)}
-                            className="h-7 px-2.5 rounded-lg bg-[#5B3DF5] hover:bg-[#4327D9] text-white text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                            aria-label={`Ajouter ${candidate.name}`}
+                            className={`${pill} bg-brand-soft text-[#4327D9]`}
                           >
-                            <UserPlus className="w-3 h-3" />
-                            <span>Demander</span>
+                            <UserPlus className="w-4 h-4" />
+                            Ajouter
                           </button>
                         )}
                       </div>
-                    </div>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             )}
           </div>
         </div>
-
-        {/* Modal Footer */}
-        <div className="px-4 py-3 border-t border-[#ECEBF2] bg-[#F7F6FB] flex justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-[38px] px-4 py-1.5 rounded-xl bg-[#17142A] text-white font-display font-bold text-xs cursor-pointer"
-          >
-            Terminé
-          </button>
-        </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

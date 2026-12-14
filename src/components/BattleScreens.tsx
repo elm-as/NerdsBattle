@@ -3,7 +3,7 @@
  * correction immédiate et revue des réponses.
  */
 import React, { useState } from 'react';
-import { CheckCircle2, ChevronDown, Clock, Flag, MinusCircle, Wifi, XCircle } from 'lucide-react';
+import { CheckCircle2, ChevronDown, MinusCircle, Wifi, X, XCircle } from 'lucide-react';
 import type { QuizQuestion } from '../data/curriculum';
 import { EloCalculator } from '../logic/elo';
 import { MathText } from './MathText';
@@ -78,77 +78,63 @@ export function DuelScoreboard({
   const dots: DotState[] = Array.from({ length: total }, (_, i) =>
     i < answers.length ? (answers[i].correct ? 'right' : 'wrong') : i === currentIndex ? 'current' : 'todo'
   );
+  const segColor: Record<DotState, string> = {
+    right: 'bg-ok',
+    wrong: 'bg-coral',
+    current: 'bg-ink',
+    todo: 'bg-line',
+  };
 
   return (
-    <section
-      aria-label="Score du duel"
-      className="bg-white rounded-3xl px-4 pt-3.5 pb-3 space-y-2.5"
-    >
-      <div className="flex items-center gap-2">
-        {/* Élève */}
-        <div className="flex items-center gap-2 min-w-0 flex-1 basis-0">
-          <StudentAvatar name={player.name} avatarUrl={player.avatarUrl} size={36} />
-          <div className="min-w-0">
-            <div className="text-sm font-bold text-[#17142A] truncate leading-tight">Toi</div>
-            <div className="font-mono text-[11px] text-[#6A6680] tabular-nums truncate">{player.elo} Elo</div>
-          </div>
+    <section aria-label="Score du duel" className="space-y-3">
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onQuit}
+          aria-label="Quitter la partie"
+          className="w-11 h-11 shrink-0 rounded-full bg-white flex items-center justify-center text-muted hover:text-coral-ink cursor-pointer"
+        >
+          <X className="w-5 h-5" />
+        </button>
+        <div className="flex-1 flex gap-1.5" role="img" aria-label={`Question ${Math.min(currentIndex + 1, total)} sur ${total}`}>
+          {dots.map((d, i) => (
+            <span key={i} className={`h-2 flex-1 rounded-full transition-colors ${segColor[d]}`} />
+          ))}
         </div>
+        {isSolo && (
+          <span className="shrink-0 h-11 px-4 rounded-full bg-white inline-flex items-center font-display font-extrabold tabular-nums">
+            {player.score}
+            <span className="text-muted font-bold">/{total}</span>
+          </span>
+        )}
+      </div>
 
-        {/* Score */}
-        <div className="shrink-0 text-center px-1">
-          {isSolo ? (
-            <div className="font-mono text-2xl font-extrabold text-[#17142A] tabular-nums leading-none">
-              {player.score}
-              <span className="text-sm text-[#8E8AA3]">/{total}</span>
+      {!isSolo && (
+        <div className="bg-white rounded-3xl px-4 py-3 flex items-center gap-2">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1 basis-0">
+            <StudentAvatar name={player.name} avatarUrl={player.avatarUrl} size={40} />
+            <div className="min-w-0">
+              <div className="font-bold truncate leading-tight">Toi</div>
+              <div className="text-sm text-muted tabular-nums truncate">{player.elo} Elo</div>
             </div>
-          ) : (
-            <div className="font-mono text-2xl font-extrabold tabular-nums leading-none">
-              <span className="text-[#5B3DF5]">{player.score}</span>
-              <span className="text-[#D4D1E0] mx-1.5">:</span>
-              <span className="text-[#17142A]">{opponent.score}</span>
-            </div>
-          )}
-          <div className="text-[10px] font-bold uppercase tracking-wider text-[#8E8AA3] mt-1">
-            {isSolo ? 'Entraînement' : 'Score'}
           </div>
-        </div>
-
-        {/* Adversaire */}
-        <div className="flex items-center justify-end gap-2 min-w-0 flex-1 basis-0">
-          {!isSolo && (
-            <>
-              <div className="min-w-0 text-right">
-                <div className="text-sm font-bold text-[#17142A] truncate leading-tight">{opponent.name}</div>
-                <div className="font-mono text-[11px] text-[#6A6680] tabular-nums truncate">
-                  {EloCalculator.formatFullRank(opponent.elo)}
-                </div>
+          <div className="shrink-0 font-display font-extrabold text-3xl tabular-nums leading-none px-2">
+            <span className="text-brand">{player.score}</span>
+            <span className="text-line mx-1.5">:</span>
+            <span>{opponent.score}</span>
+          </div>
+          <div className="flex items-center justify-end gap-2.5 min-w-0 flex-1 basis-0">
+            <div className="min-w-0 text-right">
+              <div className="font-bold truncate leading-tight">{opponent.name}</div>
+              <div className="text-sm text-muted truncate flex items-center justify-end gap-1">
+                {isOnline && <Wifi className="w-3.5 h-3.5 text-brand shrink-0" aria-label="Duel en ligne" />}
+                <span className="truncate">{opponent.status}</span>
               </div>
-              <RankCrest elo={opponent.elo} size={32} />
-            </>
-          )}
+            </div>
+            <RankCrest elo={opponent.elo} size={36} />
+          </div>
         </div>
-      </div>
-
-      <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#ECEBF2]">
-        <ProgressDots states={dots} label="Tes réponses" />
-        <div className="flex items-center gap-2 min-w-0">
-          {!isSolo && (
-            <span className="flex items-center gap-1.5 text-[11px] text-[#6A6680] min-w-0">
-              {isOnline && <Wifi className="w-3 h-3 text-[#5B3DF5] shrink-0" aria-label="Duel en ligne" />}
-              <span className="truncate">{opponent.status}</span>
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={onQuit}
-            aria-label="Abandonner ou quitter la partie"
-            title="Quitter la partie"
-            className="w-7 h-7 shrink-0 inline-flex items-center justify-center text-[#8E8AA3] hover:text-[#DC2626] rounded-lg hover:bg-[#FEF2F2] transition-colors cursor-pointer"
-          >
-            <Flag className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
+      )}
     </section>
   );
 }
@@ -165,21 +151,20 @@ export function QuestionTimer({
   const ratio = Math.max(0, Math.min(1, secondsLeft / total));
   const urgent = secondsLeft <= 5 && !frozen;
   return (
-    <div className="flex items-center gap-2.5" role="timer" aria-label={`${secondsLeft} secondes restantes`}>
-      <div className="flex-1 h-2 rounded-full bg-[#E6E4EE] overflow-hidden">
+    <div className="flex items-center gap-3" role="timer" aria-label={`${secondsLeft} secondes restantes`}>
+      <div className="flex-1 h-2.5 rounded-full bg-paper overflow-hidden">
         <div
           className={`h-full rounded-full transition-[width] duration-1000 ease-linear ${
-            frozen ? 'bg-[#8E8AA3]' : urgent ? 'bg-[#DC2626]' : 'bg-[#5B3DF5]'
+            frozen ? 'bg-muted' : urgent ? 'bg-coral' : 'bg-brand'
           }`}
           style={{ width: `${ratio * 100}%` }}
         />
       </div>
       <span
-        className={`inline-flex items-center gap-1 font-mono text-sm font-bold tabular-nums w-12 justify-end ${
-          urgent ? 'text-[#DC2626] animate-pulse' : 'text-[#17142A]'
+        className={`font-display font-extrabold tabular-nums w-10 text-right ${
+          urgent ? 'text-coral-ink animate-pulse' : 'text-ink'
         }`}
       >
-        <Clock className="w-3.5 h-3.5" aria-hidden />
         {secondsLeft}s
       </span>
     </div>

@@ -1,20 +1,10 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import {
-  X,
-  Copy,
-  Check,
-  Users,
-  GraduationCap,
-  Award,
-  ShieldCheck,
-  FileText,
-  ArrowRight,
-  Lock,
-} from 'lucide-react';
+import { Check, ArrowRight } from 'lucide-react';
+import { BottomSheet } from './Sheets';
+import { Bitou } from './Bitou';
+import { haptic } from '../lib/haptics';
 import { useAppState } from '../context/AppStateContext';
 import { AcademicLevelRules } from '../logic/elo';
-import { findSubjectById } from '../data/curriculum';
 
 export { FriendRoomModal, RewardChestModal, StreakGoalModal } from './Sheets';
 
@@ -27,6 +17,8 @@ const PROOF_TYPES = [
 
 const SERIES_OPTIONS = ['C', 'D', 'A1', 'A2'];
 
+const FIELD = 'w-full h-13 px-4 bg-paper border-2 border-paper rounded-2xl text-base text-ink outline-none focus:border-brand focus:bg-white';
+
 export const LevelUpgradeModal: React.FC<{
   isOpen: boolean;
   onClose: () => void;
@@ -34,11 +26,11 @@ export const LevelUpgradeModal: React.FC<{
   const { profile, submitLevelUpgrade } = useAppState();
   const [proofType, setProofType] = useState(PROOF_TYPES[0]);
   const [selectedSerie, setSelectedSerie] = useState('C');
-  const [averageStr, setAverageStr] = useState('13.50');
-  const [schoolName, setSchoolName] = useState(profile?.schoolName ?? '');
+  const [averageStr, setAverageStr] = useState('');
+  const [schoolName, setSchoolName] = useState(profile?.schoolName === 'Non renseigné' ? '' : profile?.schoolName ?? '');
   const [error, setError] = useState<string | null>(null);
 
-  if (!isOpen || !profile) return null;
+  if (!profile) return null;
 
   const currentLevelId = profile.levelId || 'premiere-c';
   const nextBaseLevel = AcademicLevelRules.resolveNextAcademicLevel(currentLevelId);
@@ -52,204 +44,109 @@ export const LevelUpgradeModal: React.FC<{
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!nextBaseLevel) return;
-
     const avg = parseFloat(averageStr.replace(',', '.'));
-    if (isNaN(avg) || avg < 10.0 || avg > 20.0) {
-      setError('Le passage en classe supérieure requiert une moyenne annuelle comprise entre 10.00 et 20.00 / 20.');
+    if (isNaN(avg) || avg < 10 || avg > 20) {
+      setError('Indique ta moyenne annuelle : entre 10 et 20 pour passer en classe supérieure.');
       return;
     }
     if (!schoolName.trim()) {
-      setError('Veuillez indiquer le nom de votre établissement scolaire.');
+      setError('Indique le nom de ton établissement.');
       return;
     }
-
     submitLevelUpgrade({
       targetLevel: targetLevelId,
       documentName: `${proofType.replace(/\s+/g, '_')}.pdf`,
       schoolName: schoolName.trim(),
       annualAverage: avg,
     });
+    haptic('medium');
     onClose();
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#17142A]/50 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="upgrade-modal-title"
-    >
-      <div className="w-full max-w-lg bg-white rounded-[28px] overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E6E4EE] bg-[#F7F6FB]">
-          <div className="flex items-center gap-2.5">
-            <GraduationCap className="w-4 h-4 text-[#5B3DF5]" />
-            <h2 id="upgrade-modal-title" className="text-base font-bold text-[#17142A]">
-              Demande de passage en classe supérieure
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fermer"
-            className="p-1.5 text-[#6A6680] hover:text-[#17142A] rounded-lg"
-          >
-            <X className="w-4 h-4" />
-          </button>
+    <BottomSheet isOpen={isOpen} onClose={onClose} title={nextBaseLevel ? 'Passer en classe supérieure' : 'Tu es déjà au sommet'}>
+      {!nextBaseLevel ? (
+        <div className="text-center space-y-3 pt-2">
+          <div className="mx-auto w-fit"><Bitou size={88} /></div>
+          <p className="text-muted max-w-xs mx-auto">
+            La {AcademicLevelRules.formatLevelName(currentLevelId)} est la dernière classe avant le Bac. Il ne reste plus qu’à le décrocher.
+          </p>
+          <button type="button" onClick={onClose} className="nb-btn nb-btn-ink w-full">Compris</button>
         </div>
-
-        <div className="p-6">
-          {!nextBaseLevel ? (
-            <div className="py-6 text-center space-y-3">
-              <ShieldCheck className="w-10 h-10 text-[#5B3DF5] mx-auto" />
-              <h3 className="text-base font-bold text-[#17142A]">
-                Niveau terminal atteint ({AcademicLevelRules.formatLevelName(currentLevelId)})
-              </h3>
-              <p className="text-sm text-[#4A4660] max-w-sm mx-auto">
-                Tu évolues déjà en classe de Terminale, dernier palier officiel du programme secondaire avant le Baccalauréat.
-              </p>
-              <button
-                type="button"
-                onClick={onClose}
-                className="mt-2 px-4 py-2 bg-[#17142A] text-white text-xs font-semibold rounded-lg"
-              >
-                Fermer
-              </button>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="flex items-center gap-3 p-4 rounded-3xl bg-paper">
+            <div className="flex-1">
+              <div className="text-sm text-muted">Maintenant</div>
+              <div className="font-bold">{AcademicLevelRules.formatLevelName(currentLevelId)}</div>
             </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="flex items-center justify-between px-4 py-3 bg-[#F7F6FB] border border-[#E6E4EE] rounded-lg">
-                <div>
-                  <div className="text-[11px] text-[#6A6680]">Classe actuelle</div>
-                  <div className="text-sm font-bold text-[#17142A]">
-                    {AcademicLevelRules.formatLevelName(currentLevelId)}
-                  </div>
-                </div>
-                <ArrowRight className="w-4 h-4 text-[#5B3DF5]" />
-                <div className="text-right">
-                  <div className="text-[11px] text-[#5B3DF5]">Classe visée</div>
-                  <div className="text-sm font-bold text-[#5B3DF5]">
-                    {AcademicLevelRules.formatLevelName(targetLevelId)}
-                  </div>
-                </div>
-              </div>
+            <ArrowRight className="w-5 h-5 text-brand shrink-0" />
+            <div className="flex-1 text-right">
+              <div className="text-sm text-brand">Après validation</div>
+              <div className="font-bold text-brand">{AcademicLevelRules.formatLevelName(targetLevelId)}</div>
+            </div>
+          </div>
 
-              {requiresSerie && (
-                <div>
-                  <label className="block text-xs font-medium text-[#4A4660] mb-1.5">
-                    Série visée au lycée
-                  </label>
-                  <div className="grid grid-cols-4 gap-2">
-                    {SERIES_OPTIONS.map((serie) => (
-                      <button
-                        key={serie}
-                        type="button"
-                        onClick={() => setSelectedSerie(serie)}
-                        className={`py-2 px-3 text-xs font-semibold rounded-lg border transition-colors ${
-                          selectedSerie === serie
-                            ? 'bg-[#5B3DF5] text-white border-[#5B3DF5]'
-                            : 'bg-white text-[#17142A] border-[#E6E4EE] hover:bg-[#F3F2F8]'
-                        }`}
-                      >
-                        Série {serie}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <label
-                  htmlFor="proof-type-select"
-                  className="block text-xs font-medium text-[#4A4660] mb-1.5"
-                >
-                  Justificatif académique officiel
-                </label>
-                <div className="relative">
-                  <select
-                    id="proof-type-select"
-                    value={proofType}
-                    onChange={(e) => setProofType(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-[#F7F6FB] border border-[#E6E4EE] rounded-lg text-sm text-[#17142A] focus:outline-none focus:border-[#5B3DF5]"
+          {requiresSerie && (
+            <div className="space-y-1.5">
+              <div className="font-semibold text-sm">Ta série</div>
+              <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Série">
+                {SERIES_OPTIONS.map((serie) => (
+                  <button
+                    key={serie}
+                    type="button"
+                    role="radio"
+                    aria-checked={selectedSerie === serie}
+                    onClick={() => setSelectedSerie(serie)}
+                    className={`h-12 rounded-2xl font-bold cursor-pointer ${selectedSerie === serie ? 'bg-ink text-white' : 'bg-paper text-ink'}`}
                   >
-                    {PROOF_TYPES.map((pt) => (
-                      <option key={pt} value={pt}>
-                        {pt}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                    {serie}
+                  </button>
+                ))}
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="annual-average-input"
-                    className="block text-xs font-medium text-[#4A4660] mb-1.5"
-                  >
-                    Moyenne annuelle (/20)
-                  </label>
-                  <input
-                    id="annual-average-input"
-                    type="number"
-                    step="0.01"
-                    value={averageStr}
-                    onChange={(e) => {
-                      setAverageStr(e.target.value);
-                      setError(null);
-                    }}
-                    className="w-full px-3.5 py-2 bg-[#F7F6FB] border border-[#E6E4EE] rounded-lg font-mono text-sm text-[#17142A] tabular-nums focus:outline-none focus:border-[#5B3DF5]"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="upgrade-school-input"
-                    className="block text-xs font-medium text-[#4A4660] mb-1.5"
-                  >
-                    Établissement scolaire
-                  </label>
-                  <input
-                    id="upgrade-school-input"
-                    type="text"
-                    value={schoolName}
-                    onChange={(e) => {
-                      setSchoolName(e.target.value);
-                      setError(null);
-                    }}
-                    placeholder="Ex. Lycée Classique d'Abidjan"
-                    className="w-full px-3.5 py-2 bg-[#F7F6FB] border border-[#E6E4EE] rounded-lg text-sm text-[#17142A] focus:outline-none focus:border-[#5B3DF5]"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2.5 px-3.5 py-2.5 bg-[#F3F2F8] rounded-lg text-xs text-[#4A4660]">
-                <FileText className="w-4 h-4 text-[#5B3DF5] shrink-0" />
-                <span>
-                  Pièce jointe préparée : <strong className="text-[#17142A]">{proofType}.pdf</strong>
-                </span>
-              </div>
-
-              {error && <p className="text-xs text-[#DC2626] font-medium">{error}</p>}
-
-              <div className="pt-2 flex items-center justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="px-4 py-2 text-xs font-semibold text-[#4A4660] hover:text-[#17142A]"
-                >
-                  Annuler
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 bg-[#5B3DF5] hover:bg-[#4327D9] text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap"
-                >
-                  Transmettre mon dossier académique
-                </button>
-              </div>
-            </form>
+            </div>
           )}
-        </div>
-      </div>
-    </div>
+
+          <label className="block space-y-1.5">
+            <span className="font-semibold text-sm">Justificatif</span>
+            <select value={proofType} onChange={(e) => setProofType(e.target.value)} className={FIELD}>
+              {PROOF_TYPES.map((pt) => (
+                <option key={pt} value={pt}>{pt}</option>
+              ))}
+            </select>
+          </label>
+
+          <div className="grid grid-cols-[110px_1fr] gap-3">
+            <label className="block space-y-1.5">
+              <span className="font-semibold text-sm">Moyenne</span>
+              <input
+                type="text"
+                inputMode="decimal"
+                value={averageStr}
+                placeholder="13,50"
+                onChange={(e) => { setAverageStr(e.target.value); setError(null); }}
+                className={`${FIELD} tabular-nums`}
+              />
+            </label>
+            <label className="block space-y-1.5">
+              <span className="font-semibold text-sm">Établissement</span>
+              <input
+                type="text"
+                value={schoolName}
+                placeholder="Ex. Lycée Classique d’Abidjan"
+                onChange={(e) => { setSchoolName(e.target.value); setError(null); }}
+                className={FIELD}
+              />
+            </label>
+          </div>
+
+          {error && <p role="alert" className="p-3.5 rounded-2xl bg-[#FFE9E4] text-sm text-coral-ink font-medium">{error}</p>}
+
+          <p className="text-sm text-muted">Ta demande est vérifiée avant que ta classe change.</p>
+          <button type="submit" className="nb-btn nb-btn-primary w-full">Envoyer ma demande</button>
+        </form>
+      )}
+    </BottomSheet>
   );
 };
 
@@ -259,79 +156,44 @@ export const PremiumPassModal: React.FC<{
 }> = ({ isOpen, onClose }) => {
   const { isPremium, unlockPremium } = useAppState();
 
-  if (!isOpen) return null;
-
   const handleActivate = () => {
     unlockPremium();
+    haptic('strong');
     onClose();
   };
 
+  const perks = [
+    'Plus aucune publicité entre les duels',
+    'Mention « Soutien » sur ton profil',
+    'Un gel de série en plus chaque semaine',
+  ];
+
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#17142A]/50 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="premium-modal-title"
-    >
-      <div className="w-full max-w-md bg-white rounded-[28px] overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E6E4EE] bg-[#F7F6FB]">
-          <h2 id="premium-modal-title" className="text-base font-bold text-[#17142A]">
-            Pass Académique Sans Publicité
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fermer"
-            className="p-1.5 text-[#6A6680] hover:text-[#17142A] rounded-lg"
-          >
-            <X className="w-4 h-4" />
+    <BottomSheet isOpen={isOpen} onClose={onClose} title="Révise sans coupure" dark>
+      <div className="space-y-5 pt-1">
+        <div className="space-y-2">
+          <span className="inline-block px-3 py-1 rounded-full bg-lemon text-ink text-sm font-bold">Une seule fois, pour toujours</span>
+          <p className="text-white/70">Tu soutiens aussi l’hébergement des tournois entre lycées.</p>
+        </div>
+        <ul className="space-y-3">
+          {perks.map((perk) => (
+            <li key={perk} className="flex items-center gap-3">
+              <span className="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center shrink-0">
+                <Check className="w-4 h-4 text-lemon" />
+              </span>
+              <span>{perk}</span>
+            </li>
+          ))}
+        </ul>
+        {isPremium ? (
+          <div className="p-4 rounded-2xl bg-white/10 text-center font-semibold">Déjà actif sur ton compte. Merci !</div>
+        ) : (
+          <button type="button" onClick={handleActivate} className="nb-btn nb-btn-lemon w-full">
+            Activer pour 2 500 FCFA
           </button>
-        </div>
-
-        <div className="p-6 space-y-5">
-          <div className="space-y-1.5">
-            <div className="text-xs font-semibold text-[#B45309]">
-              Contribution unique · Accès à vie
-            </div>
-            <h3 className="text-lg font-bold text-[#17142A]">
-              Révise sans aucune interruption
-            </h3>
-            <p className="text-sm text-[#4A4660]">
-              Soutiens l'hébergement des tournois inter-lycées et supprime 100 % des pauses publicitaires après tes duels.
-            </p>
-          </div>
-
-          <ul className="space-y-2.5 text-sm text-[#17142A] border-t border-b border-[#E6E4EE] py-4">
-            <li className="flex items-center gap-2.5">
-              <Check className="w-4 h-4 text-[#5B3DF5] shrink-0" />
-              <span>Zéro coupure publicitaire entre les séries de duels</span>
-            </li>
-            <li className="flex items-center gap-2.5">
-              <Check className="w-4 h-4 text-[#5B3DF5] shrink-0" />
-              <span>Mention Membre Soutien sur ton profil académique</span>
-            </li>
-            <li className="flex items-center gap-2.5">
-              <Check className="w-4 h-4 text-[#5B3DF5] shrink-0" />
-              <span>Recharge automatique du gel de série dans le coffre quotidien</span>
-            </li>
-          </ul>
-
-          {isPremium ? (
-            <div className="py-2.5 px-4 bg-[#ECE8FF] border border-[#5B3DF5]/30 rounded-lg text-center text-xs font-semibold text-[#5B3DF5]">
-              Pass Académique Sans Publicité actif sur ce compte
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={handleActivate}
-              className="w-full py-2.5 px-4 bg-[#17142A] hover:bg-[#3A3555] text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap"
-            >
-              Activer le Pass (2 500 FCFA)
-            </button>
-          )}
-        </div>
+        )}
       </div>
-    </div>
+    </BottomSheet>
   );
 };
 

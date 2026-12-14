@@ -11,7 +11,7 @@ import { getSubjectsForLevel } from '../data/curriculum';
 type AuthMode = 'signin' | 'signup' | 'forgot' | 'reset';
 
 const INPUT_CLASS =
-  'w-full px-3.5 py-2.5 bg-[#F7F6FB] border border-[#E6E4EE] rounded-lg text-sm text-[#17142A] focus:outline-none focus:border-[#5B3DF5] disabled:opacity-60';
+  'w-full h-13 px-4 bg-paper border-2 border-paper rounded-2xl text-base text-ink outline-none focus:border-brand focus:bg-white disabled:opacity-60';
 
 const GoogleMark: React.FC = () => (
   <svg viewBox="0 0 48 48" className="w-4 h-4" aria-hidden>
@@ -31,7 +31,6 @@ export const SignInPage: React.FC = () => {
     signInWithGoogle,
     sendPasswordReset,
     updatePassword,
-    signInDemoStudent,
     isOnlineAccount,
   } = useAppState();
 
@@ -118,186 +117,114 @@ export const SignInPage: React.FC = () => {
     }
   };
 
-  const handleDemoLogin = () => {
-    signInDemoStudent();
-    navigate(nextPath);
-  };
-
   const titles: Record<AuthMode, string> = {
-    signin: 'Reprends la partie',
-    signup: "Rejoins l'Arène Académique",
+    signin: 'Content de te revoir',
+    signup: 'Crée ton compte',
     forgot: 'Mot de passe oublié',
     reset: 'Nouveau mot de passe',
   };
   const submitLabels: Record<AuthMode, string> = {
     signin: 'Se connecter',
-    signup: 'Créer mon compte élève',
+    signup: 'Créer mon compte',
     forgot: 'Envoyer le lien',
     reset: 'Enregistrer le mot de passe',
   };
 
   return (
-    <div className="max-w-md mx-auto my-6 bg-white rounded-[28px] p-6 sm:p-8 space-y-6">
-      <div className="text-center space-y-2">
-        <div className="mx-auto w-fit"><Bitou size={96} /></div>
-        <div className="font-display font-extrabold text-brand">NerdsBattle</div>
-        <h1 className="font-display text-2xl font-bold text-[#17142A]">{titles[mode]}</h1>
-        <p className="text-xs text-[#4A4660]">
+    <div className="max-w-md mx-auto min-h-[85dvh] flex flex-col justify-center gap-6 py-4">
+      <div className="text-center space-y-3">
+        <div className="mx-auto w-fit nb-float"><Bitou size={104} /></div>
+        <div className="font-display font-extrabold text-brand tracking-tight">NerdsBattle</div>
+        <h1 className="font-display font-extrabold text-3xl leading-tight">{titles[mode]}</h1>
+        <p className="text-muted max-w-xs mx-auto">
           {mode === 'forgot'
             ? 'Indique ton e-mail : tu recevras un lien pour choisir un nouveau mot de passe.'
             : mode === 'reset'
             ? 'Choisis un nouveau mot de passe pour ton compte.'
-            : 'Défie tes camarades, révise le programme officiel et représente ton établissement.'}
+            : 'Défie tes camarades sur le programme officiel, trois duels par jour.'}
         </p>
       </div>
 
-      {(mode === 'signin' || mode === 'signup') && (
-        <>
-          <button
-            type="button"
-            onClick={handleGoogle}
-            disabled={busy}
-            className="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 bg-white hover:bg-[#F7F6FB] border border-[#E6E4EE] text-sm font-semibold text-[#17142A] rounded-lg transition-colors cursor-pointer disabled:opacity-60"
-          >
-            <GoogleMark />
-            Continuer avec Google
-          </button>
-          <div className="flex items-center gap-3 text-[11px] font-semibold text-[#8E8AA3]">
-            <span className="h-px flex-1 bg-[#E6E4EE]" />
-            ou avec ton e-mail
-            <span className="h-px flex-1 bg-[#E6E4EE]" />
-          </div>
-        </>
-      )}
-
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        {mode === 'signup' && (
-          <div>
-            <label htmlFor="auth-name" className="block text-xs font-medium text-[#4A4660] mb-1">
-              Prénom ou pseudo (ex. Kouamé)
-            </label>
-            <input
-              id="auth-name"
-              type="text"
-              autoComplete="nickname"
-              value={name}
-              disabled={busy}
-              maxLength={40}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Kouamé Yao"
-              className={INPUT_CLASS}
-            />
-          </div>
-        )}
-
-        {mode !== 'reset' && (
-          <div>
-            <label htmlFor="auth-email" className="block text-xs font-medium text-[#4A4660] mb-1">
-              Adresse e-mail
-            </label>
-            <input
-              id="auth-email"
-              type="email"
-              autoComplete="email"
-              inputMode="email"
-              value={email}
-              disabled={busy}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="eleve@lycee.ci"
-              className={INPUT_CLASS}
-            />
-          </div>
-        )}
-
-        {mode !== 'forgot' && (
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label htmlFor="auth-password" className="block text-xs font-medium text-[#4A4660]">
-                {mode === 'reset' ? 'Nouveau mot de passe' : 'Mot de passe'} (6 caractères min.)
-              </label>
-              {mode === 'signin' && (
-                <button
-                  type="button"
-                  onClick={() => switchMode('forgot')}
-                  className="text-[11px] font-semibold text-[#5B3DF5] hover:underline"
-                >
-                  Oublié ?
-                </button>
-              )}
+      <div className="bg-white rounded-3xl p-5 space-y-4">
+        {(mode === 'signin' || mode === 'signup') && (
+          <>
+            <button type="button" onClick={handleGoogle} disabled={busy} className="nb-btn nb-btn-ghost w-full border-2 border-line">
+              <GoogleMark />
+              Continuer avec Google
+            </button>
+            <div className="flex items-center gap-3 text-sm text-muted">
+              <span className="h-px flex-1 bg-line" />
+              ou avec ton e-mail
+              <span className="h-px flex-1 bg-line" />
             </div>
-            <input
-              id="auth-password"
-              type="password"
-              autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-              value={password}
-              disabled={busy}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••"
-              className={INPUT_CLASS}
-            />
-          </div>
+          </>
         )}
 
-        {error && (
-          <div role="alert" className="p-3 bg-[#FEF2F2] border border-[#DC2626]/30 rounded-lg text-xs text-[#B91C1C] font-medium">
-            {error}
-          </div>
-        )}
-        {notice && (
-          <div role="status" className="p-3 bg-[#F4F1FF] border border-[#5B3DF5]/30 rounded-lg text-xs text-[#2E2A45] font-medium">
-            {notice}
-          </div>
-        )}
+        <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
+          {mode === 'signup' && (
+            <label className="block space-y-1.5">
+              <span className="font-semibold text-sm">Prénom ou pseudo</span>
+              <input type="text" autoComplete="nickname" value={name} disabled={busy} maxLength={40}
+                onChange={(e) => setName(e.target.value)} placeholder="Ex. Awa" className={INPUT_CLASS} />
+            </label>
+          )}
 
-        <button
-          type="submit"
-          disabled={busy || (mode === 'reset' && !isOnlineAccount)}
-          className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-[#5B3DF5] hover:bg-[#4327D9] text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-        >
-          {busy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />}
-          {submitLabels[mode]}
-        </button>
-        {mode === 'reset' && !isOnlineAccount && (
-          <p className="text-[11px] text-[#6A6680] text-center">
-            Ouvre ce formulaire depuis le lien reçu par e-mail.
-          </p>
-        )}
-      </form>
+          {mode !== 'reset' && (
+            <label className="block space-y-1.5">
+              <span className="font-semibold text-sm">Adresse e-mail</span>
+              <input type="email" autoComplete="email" inputMode="email" value={email} disabled={busy}
+                onChange={(e) => setEmail(e.target.value)} placeholder="eleve@lycee.ci" className={INPUT_CLASS} />
+            </label>
+          )}
 
-      {(mode === 'signin' || mode === 'signup') && (
-        <div className="space-y-2.5 pt-2 border-t border-[#E6E4EE]">
-          <button
-            type="button"
-            onClick={handleDemoLogin}
-            className="w-full py-2.5 px-4 bg-[#17142A] hover:bg-[#3A3555] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
-          >
-            Jouer en invité (progression locale, hors classement)
+          {mode !== 'forgot' && (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label htmlFor="auth-password" className="font-semibold text-sm">
+                  {mode === 'reset' ? 'Nouveau mot de passe' : 'Mot de passe'}
+                </label>
+                {mode === 'signin' && (
+                  <button type="button" onClick={() => switchMode('forgot')} className="text-sm font-semibold text-brand cursor-pointer">
+                    Oublié ?
+                  </button>
+                )}
+              </div>
+              <input id="auth-password" type="password"
+                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                value={password} disabled={busy} onChange={(e) => setPassword(e.target.value)}
+                placeholder="6 caractères minimum" className={INPUT_CLASS} />
+            </div>
+          )}
+
+          {error && (
+            <div role="alert" className="p-3.5 rounded-2xl bg-[#FFE9E4] text-sm text-coral-ink font-medium">{error}</div>
+          )}
+          {notice && (
+            <div role="status" className="p-3.5 rounded-2xl bg-brand-soft text-sm text-[#4327D9] font-medium">{notice}</div>
+          )}
+
+          <button type="submit" disabled={busy || (mode === 'reset' && !isOnlineAccount)} className="nb-btn nb-btn-primary w-full">
+            {busy && <Loader2 className="w-5 h-5 animate-spin" aria-hidden />}
+            {submitLabels[mode]}
           </button>
-          <button
-            type="button"
-            onClick={() => navigate('/')}
-            className="w-full py-2 px-4 bg-[#F7F6FB] hover:bg-[#ECEBF2] text-[#4A4660] border border-[#E6E4EE] text-xs font-semibold rounded-lg transition-colors cursor-pointer"
-          >
-            Explorer sans compte
-          </button>
-        </div>
-      )}
+          {mode === 'reset' && !isOnlineAccount && (
+            <p className="text-sm text-muted text-center">Ouvre ce formulaire depuis le lien reçu par e-mail.</p>
+          )}
+        </form>
+      </div>
 
-      <div className="text-center">
+      <div className="space-y-3 text-center">
         {mode === 'signin' || mode === 'signup' ? (
-          <button
-            type="button"
-            onClick={() => switchMode(mode === 'signin' ? 'signup' : 'signin')}
-            className="text-xs font-semibold text-[#5B3DF5] hover:underline"
-          >
-            {mode === 'signin' ? 'Pas encore de compte ? Inscris-toi' : 'Déjà inscrit ? Connecte-toi'}
-          </button>
+          <>
+            <button type="button" onClick={() => switchMode(mode === 'signin' ? 'signup' : 'signin')} className="font-semibold text-brand cursor-pointer">
+              {mode === 'signin' ? 'Pas encore de compte ? Inscris-toi' : 'Déjà inscrit ? Connecte-toi'}
+            </button>
+            <button type="button" onClick={() => navigate('/')} className="block mx-auto text-sm text-muted underline underline-offset-4 cursor-pointer">
+              Essayer sans compte (progression sur ce téléphone, hors classement)
+            </button>
+          </>
         ) : (
-          <button
-            type="button"
-            onClick={() => switchMode('signin')}
-            className="text-xs font-semibold text-[#5B3DF5] hover:underline"
-          >
+          <button type="button" onClick={() => switchMode('signin')} className="font-semibold text-brand cursor-pointer">
             Retour à la connexion
           </button>
         )}
@@ -305,6 +232,7 @@ export const SignInPage: React.FC = () => {
     </div>
   );
 };
+
 
 const LEVELS = [
   'Terminale',

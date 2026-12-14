@@ -10,6 +10,9 @@ const PATTERNS = {
 } as const;
 
 export function haptic(level: keyof typeof PATTERNS = 'light'): void {
+  // Le navigateur refuse la vibration tant que l'élève n'a pas touché la page.
+  const activation = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+  if (activation && !activation.hasBeenActive) return;
   try {
     navigator.vibrate?.(PATTERNS[level] as number | number[]);
   } catch {

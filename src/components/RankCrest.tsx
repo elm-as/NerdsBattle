@@ -1,4 +1,6 @@
-import React from 'react';
+import { createPortal } from 'react-dom';
+import { haptic } from '../lib/haptics';
+import React, { useEffect } from 'react';
 import { Sparkles, ArrowUpRight, X } from 'lucide-react';
 import { EloCalculator, EloTier } from '../logic/elo';
 
@@ -549,6 +551,9 @@ export const RankUpCelebrationModal: React.FC<RankUpCelebrationModalProps> = ({
   tierOverride,
   customTitle,
 }) => {
+  useEffect(() => {
+    if (isOpen) haptic('strong');
+  }, [isOpen]);
   if (!isOpen) return null;
 
   const targetTier = tierOverride ?? EloCalculator.resolveTier(newElo);
@@ -559,79 +564,58 @@ export const RankUpCelebrationModal: React.FC<RankUpCelebrationModalProps> = ({
     : promotion.newRankLabel;
   const delta = newElo - previousElo;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#17142A]/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4 nb-fade"
       role="dialog"
       aria-modal="true"
-      aria-label="Animation de promotion de rang"
+      aria-label={promotion.promoted ? 'Nouveau rang' : 'Progression Elo'}
     >
-      <div className="relative w-full max-w-sm bg-[#17142A] text-white border-2 border-[#3A3555] rounded-3xl p-6 text-center space-y-5 shadow-2xl overflow-hidden">
+      <div className="relative w-full max-w-sm bg-brand text-white rounded-[32px] px-6 pt-8 pb-6 text-center space-y-5 overflow-hidden nb-pop">
+        <div
+          aria-hidden
+          className="absolute inset-0 opacity-30 pointer-events-none"
+          style={{
+            background: 'repeating-conic-gradient(from 0deg at 50% 22%, #FFD23F 0deg 8deg, transparent 8deg 24deg)',
+            maskImage: 'radial-gradient(circle at 50% 22%, #000 0%, transparent 45%)',
+            WebkitMaskImage: 'radial-gradient(circle at 50% 22%, #000 0%, transparent 45%)',
+          }}
+        />
         <button
           type="button"
           onClick={onClose}
-          aria-label="Fermer l'animation de rang"
-          className="absolute top-3.5 right-3.5 w-9 h-9 rounded-xl bg-[#2E2A45] hover:bg-[#2E353D] text-[#9CA3AF] hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+          aria-label="Fermer"
+          className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 flex items-center justify-center cursor-pointer"
         >
-          <X className="w-4 h-4" />
+          <X className="w-5 h-5" />
         </button>
 
-        {/* Top Kicker */}
-        <div className="inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider text-[#B9A8FF]">
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>
-            {customTitle ??
-              (promotion.promoted ? 'Promotion de Rang !' : 'Progression Elo')}
+        <div className="relative flex justify-center pt-2">
+          <RankCrest elo={newElo} tierOverride={targetTier} size="xl" animateRankUp shimmer />
+        </div>
+
+        <div className="relative space-y-1.5">
+          <div className="text-white/75 font-semibold">
+            {customTitle ?? (promotion.promoted ? 'Tu montes de rang' : 'Ton Elo progresse')}
+          </div>
+          <h2 className="font-display text-4xl font-extrabold tracking-tight">{rankLabel}</h2>
+          <p className="text-white/75">Insigne {theme.insigniaLabel}</p>
+        </div>
+
+        <div className="relative flex items-center justify-center gap-3 font-display font-extrabold tabular-nums">
+          <span className="text-white/60 text-lg">{previousElo}</span>
+          <ArrowUpRight className="w-5 h-5 text-lemon" aria-hidden />
+          <span className="text-2xl">{newElo}</span>
+          <span className="px-2.5 py-1 rounded-full bg-lemon text-ink text-sm">
+            {delta >= 0 ? `+${delta}` : delta}
           </span>
         </div>
 
-        {/* Center Animated Metallic Crest Stage */}
-        <div className="py-3 flex flex-col items-center justify-center">
-          <RankCrest
-            elo={newElo}
-            tierOverride={targetTier}
-            size="xl"
-            animateRankUp={true}
-            shimmer={true}
-          />
-        </div>
-
-        {/* Rank Title & Metallic Insignia */}
-        <div className="space-y-1">
-          <h2 className="font-display text-2xl font-extrabold tracking-tight text-white">
-            Rang {rankLabel}
-          </h2>
-          <p className="text-xs font-medium text-[#9CA3AF]">
-            Insigne : <span className="text-white font-semibold">{theme.insigniaLabel}</span>
-          </p>
-        </div>
-
-        {/* Elo Transition Strip */}
-        <div className="p-3.5 rounded-2xl bg-[#2E2A45] border border-[#3A3555] flex items-center justify-around font-mono tabular-nums">
-          <div className="text-left">
-            <div className="text-[10px] font-sans text-[#9CA3AF]">Avant</div>
-            <div className="text-sm font-bold text-[#D4D1E0]">{previousElo} Elo</div>
-          </div>
-
-          <div className="inline-flex items-center gap-1 text-xs font-extrabold text-[#B9A8FF]">
-            <ArrowUpRight className="w-4 h-4" />
-            <span>{delta >= 0 ? `+${delta}` : delta} Elo</span>
-          </div>
-
-          <div className="text-right">
-            <div className="text-[10px] font-sans text-[#9CA3AF]">Nouveau</div>
-            <div className="text-sm font-extrabold text-white">{newElo} Elo</div>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={onClose}
-          className="w-full min-h-[44px] py-2.5 px-4 rounded-2xl bg-[#5B3DF5] hover:bg-[#4327D9] active:border-b-0 active:translate-y-[1px] text-white font-display font-extrabold text-xs transition-all cursor-pointer"
-        >
+        <button type="button" onClick={onClose} className="relative nb-btn nb-btn-lemon w-full">
           Continuer
         </button>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
