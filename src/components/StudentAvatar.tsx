@@ -6,10 +6,10 @@ import {
   Upload,
   Eye,
   EyeOff,
-  X,
   AlertCircle,
   Loader2,
 } from 'lucide-react';
+import { BottomSheet } from './Sheets';
 
 export interface AcademicAvatarPreset {
   id: string;
@@ -522,173 +522,126 @@ export const ProfileIdentityModal: React.FC<ProfileIdentityModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#17142A]/50 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Photo de profil et confidentialité"
-    >
-      <div className="w-full max-w-sm bg-white border border-[#E6E4EE] rounded-3xl p-5 space-y-4 shadow-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Camera className="w-4 h-4 text-[#5B3DF5]" />
-            <h2 className="font-display font-extrabold text-base text-[#17142A]">
-              Photo de profil
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fermer"
-            className="w-8 h-8 rounded-xl bg-[#F7F6FB] hover:bg-[#ECEBF2] text-[#6A6680] flex items-center justify-center cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* 1. Current Avatar + Photo Upload */}
-        <div className="p-3.5 rounded-2xl bg-[#F7F6FB] border border-[#E6E4EE] flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <StudentAvatar name={currentName} avatarUrl={avatarUrl} size={52} />
-            <div className="min-w-0">
-              <div className="font-display font-extrabold text-sm text-[#17142A] truncate">
-                {currentName}
-              </div>
-              <div className="font-mono text-xs font-bold text-[#6A6680]">
-                #{playerTag}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              onChange={handleFileChange}
-              className="hidden"
-            />
+    <BottomSheet isOpen={isOpen} onClose={onClose} title="Ton identité">
+      <div className="space-y-5">
+        <div className="flex flex-col items-center text-center gap-2">
+          <div className="relative">
+            <StudentAvatar name={currentName} avatarUrl={avatarUrl} size={88} />
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
-              className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#5B3DF5] hover:bg-[#4327D9] text-white font-display font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-70 disabled:cursor-wait"
+              aria-label="Importer une photo"
+              className="absolute -bottom-1 -right-1 w-10 h-10 rounded-full bg-brand text-white border-4 border-white flex items-center justify-center cursor-pointer disabled:cursor-wait"
             >
-              {isUploading ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Upload className="w-3.5 h-3.5" />
-              )}
-              <span>{isUploading ? 'Envoi…' : 'Importer'}</span>
+              {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
+            </button>
+          </div>
+          <div>
+            <div className="font-display font-extrabold text-xl">{currentName}</div>
+            <div className="font-mono text-sm font-bold text-muted">#{playerTag}</div>
+          </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            onChange={handleFileChange}
+            className="hidden"
+          />
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isUploading}
+              className="h-10 px-4 rounded-full bg-brand-soft text-brand font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-70"
+            >
+              <Upload className="w-4 h-4" />
+              {isUploading ? 'Envoi…' : 'Importer une photo'}
             </button>
             {isCustomPhoto && (
               <button
                 type="button"
                 aria-label="Supprimer la photo"
                 onClick={() => onSelectAvatar('avatar:euler')}
-                className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-white border border-[#E6E4EE] text-[#DC2626] inline-flex items-center justify-center cursor-pointer"
+                className="w-10 h-10 rounded-full bg-paper text-coral-ink flex items-center justify-center cursor-pointer"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-4 h-4" />
               </button>
             )}
           </div>
         </div>
 
-        {/* 2. Academic Emblems Grid */}
         <div className="space-y-2">
-          <div className="text-xs font-bold text-[#4A4660]">
-            Blasons académiques
-          </div>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="text-sm font-bold text-muted">Ou choisis un blason</div>
+          <div className="grid grid-cols-3 gap-2">
             {ACADEMIC_AVATAR_PRESETS.map((preset) => {
-              const isSelected =
-                avatarUrl === preset.id ||
-                (!avatarUrl && preset.id === 'avatar:euler');
+              const isSelected = avatarUrl === preset.id;
               return (
                 <button
                   key={preset.id}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => {
                     onSelectAvatar(preset.id);
                     setFeedbackSuccess(null);
                   }}
-                  className={`p-2.5 rounded-2xl border-2 text-left flex items-center gap-2.5 transition-all cursor-pointer ${
-                    isSelected
-                      ? 'bg-[#F4F1FF] border-[#5B3DF5]'
-                      : 'bg-white border-[#E6E4EE] hover:bg-[#F7F6FB]'
+                  className={`relative p-2.5 rounded-2xl border-2 flex flex-col items-center gap-1.5 transition-colors cursor-pointer ${
+                    isSelected ? 'bg-brand-soft border-brand' : 'bg-paper border-transparent'
                   }`}
                 >
-                  <StudentAvatar
-                    name={preset.name}
-                    avatarUrl={preset.id}
-                    size={36}
-                  />
-                  <div className="min-w-0">
-                    <div className="font-display font-bold text-xs text-[#17142A] truncate">
-                      {preset.name}
-                    </div>
-                    <div className="text-[10px] text-[#6A6680] truncate">
-                      {preset.subtitle}
-                    </div>
-                  </div>
+                  {isSelected && (
+                    <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-brand text-white flex items-center justify-center">
+                      <Check className="w-3 h-3" strokeWidth={3} />
+                    </span>
+                  )}
+                  <StudentAvatar name={preset.name} avatarUrl={preset.id} size={44} />
+                  <div className="font-display font-bold text-xs truncate max-w-full">{preset.name}</div>
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* 3. Clean 1-Line Visibility Toggle */}
-        <div className="p-3 rounded-2xl bg-[#F7F6FB] border border-[#E6E4EE] flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="text-xs font-bold text-[#17142A]">
-              Visibilité du profil
-            </div>
-            <div className="text-[11px] text-[#6A6680] truncate">
-              {isPublicProfile ? 'Visible par Tag' : 'Profil masqué'}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onTogglePrivacy}
-            className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white border border-[#E6E4EE] text-xs font-bold text-[#17142A] inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
-          >
-            {isPublicProfile ? (
-              <>
-                <Eye className="w-3.5 h-3.5 text-[#5B3DF5]" />
-                <span>Public</span>
-              </>
-            ) : (
-              <>
-                <EyeOff className="w-3.5 h-3.5 text-[#6A6680]" />
-                <span>Privé</span>
-              </>
-            )}
-          </button>
-        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={isPublicProfile}
+          onClick={onTogglePrivacy}
+          className="w-full p-3.5 rounded-2xl bg-paper flex items-center justify-between gap-3 text-left cursor-pointer"
+        >
+          <span className="flex items-center gap-3 min-w-0">
+            <span className="w-10 h-10 rounded-full bg-white flex items-center justify-center shrink-0">
+              {isPublicProfile ? <Eye className="w-4 h-4 text-brand" /> : <EyeOff className="w-4 h-4 text-muted" />}
+            </span>
+            <span className="min-w-0">
+              <span className="block font-bold text-sm">Profil public</span>
+              <span className="block text-xs text-muted">
+                {isPublicProfile ? 'On peut te trouver par ton tag' : 'Personne ne peut te trouver'}
+              </span>
+            </span>
+          </span>
+          <span className={`w-12 h-7 rounded-full p-1 shrink-0 transition-colors ${isPublicProfile ? 'bg-brand' : 'bg-line'}`}>
+            <span className={`block w-5 h-5 rounded-full bg-white transition-transform ${isPublicProfile ? 'translate-x-5' : ''}`} />
+          </span>
+        </button>
 
         {feedbackError && (
-          <p className="text-xs text-[#DC2626] font-semibold flex items-center gap-1.5">
-            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+          <p className="text-sm text-coral-ink font-semibold flex items-center gap-1.5">
+            <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{feedbackError}</span>
           </p>
         )}
-
         {feedbackSuccess && (
-          <p className="text-xs text-[#5B3DF5] font-semibold flex items-center gap-1.5">
-            <Check className="w-3.5 h-3.5 shrink-0" />
+          <p className="text-sm text-ok font-semibold flex items-center gap-1.5">
+            <Check className="w-4 h-4 shrink-0" />
             <span>{feedbackSuccess}</span>
           </p>
         )}
 
-        <button
-          type="button"
-          onClick={onClose}
-          className="w-full min-h-[42px] py-2 bg-[#17142A] hover:bg-[#3A3555] text-white font-display font-bold text-xs rounded-xl cursor-pointer"
-        >
-          Valider
+        <button type="button" onClick={onClose} className="nb-btn nb-btn-ink w-full">
+          C'est bon
         </button>
       </div>
-    </div>
+    </BottomSheet>
   );
 };
