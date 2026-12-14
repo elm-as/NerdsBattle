@@ -609,12 +609,12 @@ const DisplayFormula: React.FC<{ latex: string }> = ({ latex }) => {
   const html = renderKatex(source, true);
   if (html === null) {
     return (
-      <code className="block my-2 p-2 bg-[#F7F6FB] rounded text-xs font-mono">{source}</code>
+      <code className="block my-2 p-2 bg-paper rounded text-xs font-mono">{source}</code>
     );
   }
   return (
     <span
-      className="block my-2.5 py-3 px-4 rounded-xl bg-[#F7F6FB] border border-[#E6E4EE] overflow-x-auto text-center"
+      className="block my-2.5 py-3 px-4 rounded-xl bg-paper border border-line overflow-x-auto text-center"
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
@@ -624,7 +624,7 @@ const InlineFormula: React.FC<{ latex: string }> = ({ latex }) => {
   const html = renderKatex(latex, false);
   if (html === null) {
     return (
-      <code className="px-1 py-0.5 bg-[#F7F6FB] rounded text-xs font-mono">{latex}</code>
+      <code className="px-1 py-0.5 bg-paper rounded text-xs font-mono">{latex}</code>
     );
   }
   return (
@@ -649,26 +649,26 @@ function renderInlineNodes(nodes: InlineNode[], keyPrefix: string): React.ReactN
         return (
           <code
             key={key}
-            className="px-1.5 py-0.5 rounded-md bg-[#ECEBF2] border border-[#E6E4EE] font-mono text-xs text-[#17142A]"
+            className="px-1.5 py-0.5 rounded-md bg-line border border-line font-mono text-xs text-ink"
           >
             {node.value}
           </code>
         );
       case 'strong':
         return (
-          <strong key={key} className="font-bold text-[#17142A]">
+          <strong key={key} className="font-bold text-ink">
             {renderInlineNodes(node.children, key)}
           </strong>
         );
       case 'em':
         return (
-          <em key={key} className="italic text-[#17142A]">
+          <em key={key} className="italic text-ink">
             {renderInlineNodes(node.children, key)}
           </em>
         );
       case 'strongEm':
         return (
-          <strong key={key} className="font-bold italic text-[#17142A]">
+          <strong key={key} className="font-bold italic text-ink">
             {renderInlineNodes(node.children, key)}
           </strong>
         );
@@ -678,7 +678,7 @@ function renderInlineNodes(nodes: InlineNode[], keyPrefix: string): React.ReactN
           <a
             key={key}
             href={node.href}
-            className="font-semibold text-[#5B3DF5] underline decoration-[#86EFAC] underline-offset-2 hover:text-[#4327D9]"
+            className="font-semibold text-brand underline decoration-brand/40 underline-offset-2 hover:text-brand-dark"
             {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
           >
             {renderInlineNodes(node.children, key)}
@@ -695,12 +695,12 @@ function renderInline(segment: string, keyPrefix: string): React.ReactNode[] {
 }
 
 const HEADING_STYLES: Record<number, string> = {
-  1: 'font-display text-lg sm:text-xl font-extrabold tracking-tight text-[#17142A] pt-4 first:pt-0',
-  2: 'font-display text-base sm:text-lg font-extrabold tracking-tight text-[#17142A] pt-4 pb-1 first:pt-0 border-b border-[#ECEBF2]',
-  3: 'font-display text-sm sm:text-base font-bold text-[#17142A] pt-3 first:pt-0 flex items-center gap-2',
-  4: 'font-display text-sm font-bold text-[#17142A] pt-2 first:pt-0',
-  5: 'text-sm font-semibold text-[#4A4660] pt-2 first:pt-0',
-  6: 'text-xs font-semibold uppercase tracking-wider text-[#6A6680] pt-2 first:pt-0',
+  1: 'font-display text-lg sm:text-xl font-extrabold tracking-tight text-ink pt-4 first:pt-0',
+  2: 'font-display text-base sm:text-lg font-extrabold tracking-tight text-ink pt-4 pb-1 first:pt-0 border-b border-line',
+  3: 'font-display text-sm sm:text-base font-bold text-ink pt-3 first:pt-0 flex items-center gap-2',
+  4: 'font-display text-sm font-bold text-ink pt-2 first:pt-0',
+  5: 'text-sm font-semibold text-muted pt-2 first:pt-0',
+  6: 'text-xs font-semibold uppercase tracking-wider text-muted pt-2 first:pt-0',
 };
 
 const MermaidLabel = (label: string) => <MathText text={label} />;
@@ -762,7 +762,7 @@ export const MathText: React.FC<MathTextProps> = ({
       elements.push(
         <pre
           key={`pre-${i}`}
-          className="my-3 p-3.5 rounded-2xl bg-[#F7F6FB] border border-[#E6E4EE] font-mono text-xs text-[#17142A] overflow-x-auto leading-relaxed"
+          className="my-3 p-3.5 rounded-2xl bg-paper border border-line font-mono text-xs text-ink overflow-x-auto leading-relaxed"
         >
           {codeBody}
         </pre>
@@ -789,7 +789,7 @@ export const MathText: React.FC<MathTextProps> = ({
 
     // 2. Séparateur ---
     if (isHorizontalRule(trimmed)) {
-      elements.push(<hr key={`hr-${i}`} className="my-4 border-t-2 border-dashed border-[#E6E4EE]" />);
+      elements.push(<hr key={`hr-${i}`} className="my-4 border-t-2 border-dashed border-line" />);
       i++;
       continue;
     }
@@ -800,7 +800,7 @@ export const MathText: React.FC<MathTextProps> = ({
       const Tag = (`h${Math.min(6, heading.level + 1)}`) as 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
       elements.push(
         <Tag key={`h-${i}`} className={HEADING_STYLES[heading.level]}>
-          {heading.level === 3 && <span className="w-1.5 h-1.5 rounded-full bg-[#5B3DF5] shrink-0" />}
+          {heading.level === 3 && <span className="w-1.5 h-1.5 rounded-full bg-brand shrink-0" />}
           <span>{renderInline(heading.text, `h-${i}`)}</span>
         </Tag>
       );
@@ -818,7 +818,7 @@ export const MathText: React.FC<MathTextProps> = ({
       elements.push(
         <blockquote
           key={`quote-${i}`}
-          className="my-2.5 p-3.5 sm:p-4 rounded-2xl bg-[#F4F1FF] border-l-4 border-[#5B3DF5] text-sm text-[#2E2A45] space-y-1.5"
+          className="my-2.5 p-3.5 sm:p-4 rounded-2xl bg-brand-soft border-l-4 border-brand text-sm text-ink space-y-1.5"
         >
           {quoteLines.map((ql, qIdx) => (
             <div key={qIdx} className="leading-relaxed">
@@ -849,22 +849,22 @@ export const MathText: React.FC<MathTextProps> = ({
             </React.Fragment>
           ));
         elements.push(
-          <div key={`table-${i}`} className="my-3 overflow-x-auto rounded-2xl border border-[#E6E4EE]">
+          <div key={`table-${i}`} className="my-3 overflow-x-auto rounded-2xl border border-line">
             <table className="w-full text-left border-collapse text-xs sm:text-sm">
               <thead>
-                <tr className="bg-[#F7F6FB] border-b-2 border-[#E6E4EE]">
+                <tr className="bg-paper border-b-2 border-line">
                   {pad(headerRow).map((cell, cIdx) => (
-                    <th key={cIdx} className="py-2.5 px-3.5 font-display font-bold text-[#17142A]">
+                    <th key={cIdx} className="py-2.5 px-3.5 font-display font-bold text-ink">
                       {renderCell(cell, `th-${i}-${cIdx}`)}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6E4EE] bg-white">
+              <tbody className="divide-y divide-line bg-white">
                 {bodyRows.map((row, rIdx) => (
-                  <tr key={rIdx} className="hover:bg-[#F7F6FB]/60">
+                  <tr key={rIdx} className="hover:bg-paper/60">
                     {pad(row).map((cell, cIdx) => (
-                      <td key={cIdx} className="py-2.5 px-3.5 text-[#4A4660] leading-relaxed">
+                      <td key={cIdx} className="py-2.5 px-3.5 text-muted leading-relaxed">
                         {renderCell(cell, `td-${i}-${rIdx}-${cIdx}`)}
                       </td>
                     ))}
@@ -890,9 +890,9 @@ export const MathText: React.FC<MathTextProps> = ({
           {items.map((item, idx) => (
             <li
               key={idx}
-              className="flex items-start gap-2.5 text-sm sm:text-base text-[#17142A] leading-relaxed"
+              className="flex items-start gap-2.5 text-sm sm:text-base text-ink leading-relaxed"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-[#5B3DF5] mt-2 shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-brand mt-2 shrink-0" />
               <div className="flex-1 min-w-0">{renderInline(item, `ul-${i}-${idx}`)}</div>
             </li>
           ))}
@@ -914,9 +914,9 @@ export const MathText: React.FC<MathTextProps> = ({
           {items.map((item, idx) => (
             <li
               key={idx}
-              className="flex items-start gap-2.5 text-sm sm:text-base text-[#17142A] leading-relaxed"
+              className="flex items-start gap-2.5 text-sm sm:text-base text-ink leading-relaxed"
             >
-              <span className="font-mono text-xs font-bold text-[#5B3DF5] bg-[#F4F1FF] border border-[#DCD3FF] rounded-md px-1.5 py-0.5 mt-0.5 shrink-0">
+              <span className="font-mono text-xs font-bold text-brand bg-brand-soft border border-brand/30 rounded-md px-1.5 py-0.5 mt-0.5 shrink-0">
                 {item.n}
               </span>
               <div className="flex-1 min-w-0">{renderInline(item.text, `ol-${i}-${idx}`)}</div>
@@ -947,7 +947,7 @@ export const MathText: React.FC<MathTextProps> = ({
     if (colonMatch && isStandaloneMathCalculation(colonMatch[2])) {
       elements.push(
         <div key={`lbl-calc-${i}`} className="space-y-1.5 my-2">
-          <div className="text-sm sm:text-base font-semibold text-[#17142A]">
+          <div className="text-sm sm:text-base font-semibold text-ink">
             {renderInline(`${colonMatch[1].trim()} :`, `lbl-${i}`)}
           </div>
           <DisplayFormula latex={colonMatch[2]} />
@@ -959,7 +959,7 @@ export const MathText: React.FC<MathTextProps> = ({
 
     // 10. Paragraphe
     elements.push(
-      <p key={`p-${i}`} className="text-sm sm:text-base text-[#17142A] leading-relaxed">
+      <p key={`p-${i}`} className="text-sm sm:text-base text-ink leading-relaxed">
         {renderInline(trimmed, `p-${i}`)}
       </p>
     );

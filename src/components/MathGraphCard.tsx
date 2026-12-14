@@ -75,8 +75,8 @@ export const MathGraphCard: React.FC<{ spec: MathGraphSpec }> = ({ spec }) => {
     const r = 68;
 
     return (
-      <div className="my-4 p-4 rounded-2xl bg-[#F7F6FB] border border-[#E6E4EE] space-y-3">
-        <div className="font-display font-extrabold text-xs sm:text-sm text-[#17142A]">
+      <div className="my-4 p-4 rounded-2xl bg-paper border border-line space-y-3">
+        <div className="font-display font-extrabold text-xs sm:text-sm text-ink">
           {title}
         </div>
         <div className="flex flex-col sm:flex-row items-center gap-4">
@@ -119,18 +119,18 @@ export const MathGraphCard: React.FC<{ spec: MathGraphSpec }> = ({ spec }) => {
               return (
                 <div
                   key={i}
-                  className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-white border border-[#E6E4EE] text-xs"
+                  className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-white border border-line text-xs"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span
                       className="w-3 h-3 rounded-sm shrink-0"
                       style={{ backgroundColor: color }}
                     />
-                    <span className="font-semibold text-[#17142A] truncate">
+                    <span className="font-semibold text-ink truncate">
                       {seg.label}
                     </span>
                   </div>
-                  <span className="font-mono font-bold text-[#6A6680] shrink-0">
+                  <span className="font-mono font-bold text-muted shrink-0">
                     {seg.value} ({pct}%)
                   </span>
                 </div>
@@ -149,13 +149,13 @@ export const MathGraphCard: React.FC<{ spec: MathGraphSpec }> = ({ spec }) => {
       Math.max(...spec.bars.map((b) => b.value), 1) * 1.15;
 
     return (
-      <div className="my-4 p-4 rounded-2xl bg-[#F7F6FB] border border-[#E6E4EE] space-y-3">
+      <div className="my-4 p-4 rounded-2xl bg-paper border border-line space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-display font-extrabold text-xs sm:text-sm text-[#17142A]">
+          <span className="font-display font-extrabold text-xs sm:text-sm text-ink">
             {title}
           </span>
           {spec.yLabel && (
-            <span className="text-[11px] font-mono text-[#6A6680]">
+            <span className="text-[11px] font-mono text-muted">
               {spec.yLabel}
             </span>
           )}
@@ -173,14 +173,14 @@ export const MathGraphCard: React.FC<{ spec: MathGraphSpec }> = ({ spec }) => {
             return (
               <div key={idx} className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[#17142A] truncate">
+                  <span className="font-semibold text-ink truncate">
                     {bar.label}
                   </span>
-                  <span className="font-mono font-bold text-[#17142A]">
+                  <span className="font-mono font-bold text-ink">
                     {bar.value}
                   </span>
                 </div>
-                <div className="w-full h-3 bg-white border border-[#E6E4EE] rounded-full overflow-hidden">
+                <div className="w-full h-3 bg-white border border-line rounded-full overflow-hidden">
                   <div
                     className="h-full rounded-full"
                     style={{ width: `${pct}%`, backgroundColor: color }}
@@ -230,13 +230,13 @@ export const MathGraphCard: React.FC<{ spec: MathGraphSpec }> = ({ spec }) => {
   }
 
   return (
-    <div className="my-4 p-3.5 sm:p-4 rounded-2xl bg-[#F7F6FB] border border-[#E6E4EE] space-y-2.5">
+    <div className="my-4 p-3.5 sm:p-4 rounded-2xl bg-paper border border-line space-y-2.5">
       <div className="flex items-center justify-between gap-2">
-        <div className="font-display font-extrabold text-xs sm:text-sm text-[#17142A]">
+        <div className="font-display font-extrabold text-xs sm:text-sm text-ink">
           {title}
         </div>
         {(spec.xLabel || spec.yLabel) && (
-          <div className="text-[10px] font-mono text-[#6A6680] shrink-0">
+          <div className="text-[10px] font-mono text-muted shrink-0">
             {spec.xLabel ? `x: ${spec.xLabel}` : ''}
             {spec.xLabel && spec.yLabel ? ' · ' : ''}
             {spec.yLabel ? `y: ${spec.yLabel}` : ''}
@@ -510,7 +510,7 @@ export const MathGraphCard: React.FC<{ spec: MathGraphSpec }> = ({ spec }) => {
             return (
               <span
                 key={`leg-f-${i}`}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-[#E6E4EE] text-xs font-semibold text-[#17142A]"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-line text-xs font-semibold text-ink"
               >
                 <span
                   className="w-2.5 h-2.5 rounded-full shrink-0"
@@ -529,7 +529,7 @@ export const MathGraphCard: React.FC<{ spec: MathGraphSpec }> = ({ spec }) => {
             return (
               <span
                 key={`leg-s-${i}`}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-[#E6E4EE] text-xs font-semibold text-[#17142A]"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-line text-xs font-semibold text-ink"
               >
                 <span
                   className="w-2.5 h-2.5 rounded-full shrink-0"
@@ -574,17 +574,17 @@ export const MermaidDiagramCard: React.FC<{
     }
 
     return (
-      <div className="my-4 p-4 rounded-2xl bg-[#F7F6FB] border border-[#E6E4EE] space-y-3">
-        <div className="font-display font-extrabold text-xs sm:text-sm text-[#17142A]">
+      <div className="my-4 p-4 rounded-2xl bg-paper border border-line space-y-3">
+        <div className="font-display font-extrabold text-xs sm:text-sm text-ink">
           {title}
         </div>
-        <div className="space-y-2.5 border-l-2 border-[#5B3DF5] pl-3.5 ml-1">
+        <div className="space-y-2.5 border-l-2 border-brand pl-3.5 ml-1">
           {periods.map((p, idx) => (
             <div key={idx} className="space-y-0.5">
-              <div className="font-mono text-xs font-extrabold text-[#5B3DF5]">
+              <div className="font-mono text-xs font-extrabold text-brand">
                 {p.period}
               </div>
-              <div className="text-xs text-[#4A4660]">
+              <div className="text-xs text-muted">
                 {p.items.join(' · ')}
               </div>
             </div>
@@ -601,10 +601,10 @@ export const MermaidDiagramCard: React.FC<{
   if (graph.edges.length > 0) {
     const chain = linearChain(graph);
     return (
-      <div className="my-4 rounded-2xl bg-[#F7F6FB] border border-[#E6E4EE] overflow-hidden">
-        <div className="flex items-center gap-2 px-4 py-2 border-b border-[#E6E4EE] bg-white">
-          <GitBranch className="w-3.5 h-3.5 text-[#5B3DF5]" aria-hidden />
-          <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#5B3DF5]">
+      <div className="my-4 rounded-2xl bg-paper border border-line overflow-hidden">
+        <div className="flex items-center gap-2 px-4 py-2 border-b border-line bg-white">
+          <GitBranch className="w-3.5 h-3.5 text-brand" aria-hidden />
+          <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-brand">
             Schéma de synthèse
           </span>
         </div>
@@ -614,13 +614,13 @@ export const MermaidDiagramCard: React.FC<{
               {chain.map((id, idx) => (
                 <li key={id} className="flex flex-col items-center">
                   <div
-                    className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold text-[#17142A] ${
+                    className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold text-ink ${
                       idx === 0 || idx === chain.length - 1
-                        ? 'bg-[#F4F1FF] border-[#86EFAC]'
-                        : 'bg-white border-[#E6E4EE]'
+                        ? 'bg-brand-soft border-brand'
+                        : 'bg-white border-line'
                     }`}
                   >
-                    <span className="w-5 h-5 shrink-0 rounded-full bg-[#5B3DF5] text-white text-[10px] font-mono font-bold flex items-center justify-center">
+                    <span className="w-5 h-5 shrink-0 rounded-full bg-brand text-white text-[10px] font-mono font-bold flex items-center justify-center">
                       {idx + 1}
                     </span>
                     <span className="min-w-0 flex-1">{label(id)}</span>
@@ -651,7 +651,7 @@ export const MermaidDiagramCard: React.FC<{
   }
 
   return (
-    <pre className="my-3 p-3.5 rounded-2xl bg-[#F7F6FB] border border-[#E6E4EE] font-mono text-xs text-[#17142A] overflow-x-auto">
+    <pre className="my-3 p-3.5 rounded-2xl bg-paper border border-line font-mono text-xs text-ink overflow-x-auto">
       {code}
     </pre>
   );
@@ -661,10 +661,10 @@ const EdgeConnector: React.FC<{ text?: string; renderLabel: (t: string) => React
   text,
   renderLabel,
 }) => (
-  <div className="flex items-center gap-1.5 py-1 text-[#5B3DF5]" aria-hidden={!text}>
+  <div className="flex items-center gap-1.5 py-1 text-brand" aria-hidden={!text}>
     <ArrowDown className="w-4 h-4" />
     {text && (
-      <span className="px-2 py-0.5 rounded-md bg-[#FEF9C3] border border-[#FDE68A] text-[11px] font-semibold text-[#713F12]">
+      <span className="px-2 py-0.5 rounded-md bg-lemon/30 text-[11px] font-semibold text-ink">
         {renderLabel(text)}
       </span>
     )}
@@ -693,19 +693,19 @@ const MermaidBranch: React.FC<{
       className={
         isRoot
           ? 'space-y-2.5'
-          : `p-3 rounded-xl border space-y-2 ${depth % 2 ? 'bg-white border-[#E6E4EE]' : 'bg-[#F7F6FB] border-[#E6E4EE]'}`
+          : `p-3 rounded-xl border space-y-2 ${depth % 2 ? 'bg-white border-line' : 'bg-paper border-line'}`
       }
     >
       {edgeText && (
-        <span className="inline-block px-2 py-0.5 rounded-md bg-[#FEF9C3] border border-[#FDE68A] text-[11px] font-semibold text-[#713F12]">
+        <span className="inline-block px-2 py-0.5 rounded-md bg-lemon/30 text-[11px] font-semibold text-ink">
           {renderLabel(edgeText)}
         </span>
       )}
       <div
         className={
           isRoot
-            ? 'px-3 py-2.5 rounded-xl bg-[#F4F1FF] border-2 border-[#5B3DF5] text-center font-display font-extrabold text-xs sm:text-sm text-[#2E2A45]'
-            : 'font-display font-extrabold text-xs sm:text-sm text-[#17142A]'
+            ? 'px-3 py-2.5 rounded-xl bg-brand-soft border-2 border-brand text-center font-display font-extrabold text-xs sm:text-sm text-ink'
+            : 'font-display font-extrabold text-xs sm:text-sm text-ink'
         }
       >
         {renderLabel(graph.nodes.get(nodeId) ?? nodeId)}
@@ -717,10 +717,10 @@ const MermaidBranch: React.FC<{
             return (
               <span
                 key={leaf}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F4F1FF] border border-[#DCD3FF] text-xs font-semibold text-[#2E2A45] max-w-full"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-soft border border-brand/30 text-xs font-semibold text-ink max-w-full"
               >
                 <span aria-hidden>→</span>
-                {via && <span className="text-[#713F12]">{renderLabel(via)} :</span>}
+                {via && <span className="text-ink">{renderLabel(via)} :</span>}
                 <span className="min-w-0">{renderLabel(graph.nodes.get(leaf) ?? leaf)}</span>
               </span>
             );
@@ -728,7 +728,7 @@ const MermaidBranch: React.FC<{
         </div>
       )}
       {branches.length > 0 && (
-        <div className={isRoot ? 'space-y-2' : 'space-y-2 pl-2 border-l-2 border-[#DCD3FF]'}>
+        <div className={isRoot ? 'space-y-2' : 'space-y-2 pl-2 border-l-2 border-brand/30'}>
           {branches.map((child) => (
             <MermaidBranch
               key={child}

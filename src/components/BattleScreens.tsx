@@ -41,12 +41,12 @@ function ProgressDots({ states, label }: { states: DotState[]; label: string }) 
           }`}
           className={`h-1.5 rounded-full transition-all ${
             state === 'right'
-              ? 'w-5 bg-[#13895A]'
+              ? 'w-5 bg-ok'
               : state === 'wrong'
-              ? 'w-5 bg-[#DC2626]'
+              ? 'w-5 bg-coral-ink'
               : state === 'current'
-              ? 'w-7 bg-[#17142A]'
-              : 'w-5 bg-[#E6E4EE]'
+              ? 'w-7 bg-ink'
+              : 'w-5 bg-line'
           }`}
         />
       ))}
@@ -186,8 +186,8 @@ export function AnswerFeedback({
   const correctText = question.options[question.correctIndex];
   const explanation = usefulExplanation(question.explanation);
   const tone = isCorrect
-    ? { box: 'bg-[#E3F6EC] border-[#13895A]/30', title: 'text-[#0B5E3D]' }
-    : { box: 'bg-[#FEF2F2] border-[#DC2626]/30', title: 'text-[#B91C1C]' };
+    ? { box: 'bg-ok/10 border-ok/30', title: 'text-ok' }
+    : { box: 'bg-coral/15 border-coral-ink/30', title: 'text-coral-ink' };
 
   return (
     <div className={`px-4 sm:px-6 py-4 border-t ${tone.box} space-y-3`} aria-live="polite">
@@ -203,18 +203,18 @@ export function AnswerFeedback({
           {isCorrect ? 'Bonne réponse ! +1 point' : timedOut ? 'Temps écoulé' : 'Pas tout à fait'}
         </div>
         {!isCorrect && (
-          <div className="text-sm text-[#17142A]">
+          <div className="text-sm text-ink">
             {correctText !== undefined ? (
               <>
                 La bonne réponse était : <strong><MathText text={correctText} /></strong>
               </>
             ) : (
-              <span className="text-[#6A6680]">Correction indisponible pour cette question.</span>
+              <span className="text-muted">Correction indisponible pour cette question.</span>
             )}
           </div>
         )}
         {explanation && (
-          <div className="text-xs sm:text-sm text-[#4A4660] leading-relaxed">
+          <div className="text-xs sm:text-sm text-muted leading-relaxed">
             <MathText text={explanation} />
           </div>
         )}
@@ -240,20 +240,20 @@ function AnswerReviewItem({ item, index }: { item: AnswerRecord; index: number }
       <div className="flex items-start gap-2.5">
         <span
           className={`w-6 h-6 rounded-lg shrink-0 inline-flex items-center justify-center font-mono text-[11px] font-bold ${
-            correct ? 'bg-[#E3F6EC] text-[#0B5E3D]' : 'bg-[#FFE9E4] text-[#9A330A]'
+            correct ? 'bg-ok/10 text-ok' : 'bg-coral/15 text-coral-ink'
           }`}
           aria-label={correct ? 'Juste' : 'Fausse'}
         >
           {index + 1}
         </span>
-        <div className="text-sm font-semibold text-[#17142A] leading-snug min-w-0 flex-1">
+        <div className="text-sm font-semibold text-ink leading-snug min-w-0 flex-1">
           <MathText text={question.prompt} />
         </div>
       </div>
 
       <div className="pl-8.5 space-y-1 text-xs">
-        <div className={correct ? 'text-[#0B5E3D]' : 'text-[#9A330A]'}>
-          <span className="text-[#6A6680]">Ta réponse : </span>
+        <div className={correct ? 'text-ok' : 'text-coral-ink'}>
+          <span className="text-muted">Ta réponse : </span>
           {chosenText !== undefined ? (
             <strong className={correct ? '' : 'line-through decoration-1'}>
               <MathText text={chosenText} />
@@ -263,8 +263,8 @@ function AnswerReviewItem({ item, index }: { item: AnswerRecord; index: number }
           )}
         </div>
         {!correct && correctText !== undefined && (
-          <div className="text-[#0B5E3D]">
-            <span className="text-[#6A6680]">Bonne réponse : </span>
+          <div className="text-ok">
+            <span className="text-muted">Bonne réponse : </span>
             <strong>
               <MathText text={correctText} />
             </strong>
@@ -276,13 +276,13 @@ function AnswerReviewItem({ item, index }: { item: AnswerRecord; index: number }
               type="button"
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-[#4A4660] hover:text-[#17142A] cursor-pointer pt-0.5"
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-muted hover:text-ink cursor-pointer pt-0.5"
             >
               {open ? 'Masquer l’explication' : 'Voir l’explication'}
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
             </button>
             {open && (
-              <div className="p-2.5 rounded-lg bg-[#F7F6FB] border border-[#E6E4EE] text-[#4A4660] leading-relaxed">
+              <div className="p-2.5 rounded-lg bg-paper border border-line text-muted leading-relaxed">
                 <MathText text={explanation} />
               </div>
             )}
@@ -303,13 +303,13 @@ export function AnswerReview({ answers }: { answers: AnswerRecord[] }) {
   return (
     <section aria-label="Correction" className="space-y-2.5">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-display font-extrabold text-sm text-[#17142A]">Correction</h2>
-        <div className="inline-flex p-0.5 rounded-lg bg-[#ECEBF2] text-[11px] font-bold" role="group">
+        <h2 className="font-display font-extrabold text-sm text-ink">Correction</h2>
+        <div className="inline-flex p-0.5 rounded-lg bg-line text-[11px] font-bold" role="group">
           <button
             type="button"
             aria-pressed={!onlyMistakes}
             onClick={() => setOnlyMistakes(false)}
-            className={`px-2.5 py-1 rounded-md cursor-pointer ${!onlyMistakes ? 'bg-white text-[#17142A] shadow-sm' : 'text-[#6A6680]'}`}
+            className={`px-2.5 py-1 rounded-md cursor-pointer ${!onlyMistakes ? 'bg-white text-ink shadow-sm' : 'text-muted'}`}
           >
             Tout ({answers.length})
           </button>
@@ -318,16 +318,16 @@ export function AnswerReview({ answers }: { answers: AnswerRecord[] }) {
             aria-pressed={onlyMistakes}
             disabled={mistakes === 0}
             onClick={() => setOnlyMistakes(true)}
-            className={`px-2.5 py-1 rounded-md cursor-pointer disabled:cursor-default disabled:opacity-50 ${onlyMistakes ? 'bg-white text-[#17142A] shadow-sm' : 'text-[#6A6680]'}`}
+            className={`px-2.5 py-1 rounded-md cursor-pointer disabled:cursor-default disabled:opacity-50 ${onlyMistakes ? 'bg-white text-ink shadow-sm' : 'text-muted'}`}
           >
             Mes erreurs ({mistakes})
           </button>
         </div>
       </div>
       {mistakes === 0 && answers.length > 0 && (
-        <p className="text-xs font-semibold text-[#5B3DF5]">Aucune erreur : sans faute !</p>
+        <p className="text-xs font-semibold text-brand">Aucune erreur : sans faute !</p>
       )}
-      <ol className="divide-y divide-[#E6E4EE] border border-[#E6E4EE] rounded-2xl overflow-hidden">
+      <ol className="divide-y divide-line border border-line rounded-2xl overflow-hidden">
         {shown.map(({ item, index }) => (
           <AnswerReviewItem key={`${item.question.id}-${index}`} item={item} index={index} />
         ))}

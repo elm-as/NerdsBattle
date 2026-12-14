@@ -1,4 +1,5 @@
 import { BottomSheet } from '../components/Sheets';
+import { Bitou } from '../components/Bitou';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
@@ -856,28 +857,28 @@ export const BattlePage: React.FC = () => {
 
   if (status === BattleStatus.matching) {
     return (
-      <div className="max-w-xl mx-auto my-12 bg-white rounded-3xl p-6 text-center space-y-4">
-        <div className="w-10 h-10 mx-auto rounded-full border-2 border-[#5B3DF5] border-t-transparent animate-spin" />
-        <div className="space-y-1">
-          <div className="text-xs font-bold uppercase text-[#5B3DF5]">
-            {subject.shortName} · NerdsShield Actif
-          </div>
-          <h1 className="font-display text-lg font-extrabold text-[#17142A]">
-            {onlinePhase === 'searching' ? 'Recherche d’un adversaire en ligne…' : 'Recherche d’adversaire…'}
-          </h1>
-          <p className="text-xs text-[#6A6680] font-mono tabular-nums">
-            ~{playerElo} Elo · 5 questions
-            {onlinePhase === 'searching' ? ' · validées par le serveur' : ' brouillées'}
-          </p>
-          {matchNotice && (
-            <p className="text-xs font-semibold text-[#4A4660] pt-1">{matchNotice}</p>
-          )}
+      <div className="min-h-[80vh] flex flex-col items-center justify-center text-center px-6 gap-6">
+        <div className="relative w-48 h-48 flex items-center justify-center">
+          <span className="absolute inset-0 rounded-full bg-brand-soft animate-ping opacity-60" />
+          <span className="absolute inset-6 rounded-full bg-brand-soft" />
+          <div className="relative nb-float"><Bitou size={112} /></div>
         </div>
-        <button
-          type="button"
-          onClick={() => navigate('/')}
-          className="px-4 py-1.5 text-xs font-bold text-[#6A6680] hover:text-[#17142A] transition-colors cursor-pointer"
-        >
+        <div className="space-y-2">
+          <span className="inline-block px-3 py-1 rounded-full bg-white text-brand text-xs font-bold">
+            {subject.shortName} · 5 questions
+          </span>
+          <h1 className="font-display text-3xl font-extrabold leading-tight">
+            Bitou te cherche
+            <br />
+            un adversaire
+          </h1>
+          <p className="text-sm text-muted tabular-nums">
+            Autour de {playerElo} Elo
+            {onlinePhase === 'searching' ? ', réponses vérifiées par le serveur' : ''}
+          </p>
+          {matchNotice && <p className="text-sm font-semibold text-ink pt-1">{matchNotice}</p>}
+        </div>
+        <button type="button" onClick={() => navigate('/')} className="nb-btn nb-btn-ghost px-8">
           Annuler
         </button>
       </div>
@@ -943,7 +944,7 @@ export const BattlePage: React.FC = () => {
       ? 'bg-ink'
       : outcome === BattleOutcome.victory
       ? 'bg-brand'
-      : 'bg-[#2E2A45]';
+      : 'bg-ink';
     const bigTitle = isDisqualified
       ? 'Disqualifié'
       : mode === BattleMode.solo
@@ -1010,7 +1011,7 @@ export const BattlePage: React.FC = () => {
         )}
 
         {integrityReport && integrityReport.status !== 'verified' && (
-          <div data-testid="anticheat-report-card" className="rounded-3xl bg-[#FFE9E4] text-[#9A330A] p-4 space-y-1 text-sm">
+          <div data-testid="anticheat-report-card" className="rounded-3xl bg-coral/15 text-coral-ink p-4 space-y-1 text-sm">
             <div className="flex items-center gap-2 font-bold">
               <ShieldAlert className="w-4 h-4" /> Alertes anti-triche ({integrityReport.integrityScore} %)
             </div>
@@ -1072,7 +1073,7 @@ export const BattlePage: React.FC = () => {
       {matchNotice && !isOnlineMatch && (
         <div
           role="status"
-          className="px-4 py-2.5 rounded-2xl bg-[#FFFBEB] border-2 border-[#FDE68A] text-xs font-semibold text-[#92400E]"
+          className="px-4 py-2.5 rounded-2xl bg-lemon/30 text-sm font-semibold text-ink"
         >
           {matchNotice}
         </div>
@@ -1102,7 +1103,7 @@ export const BattlePage: React.FC = () => {
       {latestAlert && (
         <div
           role="alert"
-          className="px-4 py-3 rounded-2xl bg-[#FFE9E4] text-coral-ink text-sm font-semibold flex items-center justify-between gap-2"
+          className="px-4 py-3 rounded-2xl bg-coral/15 text-coral-ink text-sm font-semibold flex items-center justify-between gap-2"
         >
           <div className="flex items-center gap-2 min-w-0">
             <ShieldAlert className="w-4 h-4 shrink-0" />
@@ -1124,7 +1125,7 @@ export const BattlePage: React.FC = () => {
         <div className="px-4 sm:px-6 pt-4 space-y-3.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0 text-sm">
-              <span className="px-3 py-1 rounded-full bg-brand-soft font-bold text-[#4327D9] shrink-0">
+              <span className="px-3 py-1 rounded-full bg-brand-soft font-bold text-brand-dark shrink-0">
                 {subject.shortName}
               </span>
               <span className="text-muted truncate">
@@ -1139,7 +1140,7 @@ export const BattlePage: React.FC = () => {
                 title="Voir les protections anti-triche"
                 aria-label={`Protection anti-triche : ${liveIntegrityPercent} %`}
                 className={`w-9 h-9 rounded-full inline-flex items-center justify-center cursor-pointer transition-colors ${
-                  totalStrikes === 0 ? 'bg-paper text-muted' : 'bg-[#FFE9E4] text-coral-ink'
+                  totalStrikes === 0 ? 'bg-paper text-muted' : 'bg-coral/15 text-coral-ink'
                 }`}
               >
                 {totalStrikes === 0 ? <ShieldCheck className="w-4 h-4" /> : <ShieldAlert className="w-4 h-4" />}
@@ -1155,7 +1156,7 @@ export const BattlePage: React.FC = () => {
 
         {/* Question Prompt & Scrambled Options */}
         <div className="p-4 sm:p-6 space-y-4">
-          <div className="font-display text-xl sm:text-2xl font-semibold text-[#17142A] leading-snug">
+          <div className="font-display text-xl sm:text-2xl font-semibold text-ink leading-snug">
             <MathText text={currentQuestion.prompt} />
           </div>
 
@@ -1166,17 +1167,17 @@ export const BattlePage: React.FC = () => {
               const isRightOption = currentQuestion.correctIndex === idx;
 
               let cardClasses =
-                'bg-[#F3F2F8] border-[#F3F2F8] text-[#17142A] hover:border-[#DCD3FF] active:scale-[0.98]';
+                'bg-paper border-paper text-ink hover:border-brand/30 active:scale-[0.98]';
               if (isCurrentAnswered) {
                 if (isRightOption) {
                   cardClasses =
-                    'bg-[#E3F6EC] border-[#13895A] text-[#0B5E3D] font-semibold nb-pop';
+                    'bg-ok/10 border-ok text-ok font-semibold nb-pop';
                 } else if (isSelected) {
                   cardClasses =
-                    'bg-[#FFE9E4] border-[#C2410C] text-[#9A330A]';
+                    'bg-coral/15 border-coral-ink text-coral-ink';
                 } else {
                   cardClasses =
-                    'bg-[#F3F2F8] border-[#F3F2F8] text-[#8E8AA3] opacity-70';
+                    'bg-paper border-paper text-muted opacity-70';
                 }
               }
 
@@ -1197,10 +1198,10 @@ export const BattlePage: React.FC = () => {
                     <MathText text={optionText} />
                   </span>
                   {isCurrentAnswered && isRightOption && (
-                    <CheckCircle2 className="w-5 h-5 text-[#13895A] shrink-0" />
+                    <CheckCircle2 className="w-5 h-5 text-ok shrink-0" />
                   )}
                   {isCurrentAnswered && isSelected && !isRightOption && (
-                    <XCircle className="w-5 h-5 text-[#C2410C] shrink-0" />
+                    <XCircle className="w-5 h-5 text-coral-ink shrink-0" />
                   )}
                 </button>
               );
@@ -1265,7 +1266,7 @@ export const BattlePage: React.FC = () => {
               </li>
             ))}
           </ul>
-          <div className={`p-3.5 rounded-2xl text-sm font-semibold ${totalStrikes === 0 ? 'bg-[#E3F6EC] text-ok' : 'bg-[#FFE9E4] text-coral-ink'}`}>
+          <div className={`p-3.5 rounded-2xl text-sm font-semibold ${totalStrikes === 0 ? 'bg-ok/10 text-ok' : 'bg-coral/15 text-coral-ink'}`}>
             {totalStrikes === 0
               ? 'Aucune alerte pour l’instant.'
               : `${totalStrikes} alerte${totalStrikes > 1 ? 's' : ''} sur ${ANTI_CHEAT_THRESHOLDS.maxStrikesBeforeDisqualification}.`}
