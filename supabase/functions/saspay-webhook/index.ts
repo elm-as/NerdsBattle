@@ -18,14 +18,20 @@ function safeEqual(a: string, b: string): boolean {
 }
 
 Deno.serve(async (req) => {
-  if (req.method !== 'POST') return new Response('Méthode non autorisée', { status: 405 });
+  // SasPay teste l'adresse avant de l'enregistrer : on répond OK sans rien faire.
+  if (req.method !== 'POST') return Response.json({ ok: true });
 
   const secret = Deno.env.get('SASPAY_WEBHOOK_SECRET');
   const raw = await req.text();
   const signature = req.headers.get('X-Webhook-Signature');
   const timestamp = req.headers.get('X-Webhook-Timestamp');
 
-  if (!secret || !signature || !timestamp) return new Response('signature absente', { status: 401 });
+  // Requête de test non signée (ou secret pas encore configuré) : acquittée, jamais traitée.
+  // Seul un événement signé avec le bon secret peut activer un pass.
+  if (!secret || !signature || !timestamp) {
+    console.info('[webhook] requête non signée acquittée sans traitement');
+    return Response.json({ ok: true, processed: false });
+  }
   const age = Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp));
   if (!Number.isFinite(age) || age > WINDOW_SECONDS) return new Response('horodatage expiré', { status: 401 });
   if (!safeEqual(await hmacHex(secret, `${timestamp}.${raw}`), signature)) {
