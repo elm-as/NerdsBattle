@@ -33,7 +33,7 @@ import {
   PSEUDO_COOLDOWN_MS,
   validatePseudoChange,
 } from '../components/StudentAvatar';
-import { buildDashboardSeries } from '../components/ProgressDashboardWidget';
+import { buildDashboardSeries } from './progressSeries';
 import {
   generateDailyMissionsForStudent,
   advanceDailyMissionsAfterBattle,

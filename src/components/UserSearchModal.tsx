@@ -234,21 +234,21 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
       aria-modal="true"
       aria-labelledby="user-search-modal-title"
     >
-      <div className="w-full max-w-md bg-white border-t-2 sm:border-2 border-[#E4E2DC] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <div className="w-full max-w-md bg-white border-t-2 sm:border border-[#E6E4EE] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
         {/* Modal Header */}
-        <div className="px-4 py-3.5 border-b border-[#EFECE6] bg-[#FAF9F5] flex items-center justify-between gap-2">
+        <div className="px-4 py-3.5 border-b border-[#ECEBF2] bg-[#F7F6FB] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-2xl bg-[#DCFCE7] text-[#15803D] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-2xl bg-[#ECE8FF] text-[#5B3DF5] flex items-center justify-center shrink-0">
               <UserPlus className="w-4 h-4 stroke-[2.3]" />
             </div>
             <div className="min-w-0">
               <h2
                 id="user-search-modal-title"
-                className="font-display font-extrabold text-sm sm:text-base text-[#111418] truncate"
+                className="font-display font-extrabold text-sm sm:text-base text-[#17142A] truncate"
               >
                 Rechercher un élève
               </h2>
-              <p className="text-[11px] text-[#64748B] whitespace-nowrap">
+              <p className="text-[11px] text-[#6A6680] whitespace-nowrap">
                 Par pseudo ou #Tag · Acceptation requise
               </p>
             </div>
@@ -258,7 +258,7 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Fermer la recherche"
-            className="w-9 h-9 rounded-xl bg-white border border-[#E4E2DC] text-[#525866] hover:text-[#111418] flex items-center justify-center shrink-0 cursor-pointer"
+            className="w-9 h-9 rounded-xl bg-white border border-[#E6E4EE] text-[#6A6680] hover:text-[#17142A] flex items-center justify-center shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -267,14 +267,14 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
         {/* Modal Body */}
         <div className="p-4 space-y-3.5 overflow-y-auto">
           {/* Current User Identity Reminder (Self-Friending Guard Context) */}
-          <div className="px-3 py-2 rounded-xl bg-[#FAF9F5] border border-[#E4E2DC] flex items-center justify-between gap-2">
+          <div className="px-3 py-2 rounded-xl bg-[#F7F6FB] border border-[#E6E4EE] flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <span className="text-[10px] font-bold uppercase text-[#64748B] block">
+              <span className="text-[10px] font-bold uppercase text-[#6A6680] block">
                 Ton identité (non ajoutable)
               </span>
-              <div className="text-xs font-display font-bold text-[#111418] truncate">
+              <div className="text-xs font-display font-bold text-[#17142A] truncate">
                 {profile.name}{' '}
-                <span className="font-mono text-[11px] text-[#15803D]">
+                <span className="font-mono text-[11px] text-[#5B3DF5]">
                   #{profile.playerTag}
                 </span>
               </div>
@@ -282,16 +282,16 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
             <button
               type="button"
               onClick={handleCopyOwnIdentity}
-              className="h-8 px-2.5 rounded-lg bg-white border border-[#D8D5CE] hover:bg-[#F3F2EE] text-[11px] font-bold text-[#181C20] inline-flex items-center gap-1 shrink-0 cursor-pointer"
+              className="h-8 px-2.5 rounded-lg bg-white border border-[#E6E4EE] hover:bg-[#ECEBF2] text-[11px] font-bold text-[#17142A] inline-flex items-center gap-1 shrink-0 cursor-pointer"
             >
               {copiedOwnTag ? (
                 <>
-                  <Check className="w-3 h-3 text-[#15803D]" />
+                  <Check className="w-3 h-3 text-[#5B3DF5]" />
                   <span>Copié</span>
                 </>
               ) : (
                 <>
-                  <Copy className="w-3 h-3 text-[#64748B]" />
+                  <Copy className="w-3 h-3 text-[#6A6680]" />
                   <span>Copier</span>
                 </>
               )}
@@ -301,7 +301,7 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
           {/* Search Form by Username or Tag */}
           <form onSubmit={handleSearchSubmit} className="flex gap-2">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-[#6A6680] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 data-testid="username-search-input"
@@ -312,7 +312,7 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
                   setFeedback(null);
                 }}
                 placeholder="Pseudo (ex. Elmas, Dayana, Sékou)…"
-                className="w-full min-h-[42px] pl-9 pr-8 py-2 bg-[#FAF9F5] border-2 border-[#E4E2DC] rounded-xl text-xs sm:text-sm text-[#111418] focus:outline-none focus:border-[#15803D]"
+                className="w-full min-h-[42px] pl-9 pr-8 py-2 bg-[#F7F6FB] border border-[#E6E4EE] rounded-xl text-xs sm:text-sm text-[#17142A] focus:outline-none focus:border-[#5B3DF5]"
               />
               {query && (
                 <button
@@ -323,7 +323,7 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
                     setRemoteResult(null);
                     setFeedback(null);
                   }}
-                  className="w-6 h-6 rounded-md text-[#64748B] hover:text-[#111418] absolute right-2 top-1/2 -translate-y-1/2 flex items-center justify-center cursor-pointer"
+                  className="w-6 h-6 rounded-md text-[#6A6680] hover:text-[#17142A] absolute right-2 top-1/2 -translate-y-1/2 flex items-center justify-center cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -332,7 +332,7 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
             <button
               type="submit"
               disabled={isSearchingRemote}
-              className="min-h-[42px] px-3.5 bg-[#181C20] hover:bg-[#2C333A] text-white font-display font-bold text-xs rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[42px] px-3.5 bg-[#17142A] hover:bg-[#3A3555] text-white font-display font-bold text-xs rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {isSearchingRemote ? '...' : 'Chercher'}
             </button>
@@ -358,7 +358,7 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
               data-testid="user-search-modal-feedback"
               className={`px-3 py-2 rounded-xl border text-xs font-semibold flex items-center gap-2 ${
                 feedback.type === 'success'
-                  ? 'bg-[#F0FDF4] border-[#BBF7D0] text-[#15803D]'
+                  ? 'bg-[#F4F1FF] border-[#DCD3FF] text-[#5B3DF5]'
                   : feedback.type === 'error'
                   ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
                   : 'bg-[#FFFBEB] border-[#FDE68A] text-[#B45309]'
@@ -371,27 +371,27 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
           {/* Results List */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between px-0.5">
-              <span className="font-display font-extrabold text-xs text-[#111418] flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5 text-[#15803D]" />
+              <span className="font-display font-extrabold text-xs text-[#17142A] flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5 text-[#5B3DF5]" />
                 {query.trim()
                   ? `Résultats (${localResults.length})`
                   : 'Élèves suggérés'}
               </span>
-              <span className="text-[10px] font-semibold text-[#64748B]">
+              <span className="text-[10px] font-semibold text-[#6A6680]">
                 {AcademicLevelRules.formatLevelName(profile.levelId)} & National
               </span>
             </div>
 
             {localResults.length === 0 ? (
-              <div className="p-4 rounded-xl bg-[#FAF9F5] border border-dashed border-[#D8D5CE] text-center">
-                <p className="text-xs text-[#64748B]">
+              <div className="p-4 rounded-xl bg-[#F7F6FB] border border-dashed border-[#E6E4EE] text-center">
+                <p className="text-xs text-[#6A6680]">
                   {isSelfQueryMatch
                     ? 'Saisis le pseudo d’un autre camarade pour l’inviter.'
                     : 'Aucun élève trouvé avec ce pseudo.'}
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-[#EFECE6] border border-[#E4E2DC] rounded-xl bg-[#FAF9F5] overflow-hidden max-h-[260px] overflow-y-auto">
+              <div className="divide-y divide-[#ECEBF2] border border-[#E6E4EE] rounded-xl bg-[#F7F6FB] overflow-hidden max-h-[260px] overflow-y-auto">
                 {localResults.map((candidate) => {
                   const rel = resolveRelationship(candidate);
                   return (
@@ -411,22 +411,22 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
                             className={`w-2 h-2 rounded-full border border-white absolute -bottom-0.5 -right-0.5 ${
                               candidate.isOnline === true
                                 ? 'bg-[#16A34A]'
-                                : 'bg-[#94A3B8]'
+                                : 'bg-[#8E8AA3]'
                             }`}
                           />
                         </div>
 
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="font-display font-bold text-xs text-[#111418] truncate leading-tight">
+                            <span className="font-display font-bold text-xs text-[#17142A] truncate leading-tight">
                               {candidate.name}
                             </span>
-                            <span className="font-mono text-[10px] font-semibold text-[#64748B] whitespace-nowrap shrink-0 leading-tight">
+                            <span className="font-mono text-[10px] font-semibold text-[#6A6680] whitespace-nowrap shrink-0 leading-tight">
                               #{candidate.playerTag}
                             </span>
                           </div>
-                          <div className="font-mono text-[10px] text-[#64748B] whitespace-nowrap leading-tight mt-0.5">
-                            <span className="font-bold text-[#15803D]">
+                          <div className="font-mono text-[10px] text-[#6A6680] whitespace-nowrap leading-tight mt-0.5">
+                            <span className="font-bold text-[#5B3DF5]">
                               {candidate.elo} Elo
                             </span>{' '}
                             · {EloCalculator.formatFullRank(candidate.elo)}
@@ -436,11 +436,11 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
 
                       <div className="flex items-center gap-1 shrink-0">
                         {rel === 'self' ? (
-                          <span className="px-2 py-1 rounded-lg bg-[#F1EFEA] text-[#64748B] text-[10px] font-bold whitespace-nowrap">
+                          <span className="px-2 py-1 rounded-lg bg-[#F1EFEA] text-[#6A6680] text-[10px] font-bold whitespace-nowrap">
                             Toi-même
                           </span>
                         ) : rel === 'friend' ? (
-                          <span className="px-2 py-1 rounded-lg bg-[#DCFCE7] text-[#15803D] text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap">
+                          <span className="px-2 py-1 rounded-lg bg-[#ECE8FF] text-[#5B3DF5] text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap">
                             <Check className="w-3 h-3" />
                             <span>Ami</span>
                           </span>
@@ -474,7 +474,7 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
                               );
                               if (recObj) acceptFriendRequest(recObj.id);
                             }}
-                            className="h-7 px-2.5 rounded-lg bg-[#15803D] hover:bg-[#166534] text-white text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                            className="h-7 px-2.5 rounded-lg bg-[#5B3DF5] hover:bg-[#4327D9] text-white text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
                           >
                             <Check className="w-3 h-3" />
                             <span>Accepter</span>
@@ -484,7 +484,7 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
                             type="button"
                             data-testid={`modal-send-request-${candidate.playerTag}`}
                             onClick={() => handleInitiateRequest(candidate)}
-                            className="h-7 px-2.5 rounded-lg bg-[#15803D] hover:bg-[#166534] text-white text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                            className="h-7 px-2.5 rounded-lg bg-[#5B3DF5] hover:bg-[#4327D9] text-white text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
                           >
                             <UserPlus className="w-3 h-3" />
                             <span>Demander</span>
@@ -500,11 +500,11 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="px-4 py-3 border-t border-[#EFECE6] bg-[#FAF9F5] flex justify-end">
+        <div className="px-4 py-3 border-t border-[#ECEBF2] bg-[#F7F6FB] flex justify-end">
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[38px] px-4 py-1.5 rounded-xl bg-[#181C20] text-white font-display font-bold text-xs cursor-pointer"
+            className="min-h-[38px] px-4 py-1.5 rounded-xl bg-[#17142A] text-white font-display font-bold text-xs cursor-pointer"
           >
             Terminé
           </button>

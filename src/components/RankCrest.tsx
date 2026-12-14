@@ -44,16 +44,16 @@ export const TIER_VISUAL_THEMES: Record<EloTier, TierVisualTheme> = {
   },
   [EloTier.silver]: {
     stop1: '#FFFFFF',
-    stop2: '#CBD5E1',
-    stop3: '#64748B',
-    stop4: '#1E293B',
+    stop2: '#D4D1E0',
+    stop3: '#6A6680',
+    stop4: '#17142A',
     rimLight: '#F8FAFC',
-    rimDark: '#334155',
+    rimDark: '#4A4660',
     emblemFill: '#FFFFFF',
-    emblemAccent: '#94A3B8',
-    badgeBgClass: 'bg-[#334155]',
-    ringClass: 'border-[#94A3B8] bg-[#94A3B8]/15',
-    cardClass: 'bg-[#F8FAFC] border-[#CBD5E1] hover:bg-[#F1F5F9]',
+    emblemAccent: '#8E8AA3',
+    badgeBgClass: 'bg-[#4A4660]',
+    ringClass: 'border-[#8E8AA3] bg-[#8E8AA3]/15',
+    cardClass: 'bg-[#F8FAFC] border-[#D4D1E0] hover:bg-[#F1F5F9]',
     insigniaLabel: 'Double Écu',
   },
   [EloTier.gold]: {
@@ -566,18 +566,18 @@ export const RankUpCelebrationModal: React.FC<RankUpCelebrationModalProps> = ({
       aria-modal="true"
       aria-label="Animation de promotion de rang"
     >
-      <div className="relative w-full max-w-sm bg-[#181C20] text-white border-2 border-[#2C333B] rounded-3xl p-6 text-center space-y-5 shadow-2xl overflow-hidden">
+      <div className="relative w-full max-w-sm bg-[#17142A] text-white border-2 border-[#3A3555] rounded-3xl p-6 text-center space-y-5 shadow-2xl overflow-hidden">
         <button
           type="button"
           onClick={onClose}
           aria-label="Fermer l'animation de rang"
-          className="absolute top-3.5 right-3.5 w-9 h-9 rounded-xl bg-[#23282E] hover:bg-[#2E353D] text-[#9CA3AF] hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+          className="absolute top-3.5 right-3.5 w-9 h-9 rounded-xl bg-[#2E2A45] hover:bg-[#2E353D] text-[#9CA3AF] hover:text-white flex items-center justify-center transition-colors cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
 
         {/* Top Kicker */}
-        <div className="inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider text-[#10B981]">
+        <div className="inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider text-[#B9A8FF]">
           <Sparkles className="w-3.5 h-3.5" />
           <span>
             {customTitle ??
@@ -607,13 +607,13 @@ export const RankUpCelebrationModal: React.FC<RankUpCelebrationModalProps> = ({
         </div>
 
         {/* Elo Transition Strip */}
-        <div className="p-3.5 rounded-2xl bg-[#23282E] border border-[#343B44] flex items-center justify-around font-mono tabular-nums">
+        <div className="p-3.5 rounded-2xl bg-[#2E2A45] border border-[#3A3555] flex items-center justify-around font-mono tabular-nums">
           <div className="text-left">
             <div className="text-[10px] font-sans text-[#9CA3AF]">Avant</div>
-            <div className="text-sm font-bold text-[#CBD5E1]">{previousElo} Elo</div>
+            <div className="text-sm font-bold text-[#D4D1E0]">{previousElo} Elo</div>
           </div>
 
-          <div className="inline-flex items-center gap-1 text-xs font-extrabold text-[#10B981]">
+          <div className="inline-flex items-center gap-1 text-xs font-extrabold text-[#B9A8FF]">
             <ArrowUpRight className="w-4 h-4" />
             <span>{delta >= 0 ? `+${delta}` : delta} Elo</span>
           </div>
@@ -627,7 +627,7 @@ export const RankUpCelebrationModal: React.FC<RankUpCelebrationModalProps> = ({
         <button
           type="button"
           onClick={onClose}
-          className="w-full min-h-[44px] py-2.5 px-4 rounded-2xl bg-[#15803D] hover:bg-[#166534] border-b-3 border-[#0D5226] active:border-b-0 active:translate-y-[1px] text-white font-display font-extrabold text-xs transition-all cursor-pointer"
+          className="w-full min-h-[44px] py-2.5 px-4 rounded-2xl bg-[#5B3DF5] hover:bg-[#4327D9] active:border-b-0 active:translate-y-[1px] text-white font-display font-extrabold text-xs transition-all cursor-pointer"
         >
           Continuer
         </button>

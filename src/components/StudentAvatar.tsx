@@ -25,7 +25,7 @@ export const ACADEMIC_AVATAR_PRESETS: AcademicAvatarPreset[] = [
     name: 'Algébriste',
     subtitle: 'Mathématiques',
     bgGradient: ['#065F46', '#047857'],
-    borderHex: '#34D399',
+    borderHex: '#DCD3FF',
   },
   {
     id: 'avatar:newton',
@@ -59,7 +59,7 @@ export const ACADEMIC_AVATAR_PRESETS: AcademicAvatarPreset[] = [
     id: 'avatar:cyber',
     name: 'Algorithmique',
     subtitle: 'Logique & Code',
-    bgGradient: ['#1E293B', '#334155'],
+    bgGradient: ['#17142A', '#4A4660'],
     borderHex: '#38BDF8',
   },
 ];
@@ -203,7 +203,7 @@ export const StudentAvatar: React.FC<StudentAvatarProps> = ({
   if (isCustomImage) {
     return (
       <div
-        className={`relative rounded-2xl overflow-hidden border-2 border-white/25 bg-[#1E293B] shrink-0 select-none ${className}`}
+        className={`relative rounded-2xl overflow-hidden border-2 border-white/25 bg-[#17142A] shrink-0 select-none ${className}`}
       >
         <img
           src={avatarUrl}
@@ -213,6 +213,27 @@ export const StudentAvatar: React.FC<StudentAvatarProps> = ({
           className="w-full h-full object-cover block"
         />
       </div>
+    );
+  }
+
+  // Pas d'avatar choisi : initiales, plus sobre qu'un emblème générique.
+  if (!avatarUrl || !ACADEMIC_AVATAR_PRESETS.some((p) => p.id === avatarUrl)) {
+    const initials =
+      name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((w) => w[0]?.toUpperCase())
+        .join('') || '?';
+    return (
+      <span
+        role="img"
+        aria-label={`Avatar de ${name}`}
+        style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}
+        className={`rounded-full bg-[#ECE8FF] text-[#5B3DF5] font-bold inline-flex items-center justify-center shrink-0 select-none ${className}`}
+      >
+        {initials}
+      </span>
     );
   }
 
@@ -507,12 +528,12 @@ export const ProfileIdentityModal: React.FC<ProfileIdentityModalProps> = ({
       aria-modal="true"
       aria-label="Photo de profil et confidentialité"
     >
-      <div className="w-full max-w-sm bg-white border-2 border-[#E4E2DC] rounded-3xl p-5 space-y-4 shadow-2xl">
+      <div className="w-full max-w-sm bg-white border border-[#E6E4EE] rounded-3xl p-5 space-y-4 shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Camera className="w-4 h-4 text-[#15803D]" />
-            <h2 className="font-display font-extrabold text-base text-[#111418]">
+            <Camera className="w-4 h-4 text-[#5B3DF5]" />
+            <h2 className="font-display font-extrabold text-base text-[#17142A]">
               Photo de profil
             </h2>
           </div>
@@ -520,21 +541,21 @@ export const ProfileIdentityModal: React.FC<ProfileIdentityModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="w-8 h-8 rounded-xl bg-[#FAF9F5] hover:bg-[#EFECE6] text-[#64748B] flex items-center justify-center cursor-pointer"
+            className="w-8 h-8 rounded-xl bg-[#F7F6FB] hover:bg-[#ECEBF2] text-[#6A6680] flex items-center justify-center cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* 1. Current Avatar + Photo Upload */}
-        <div className="p-3.5 rounded-2xl bg-[#FAF9F5] border border-[#E4E2DC] flex items-center justify-between gap-3">
+        <div className="p-3.5 rounded-2xl bg-[#F7F6FB] border border-[#E6E4EE] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <StudentAvatar name={currentName} avatarUrl={avatarUrl} size={52} />
             <div className="min-w-0">
-              <div className="font-display font-extrabold text-sm text-[#111418] truncate">
+              <div className="font-display font-extrabold text-sm text-[#17142A] truncate">
                 {currentName}
               </div>
-              <div className="font-mono text-xs font-bold text-[#64748B]">
+              <div className="font-mono text-xs font-bold text-[#6A6680]">
                 #{playerTag}
               </div>
             </div>
@@ -552,7 +573,7 @@ export const ProfileIdentityModal: React.FC<ProfileIdentityModalProps> = ({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
-              className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white font-display font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-70 disabled:cursor-wait"
+              className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#5B3DF5] hover:bg-[#4327D9] text-white font-display font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-70 disabled:cursor-wait"
             >
               {isUploading ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -566,7 +587,7 @@ export const ProfileIdentityModal: React.FC<ProfileIdentityModalProps> = ({
                 type="button"
                 aria-label="Supprimer la photo"
                 onClick={() => onSelectAvatar('avatar:euler')}
-                className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-white border border-[#E4E2DC] text-[#DC2626] inline-flex items-center justify-center cursor-pointer"
+                className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-white border border-[#E6E4EE] text-[#DC2626] inline-flex items-center justify-center cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -576,7 +597,7 @@ export const ProfileIdentityModal: React.FC<ProfileIdentityModalProps> = ({
 
         {/* 2. Academic Emblems Grid */}
         <div className="space-y-2">
-          <div className="text-xs font-bold text-[#475569]">
+          <div className="text-xs font-bold text-[#4A4660]">
             Blasons académiques
           </div>
           <div className="grid grid-cols-2 gap-2.5">
@@ -594,8 +615,8 @@ export const ProfileIdentityModal: React.FC<ProfileIdentityModalProps> = ({
                   }}
                   className={`p-2.5 rounded-2xl border-2 text-left flex items-center gap-2.5 transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-[#F0FDF4] border-[#15803D]'
-                      : 'bg-white border-[#E4E2DC] hover:bg-[#FAF9F5]'
+                      ? 'bg-[#F4F1FF] border-[#5B3DF5]'
+                      : 'bg-white border-[#E6E4EE] hover:bg-[#F7F6FB]'
                   }`}
                 >
                   <StudentAvatar
@@ -604,10 +625,10 @@ export const ProfileIdentityModal: React.FC<ProfileIdentityModalProps> = ({
                     size={36}
                   />
                   <div className="min-w-0">
-                    <div className="font-display font-bold text-xs text-[#111418] truncate">
+                    <div className="font-display font-bold text-xs text-[#17142A] truncate">
                       {preset.name}
                     </div>
-                    <div className="text-[10px] text-[#64748B] truncate">
+                    <div className="text-[10px] text-[#6A6680] truncate">
                       {preset.subtitle}
                     </div>
                   </div>
@@ -618,28 +639,28 @@ export const ProfileIdentityModal: React.FC<ProfileIdentityModalProps> = ({
         </div>
 
         {/* 3. Clean 1-Line Visibility Toggle */}
-        <div className="p-3 rounded-2xl bg-[#FAF9F5] border border-[#E4E2DC] flex items-center justify-between gap-3">
+        <div className="p-3 rounded-2xl bg-[#F7F6FB] border border-[#E6E4EE] flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-xs font-bold text-[#111418]">
+            <div className="text-xs font-bold text-[#17142A]">
               Visibilité du profil
             </div>
-            <div className="text-[11px] text-[#64748B] truncate">
+            <div className="text-[11px] text-[#6A6680] truncate">
               {isPublicProfile ? 'Visible par Tag' : 'Profil masqué'}
             </div>
           </div>
           <button
             type="button"
             onClick={onTogglePrivacy}
-            className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white border-2 border-[#E4E2DC] text-xs font-bold text-[#111418] inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+            className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white border border-[#E6E4EE] text-xs font-bold text-[#17142A] inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
           >
             {isPublicProfile ? (
               <>
-                <Eye className="w-3.5 h-3.5 text-[#15803D]" />
+                <Eye className="w-3.5 h-3.5 text-[#5B3DF5]" />
                 <span>Public</span>
               </>
             ) : (
               <>
-                <EyeOff className="w-3.5 h-3.5 text-[#64748B]" />
+                <EyeOff className="w-3.5 h-3.5 text-[#6A6680]" />
                 <span>Privé</span>
               </>
             )}
@@ -654,7 +675,7 @@ export const ProfileIdentityModal: React.FC<ProfileIdentityModalProps> = ({
         )}
 
         {feedbackSuccess && (
-          <p className="text-xs text-[#15803D] font-semibold flex items-center gap-1.5">
+          <p className="text-xs text-[#5B3DF5] font-semibold flex items-center gap-1.5">
             <Check className="w-3.5 h-3.5 shrink-0" />
             <span>{feedbackSuccess}</span>
           </p>
@@ -663,7 +684,7 @@ export const ProfileIdentityModal: React.FC<ProfileIdentityModalProps> = ({
         <button
           type="button"
           onClick={onClose}
-          className="w-full min-h-[42px] py-2 bg-[#181C20] hover:bg-[#2C333A] text-white font-display font-bold text-xs rounded-xl cursor-pointer"
+          className="w-full min-h-[42px] py-2 bg-[#17142A] hover:bg-[#3A3555] text-white font-display font-bold text-xs rounded-xl cursor-pointer"
         >
           Valider
         </button>

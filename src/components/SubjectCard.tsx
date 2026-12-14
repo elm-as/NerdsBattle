@@ -53,10 +53,10 @@ export function getSubjectTint(subjectId: string): {
   switch (subjectId) {
     case 'maths':
       return {
-        bg: 'bg-[#F0FDF4]',
-        border: 'border-[#BBF7D0]',
-        iconBg: 'bg-[#DCFCE7] text-[#15803D]',
-        text: 'text-[#15803D]',
+        bg: 'bg-[#F4F1FF]',
+        border: 'border-[#DCD3FF]',
+        iconBg: 'bg-[#ECE8FF] text-[#5B3DF5]',
+        text: 'text-[#5B3DF5]',
       };
     case 'physique':
       return {
@@ -67,7 +67,7 @@ export function getSubjectTint(subjectId: string): {
       };
     case 'svt':
       return {
-        bg: 'bg-[#ECFDF5]',
+        bg: 'bg-[#ECE8FF]',
         border: 'border-[#A7F3D0]',
         iconBg: 'bg-[#D1FAE5] text-[#047857]',
         text: 'text-[#047857]',
@@ -117,9 +117,9 @@ export function getSubjectTint(subjectId: string): {
     case 'allemand':
       return {
         bg: 'bg-[#F8FAFC]',
-        border: 'border-[#CBD5E1]',
-        iconBg: 'bg-[#E2E8F0] text-[#334155]',
-        text: 'text-[#334155]',
+        border: 'border-[#D4D1E0]',
+        iconBg: 'bg-[#E2E8F0] text-[#4A4660]',
+        text: 'text-[#4A4660]',
       };
     case 'education-musicale':
       return {
@@ -137,10 +137,10 @@ export function getSubjectTint(subjectId: string): {
       };
     default:
       return {
-        bg: 'bg-[#FAF9F5]',
-        border: 'border-[#E4E2DC]',
-        iconBg: 'bg-[#F3F2EE] text-[#181C20]',
-        text: 'text-[#525866]',
+        bg: 'bg-[#F7F6FB]',
+        border: 'border-[#E6E4EE]',
+        iconBg: 'bg-[#ECEBF2] text-[#17142A]',
+        text: 'text-[#6A6680]',
       };
   }
 }
@@ -172,8 +172,8 @@ export const SubjectCard: React.FC<SubjectCardProps> = ({
       data-testid={testId ?? `subject-card-${subject.id}`}
       className={`group w-full text-left rounded-2xl p-3.5 border-2 transition-all cursor-pointer active:translate-y-[1px] flex flex-col justify-between gap-2.5 ${
         isSelected
-          ? 'bg-[#181C20] border-[#181C20] text-white shadow-[0_3px_0_0_#0B0D0F]'
-          : 'bg-white border-[#E4E2DC] hover:border-[#CBD5E1] text-[#111418] shadow-[0_3px_0_0_#E4E2DC]'
+          ? 'bg-[#17142A] border-[#17142A] text-white'
+          : 'bg-white border-[#E6E4EE] hover:border-[#D4D1E0] text-[#17142A]'
       }`}
     >
       <div className="flex items-start justify-between gap-2 w-full">
@@ -186,12 +186,12 @@ export const SubjectCard: React.FC<SubjectCardProps> = ({
         </div>
 
         {isSelected ? (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#15803D] text-white text-[10px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#5B3DF5] text-white text-[10px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0">
             <Check className="w-3 h-3 stroke-[3]" />
             Actif
           </span>
         ) : badgeText ? (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-[#FAF9F5] border border-[#E4E2DC] text-[10px] font-mono tabular-nums font-bold text-[#525866] whitespace-nowrap shrink-0">
+          <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-[#F7F6FB] border border-[#E6E4EE] text-[10px] font-mono tabular-nums font-bold text-[#6A6680] whitespace-nowrap shrink-0">
             {badgeText}
           </span>
         ) : null}
@@ -200,7 +200,7 @@ export const SubjectCard: React.FC<SubjectCardProps> = ({
       <div className="min-w-0 w-full">
         <div
           className={`font-display font-extrabold text-sm sm:text-base leading-snug truncate ${
-            isSelected ? 'text-white' : 'text-[#111418]'
+            isSelected ? 'text-white' : 'text-[#17142A]'
           }`}
         >
           {subject.shortName}
@@ -208,7 +208,7 @@ export const SubjectCard: React.FC<SubjectCardProps> = ({
         {subtitle && (
           <div
             className={`text-[11px] truncate mt-0.5 ${
-              isSelected ? 'text-[#9CA3AF]' : 'text-[#64748B]'
+              isSelected ? 'text-[#9CA3AF]' : 'text-[#6A6680]'
             }`}
           >
             {subtitle}
