@@ -561,7 +561,7 @@ export const RankUpCelebrationModal: React.FC<RankUpCelebrationModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#17142A]/60 p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Animation de promotion de rang"

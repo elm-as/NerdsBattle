@@ -1,556 +1,190 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import {
-  ArrowLeft,
-  ArrowRight,
-  GraduationCap,
-  Layers,
-  Swords,
-  Clock,
-  Check,
-  Sparkles,
-} from 'lucide-react';
+import { ChevronDown, Clock, Search, Swords, X } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
-import {
-  findSubjectById,
-  getSubjectsForLevel,
-} from '../data/curriculum';
+import { getSubjectsForLevel } from '../data/curriculum';
 import { AcademicLevelRules } from '../logic/elo';
 import { MathText } from '../components/MathText';
-import {
-  SubjectCard,
-  getSubjectIcon,
-  getSubjectTint,
-} from '../components/SubjectCard';
-import { LevelUpgradeModal } from '../components/Modals';
+import { Bitou } from '../components/Bitou';
+import { haptic } from '../lib/haptics';
 
-interface ClassOption {
-  id: string;
-  levelName: string;
-  seriesLabel: string;
-  cycle: 'Lycée' | 'Collège';
-}
-
-const WIZARD_CLASSES: ClassOption[] = [
-  { id: 'terminale-c', levelName: 'Terminale C', seriesLabel: 'Série C', cycle: 'Lycée' },
-  { id: 'terminale-d', levelName: 'Terminale D', seriesLabel: 'Série D', cycle: 'Lycée' },
-  { id: 'terminale-a', levelName: 'Terminale A', seriesLabel: 'Série A', cycle: 'Lycée' },
-  { id: 'premiere-c', levelName: 'Première C', seriesLabel: 'Série C', cycle: 'Lycée' },
-  { id: 'premiere-d', levelName: 'Première D', seriesLabel: 'Série D', cycle: 'Lycée' },
-  { id: 'premiere-a', levelName: 'Première A', seriesLabel: 'Série A', cycle: 'Lycée' },
-  { id: 'seconde-c', levelName: 'Seconde C', seriesLabel: 'Série C', cycle: 'Lycée' },
-  { id: 'seconde-a', levelName: 'Seconde A', seriesLabel: 'Série A', cycle: 'Lycée' },
-  { id: 'troisieme', levelName: '3ème', seriesLabel: 'BEPC', cycle: 'Collège' },
-  { id: 'quatrieme', levelName: '4ème', seriesLabel: 'Collège', cycle: 'Collège' },
-  { id: 'cinquieme', levelName: '5ème', seriesLabel: 'Collège', cycle: 'Collège' },
-  { id: 'sixieme', levelName: '6ème', seriesLabel: 'Collège', cycle: 'Collège' },
+const CLASSES = [
+  'terminale-c', 'terminale-d', 'terminale-a',
+  'premiere-c', 'premiere-d', 'premiere-a',
+  'seconde-c', 'seconde-a',
+  'troisieme', 'quatrieme', 'cinquieme', 'sixieme',
 ];
 
-function extractLevelAndSeries(levelId?: string | null): {
-  niveau: string;
-  serie: string;
-} {
-  const base = AcademicLevelRules.resolveBaseLevel(levelId) || 'terminale';
-  const serieCode = AcademicLevelRules.extractSeries(levelId || 'terminale-c');
-  const formattedBase = AcademicLevelRules.formatLevelName(base);
-
-  if (serieCode) {
-    return {
-      niveau: formattedBase,
-      serie: `Série ${serieCode}`,
-    };
-  }
-  return {
-    niveau: formattedBase,
-    serie: ['troisieme', 'quatrieme', 'cinquieme', 'sixieme'].includes(base)
-      ? 'Collège'
-      : 'Général',
-  };
+/** Retire accents et majuscules pour une recherche tolérante. */
+function normalize(text: string): string {
+  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
 
 export const CoursesPage: React.FC = () => {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const { profile, getCoursesByClassAndSubject } = useAppState();
-  const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const { profile, getCoursesByClassAndSubject, isLoadingCourses } = useAppState();
 
-  const userLevelId = profile?.levelId ?? 'terminale-c';
-  const { niveau, serie } = extractLevelAndSeries(userLevelId);
+  const myLevel = profile?.levelId ?? 'terminale-c';
+  const levelId = params.get('level') ?? myLevel;
+  const isMyClass = levelId === myLevel;
 
-  const [viewMode, setViewMode] = useState<'my-class' | 'wizard'>(() =>
-    searchParams.get('view') === 'other' ? 'wizard' : 'my-class'
+  const subjects = useMemo(
+    () => getSubjectsForLevel(levelId).filter((s) => getCoursesByClassAndSubject(levelId, s.id).length > 0),
+    [levelId, getCoursesByClassAndSubject]
   );
-  const [mySelectedSubjectId, setMySelectedSubjectId] = useState<string | null>(
-    null
-  );
+  const [subjectId, setSubjectId] = useState<string | null>(null);
+  const activeSubject = subjects.find((s) => s.id === subjectId) ?? subjects[0] ?? null;
+  const [query, setQuery] = useState('');
 
-  // Wizard state (Step 1: Class -> Step 2: Subject -> Step 3: Courses list)
-  const [wizardStep, setWizardStep] = useState<1 | 2 | 3>(1);
-  const [wizardClassId, setWizardClassId] = useState<string>('premiere-c');
-  const [wizardSubjectId, setWizardSubjectId] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (searchParams.get('view') === 'other') {
-      setViewMode('wizard');
-      setWizardStep(1);
-      setWizardSubjectId(null);
+  const courses = useMemo(() => {
+    const q = normalize(query.trim());
+    if (q) {
+      // La recherche porte sur toutes les matières de la classe.
+      return subjects.flatMap((s) =>
+        getCoursesByClassAndSubject(levelId, s.id)
+          .filter((c) => normalize(`${c.title} ${c.summary}`).includes(q))
+          .map((c) => ({ course: c, subject: s.shortName }))
+      );
     }
-  }, [searchParams]);
+    if (!activeSubject) return [];
+    return getCoursesByClassAndSubject(levelId, activeSubject.id).map((c) => ({
+      course: c,
+      subject: activeSubject.shortName,
+    }));
+  }, [query, subjects, activeSubject, levelId, getCoursesByClassAndSubject]);
 
-  useEffect(() => {
-    setMySelectedSubjectId(null);
-  }, [userLevelId]);
-
-  const mySubjects = useMemo(() => {
-    const raw = getSubjectsForLevel(userLevelId);
-    return raw.filter(
-      (s) => getCoursesByClassAndSubject(userLevelId, s.id).length > 0
-    );
-  }, [userLevelId, getCoursesByClassAndSubject]);
-
-  const wizardSubjects = useMemo(() => {
-    const raw = getSubjectsForLevel(wizardClassId);
-    return raw.filter(
-      (s) => getCoursesByClassAndSubject(wizardClassId, s.id).length > 0
-    );
-  }, [wizardClassId, getCoursesByClassAndSubject]);
-
-  const otherClassesList = useMemo(() => {
-    return WIZARD_CLASSES.filter(
-      (cls) => cls.id.toLowerCase() !== userLevelId.trim().toLowerCase()
-    );
-  }, [userLevelId]);
-
-  const activeSubjectId =
-    viewMode === 'my-class' ? mySelectedSubjectId : wizardSubjectId;
-  const activeLevelId =
-    viewMode === 'my-class' ? userLevelId : wizardClassId;
-
-  const displayedCourses = useMemo(() => {
-    if (!activeSubjectId) return [];
-    return getCoursesByClassAndSubject(activeLevelId, activeSubjectId);
-  }, [activeLevelId, activeSubjectId, getCoursesByClassAndSubject]);
-
-  const scrollToTop = () => {
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-    }
-  };
-
-  const handleOpenWizard = () => {
-    setViewMode('wizard');
-    setWizardStep(1);
-    setWizardSubjectId(null);
-    scrollToTop();
-  };
-
-  const handleExitWizard = () => {
-    setViewMode('my-class');
-    setMySelectedSubjectId(null);
-    if (searchParams.get('view') === 'other') {
-      setSearchParams({}, { replace: true });
-    }
-    scrollToTop();
-  };
-
-  const renderCourseList = (
-    subjectId: string,
-    levelId: string,
-    onBack?: () => void,
-    backLabel?: string
-  ) => {
-    const subject = findSubjectById(subjectId);
-    const SubjectIcon = getSubjectIcon(subject.id);
-    const tint = getSubjectTint(subject.id);
-    const classLabel = AcademicLevelRules.formatLevelName(levelId);
-
-    return (
-      <div className="space-y-4">
-        {/* Subject Banner */}
-        <div className="bg-white border border-[#E6E4EE] rounded-2xl p-4 space-y-2.5">
-          {onBack && backLabel && (
-            <button
-              type="button"
-              onClick={onBack}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6A6680] hover:text-[#17142A] transition-colors cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>{backLabel}</span>
-            </button>
-          )}
-
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <div
-                className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${tint.iconBg}`}
-              >
-                <SubjectIcon className="w-5 h-5 stroke-[2.2]" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs font-bold uppercase tracking-wider text-[#5B3DF5]">
-                  {classLabel}
-                </div>
-                <h2 className="font-display font-extrabold text-base sm:text-lg text-[#17142A] truncate">
-                  {subject.shortName}
-                </h2>
-              </div>
-            </div>
-
-            <span className="font-mono tabular-nums text-xs font-bold text-[#6A6680] bg-[#F7F6FB] border border-[#E6E4EE] px-2.5 py-1 rounded-xl shrink-0">
-              {displayedCourses.length} cours
-            </span>
-          </div>
-        </div>
-
-        {/* Courses List */}
-        <div className="space-y-3">
-          {displayedCourses.map((course, idx) => (
-            <article
-              key={course.slug}
-              className="bg-white border border-[#E6E4EE] hover:border-[#17142A] rounded-2xl p-4 transition-all space-y-2.5"
-            >
-              <div className="flex items-center justify-between gap-2 text-xs text-[#6A6680]">
-                <span className="font-mono font-bold text-[#5B3DF5] bg-[#F4F1FF] border border-[#DCD3FF] px-2 py-0.5 rounded-lg">
-                  Chap. 0{idx + 1}
-                </span>
-                <span className="inline-flex items-center gap-1 font-mono tabular-nums">
-                  <Clock className="w-3.5 h-3.5" />
-                  {course.estimatedMinutes} min
-                </span>
-              </div>
-
-              <h3 className="font-display text-sm sm:text-base font-extrabold text-[#17142A] leading-snug">
-                <Link
-                  to={`/courses/${course.slug}`}
-                  className="hover:text-[#5B3DF5] transition-colors"
-                >
-                  <MathText text={course.title} />
-                </Link>
-              </h3>
-
-              <div className="text-xs text-[#4A4660] leading-relaxed line-clamp-2">
-                <MathText text={course.summary} />
-              </div>
-
-              <div className="pt-2.5 border-t border-[#ECEBF2] flex items-center justify-between gap-2">
-                <Link
-                  to={`/courses/${course.slug}`}
-                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#17142A] hover:bg-[#3A3555] text-white font-display font-bold text-xs inline-flex items-center gap-1.5 transition-colors"
-                >
-                  <span>Lire</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    navigate(
-                      `/battle?mode=solo&subject=${course.subjectId}&course=${encodeURIComponent(
-                        course.slug
-                      )}`
-                    )
-                  }
-                  className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#F7F6FB] hover:bg-[#ECEBF2] border border-[#E6E4EE] text-[#17142A] font-display font-bold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <Swords className="w-3.5 h-3.5 text-[#5B3DF5]" />
-                  <span>Quiz</span>
-                </button>
-              </div>
-            </article>
-          ))}
-        </div>
-
-        {/* Always show "Autres classes" button at the bottom of a subject's course list when in my-class mode */}
-        {viewMode === 'my-class' && (
-          <div className="pt-1">
-            <button
-              type="button"
-              onClick={handleOpenWizard}
-              className="w-full min-h-[48px] p-3.5 rounded-2xl bg-[#17142A] hover:bg-[#2E2A45] text-white border-b-4 border-[#0B0A14] active:border-b-0 active:translate-y-[3px] flex items-center justify-between gap-3 transition-all cursor-pointer"
-            >
-              <div className="flex items-center gap-2.5 text-left">
-                <div className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center text-[#B9A8FF] shrink-0">
-                  <Layers className="w-4 h-4" />
-                </div>
-                <span className="font-display font-extrabold text-xs sm:text-sm text-white">
-                  Autres classes
-                </span>
-              </div>
-              <ArrowRight className="w-4 h-4 text-[#B9A8FF] shrink-0" />
-            </button>
-          </div>
-        )}
-      </div>
-    );
+  const changeLevel = (next: string) => {
+    haptic('light');
+    setSubjectId(null);
+    if (next === myLevel) params.delete('level');
+    else params.set('level', next);
+    params.delete('view');
+    setParams(params, { replace: true });
   };
 
   return (
-    <div className="w-full space-y-5">
-      {viewMode === 'my-class' ? (
-        mySelectedSubjectId ? (
-          renderCourseList(
-            mySelectedSubjectId,
-            userLevelId,
-            () => {
-              setMySelectedSubjectId(null);
-              scrollToTop();
-            },
-            'Matières'
-          )
-        ) : (
-          <>
-            {/* 1. Top Card: Student's Current Niveau & Série + Quick "Autres classes" Button */}
-            <section
-              className="bg-white border border-[#E6E4EE] rounded-2xl p-3.5 flex items-center justify-between gap-2.5"
-              aria-label="Ton niveau et ta série"
-              data-testid="courses-top-level-banner"
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-10 h-10 rounded-2xl bg-[#F4F1FF] border-2 border-[#DCD3FF] text-[#5B3DF5] flex items-center justify-center shrink-0">
-                  <GraduationCap className="w-5 h-5" />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <h1 className="font-display font-extrabold text-base text-[#17142A] leading-tight whitespace-nowrap">
-                      {niveau}
-                    </h1>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-[#5B3DF5] text-white font-display font-bold text-[11px] shrink-0 whitespace-nowrap">
-                      {serie}
-                    </span>
-                  </div>
-                </div>
-              </div>
+    <div className="space-y-4">
+      <div className="flex items-end justify-between gap-3">
+        <h1 className="font-display font-extrabold text-3xl">Cours</h1>
+        <label className="relative">
+          <span className="sr-only">Classe</span>
+          <select
+            value={levelId}
+            onChange={(e) => changeLevel(e.target.value)}
+            className="appearance-none h-10 pl-4 pr-9 rounded-full bg-white text-sm font-semibold cursor-pointer outline-none focus:ring-2 focus:ring-brand"
+          >
+            {[myLevel, ...CLASSES.filter((c) => c !== myLevel)].map((c) => (
+              <option key={c} value={c}>
+                {AcademicLevelRules.formatLevelName(c)}
+                {c === myLevel ? ' (ma classe)' : ''}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="w-4 h-4 absolute right-3 top-3 pointer-events-none text-muted" />
+        </label>
+      </div>
 
+      {!isMyClass && (
+        <div className="rounded-2xl bg-brand-soft text-[#4327D9] px-4 py-3 text-sm flex items-center justify-between gap-3">
+          <span>Tu consultes les cours de {AcademicLevelRules.formatLevelName(levelId)}.</span>
+          <button type="button" onClick={() => changeLevel(myLevel)} className="font-bold cursor-pointer shrink-0">
+            Ma classe
+          </button>
+        </div>
+      )}
+
+      <label className="h-12 rounded-2xl bg-white flex items-center gap-2.5 px-4 focus-within:ring-2 focus-within:ring-brand">
+        <Search className="w-[18px] h-[18px] text-muted shrink-0" />
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Chercher un chapitre"
+          aria-label="Chercher un chapitre"
+          className="flex-1 min-w-0 bg-transparent outline-none text-[15px]"
+        />
+        {query && (
+          <button type="button" onClick={() => setQuery('')} aria-label="Effacer la recherche" className="w-8 h-8 -mr-2 flex items-center justify-center cursor-pointer">
+            <X className="w-4 h-4 text-muted" />
+          </button>
+        )}
+      </label>
+
+      {!query && subjects.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto -mx-4 px-4 nb-noscroll" role="radiogroup" aria-label="Matière">
+          {subjects.map((s) => {
+            const on = s.id === activeSubject?.id;
+            return (
               <button
+                key={s.id}
                 type="button"
-                data-testid="courses-top-other-classes-btn"
-                onClick={handleOpenWizard}
-                className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#17142A] hover:bg-[#2E2A45] text-white text-xs font-display font-bold shrink-0 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                role="radio"
+                aria-checked={on}
+                onClick={() => {
+                  haptic('light');
+                  setSubjectId(s.id);
+                }}
+                className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                  on ? 'bg-ink text-white' : 'bg-white text-ink'
+                }`}
               >
-                <Layers className="w-3.5 h-3.5 text-[#B9A8FF] shrink-0" />
-                <span>Autres classes</span>
+                {s.shortName}
               </button>
-            </section>
+            );
+          })}
+        </div>
+      )}
 
-            {/* 2. My Class Subject Cards (2 per row with Icons) */}
-            <section className="space-y-2.5" aria-label="Matières de ta série">
-              <div className="flex items-center justify-between px-0.5">
-                <h2 className="font-display font-extrabold text-base text-[#17142A]">
-                  Matières ({AcademicLevelRules.formatLevelName(userLevelId)})
-                </h2>
-                <span className="font-mono tabular-nums text-xs font-bold text-[#6A6680] bg-white border border-[#E6E4EE] px-2.5 py-0.5 rounded-xl">
-                  {mySubjects.length}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                {mySubjects.map((subj) => {
-                  const count = getCoursesByClassAndSubject(
-                    userLevelId,
-                    subj.id
-                  ).length;
-                  return (
-                    <SubjectCard
-                      key={subj.id}
-                      subject={subj}
-                      badgeText={`${count} cours`}
-                      onClick={() => {
-                        setMySelectedSubjectId(subj.id);
-                        scrollToTop();
-                      }}
-                      testId={`course-subject-card-${subj.id}`}
-                    />
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* 3. Bottom Button: "Autres classes" -> Triggers 3-Step Wizard */}
-            <section className="pt-1">
-              <button
-                type="button"
-                data-testid="other-classes-wizard-btn"
-                onClick={handleOpenWizard}
-                className="w-full min-h-[52px] p-3.5 rounded-2xl bg-[#17142A] hover:bg-[#2E2A45] text-white border-b-4 border-[#0B0A14] active:border-b-0 active:translate-y-[3px] flex items-center justify-between gap-3 transition-all cursor-pointer"
-              >
-                <div className="flex items-center gap-3 text-left">
-                  <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-[#B9A8FF] shrink-0">
-                    <Layers className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className="font-display font-extrabold text-sm text-white leading-tight">
-                      Autres classes
-                    </div>
-                    <div className="text-[11px] text-[#8E8AA3] leading-tight mt-0.5">
-                      Explorer les cours de 6ème à Terminale
-                    </div>
-                  </div>
-                </div>
-                <ArrowRight className="w-4 h-4 text-[#B9A8FF] shrink-0" />
-              </button>
-            </section>
-          </>
-        )
+      {isLoadingCourses && courses.length === 0 ? (
+        <ul className="space-y-2" aria-label="Chargement des cours">
+          {[0, 1, 2].map((i) => (
+            <li key={i} className="h-[84px] rounded-[20px] bg-white animate-pulse" />
+          ))}
+        </ul>
+      ) : courses.length === 0 ? (
+        <div className="nb-card p-6 flex flex-col items-center text-center gap-2">
+          <Bitou size={110} />
+          <p className="font-bold">{query ? 'Aucun chapitre trouvé' : 'Pas encore de cours ici'}</p>
+          <p className="text-sm text-muted max-w-xs">
+            {query
+              ? `Rien pour « ${query} ». Essaie un mot plus court, comme « suite » ou « dérivée ».`
+              : 'Les cours de cette classe arrivent bientôt. Choisis une autre classe en haut.'}
+          </p>
+        </div>
       ) : (
-        /* 3. "Autres classes" Step-by-Step Wizard Flow */
-        <section
-          className="space-y-4"
-          aria-label="Explorateur d'autres classes"
-          data-testid="other-classes-wizard"
-        >
-          {/* Wizard Stepper Header Card */}
-          <div className="bg-white border border-[#E6E4EE] rounded-2xl p-3.5 space-y-3">
-            <div className="flex items-center justify-between gap-2">
+        <ul className="space-y-2">
+          {courses.map(({ course, subject }, i) => (
+            <li key={course.slug} className="nb-card flex items-center gap-3 pr-2">
+              <Link
+                to={`/courses/${course.slug}`}
+                className="flex-1 min-w-0 flex items-center gap-3.5 py-3.5 pl-4"
+              >
+                <span className="w-7 font-mono text-sm text-muted shrink-0">{String(i + 1).padStart(2, '0')}</span>
+                <span className="min-w-0 space-y-1">
+                  <span className="block font-semibold leading-snug">
+                    <MathText text={course.title} />
+                  </span>
+                  <span className="flex items-center gap-1.5 text-xs text-muted">
+                    {query && <span>{subject} ·</span>}
+                    <Clock className="w-3.5 h-3.5" /> {course.estimatedMinutes} min
+                  </span>
+                </span>
+              </Link>
               <button
                 type="button"
                 onClick={() => {
-                  if (wizardStep === 1) {
-                    handleExitWizard();
-                  } else if (wizardStep === 2) {
-                    setWizardStep(1);
-                    scrollToTop();
-                  } else {
-                    setWizardStep(2);
-                    scrollToTop();
-                  }
+                  haptic('medium');
+                  navigate(`/battle?mode=solo&subject=${course.subjectId}&course=${encodeURIComponent(course.slug)}`);
                 }}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6A6680] hover:text-[#17142A] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                aria-label={`Quiz sur ${course.title}`}
+                className="h-11 px-3.5 rounded-[14px] bg-brand-soft text-brand font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer shrink-0"
               >
-                <ArrowLeft className="w-4 h-4 shrink-0" />
-                <span>{wizardStep === 1 ? 'Ma classe' : 'Retour'}</span>
+                <Swords className="w-4 h-4" /> Quiz
               </button>
-
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#5B3DF5] whitespace-nowrap shrink-0">
-                <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                <span>Autres classes · {wizardStep}/3</span>
-              </span>
-            </div>
-
-            {/* 3-Step Visual Progress Pills */}
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { step: 1, label: '1. Classe' },
-                { step: 2, label: '2. Matière' },
-                { step: 3, label: '3. Cours' },
-              ].map((item) => {
-                const isCurrent = wizardStep === item.step;
-                const isDone = wizardStep > item.step;
-                return (
-                  <div
-                    key={item.step}
-                    className={`py-1.5 px-2 rounded-xl border text-center text-xs font-display font-bold flex items-center justify-center gap-1 ${
-                      isCurrent
-                        ? 'bg-[#17142A] border-[#17142A] text-white'
-                        : isDone
-                        ? 'bg-[#F4F1FF] border-[#DCD3FF] text-[#5B3DF5]'
-                        : 'bg-[#F7F6FB] border-[#E6E4EE] text-[#8E8AA3]'
-                    }`}
-                  >
-                    {isDone && <Check className="w-3 h-3 stroke-[3]" />}
-                    <span>{item.label}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* WIZARD STEP 1: Choose Class */}
-          {wizardStep === 1 && (
-            <div className="space-y-2.5">
-              <h2 className="font-display font-extrabold text-base text-[#17142A] px-0.5">
-                Choisis une autre classe
-              </h2>
-
-              <div className="grid grid-cols-2 gap-3">
-                {otherClassesList.map((cls) => {
-                  const validSubjects = getSubjectsForLevel(cls.id).filter(
-                    (s) => getCoursesByClassAndSubject(cls.id, s.id).length > 0
-                  );
-                  return (
-                    <button
-                      key={cls.id}
-                      type="button"
-                      data-testid={`wizard-class-${cls.id}`}
-                      onClick={() => {
-                        setWizardClassId(cls.id);
-                        setWizardSubjectId(null);
-                        setWizardStep(2);
-                        scrollToTop();
-                      }}
-                      className="text-left bg-white hover:border-[#17142A] border border-[#E6E4EE] rounded-2xl p-3.5 transition-all cursor-pointer active:translate-y-[1px] flex flex-col justify-between gap-2"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className={`px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider ${
-                            cls.cycle === 'Lycée'
-                              ? 'bg-[#F4F1FF] text-[#5B3DF5] border border-[#DCD3FF]'
-                              : 'bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]'
-                          }`}
-                        >
-                          {cls.cycle}
-                        </span>
-                        <span className="font-mono text-[11px] font-bold text-[#6A6680]">
-                          {validSubjects.length} mat.
-                        </span>
-                      </div>
-
-                      <div>
-                        <div className="font-display font-extrabold text-sm sm:text-base text-[#17142A]">
-                          {cls.levelName}
-                        </div>
-                        <div className="text-[11px] text-[#6A6680]">
-                          {cls.seriesLabel}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* WIZARD STEP 2: Choose Subject for Selected Class */}
-          {wizardStep === 2 && (
-            <div className="space-y-2.5">
-              <h2 className="font-display font-extrabold text-base text-[#17142A] px-0.5">
-                Matières · {AcademicLevelRules.formatLevelName(wizardClassId)}
-              </h2>
-
-              <div className="grid grid-cols-2 gap-3">
-                {wizardSubjects.map((subj) => {
-                  const count = getCoursesByClassAndSubject(
-                    wizardClassId,
-                    subj.id
-                  ).length;
-                  return (
-                    <SubjectCard
-                      key={subj.id}
-                      subject={subj}
-                      badgeText={`${count} cours`}
-                      onClick={() => {
-                        setWizardSubjectId(subj.id);
-                        setWizardStep(3);
-                        scrollToTop();
-                      }}
-                      testId={`wizard-subject-${subj.id}`}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* WIZARD STEP 3: List of Courses for Chosen Class + Subject */}
-          {wizardStep === 3 &&
-            wizardSubjectId &&
-            renderCourseList(wizardSubjectId, wizardClassId)}
-        </section>
+            </li>
+          ))}
+        </ul>
       )}
-
-      <LevelUpgradeModal
-        isOpen={upgradeModalOpen}
-        onClose={() => setUpgradeModalOpen(false)}
-      />
     </div>
   );
 };

@@ -244,7 +244,7 @@ export const MathGraphCard: React.FC<{ spec: MathGraphSpec }> = ({ spec }) => {
         )}
       </div>
 
-      <div className="bg-white border border-[#E6E4EE] rounded-xl p-2 overflow-hidden">
+      <div className="bg-white rounded-[28px] p-2 overflow-hidden">
         <svg
           viewBox={`0 0 ${width} ${height}`}
           className="w-full h-auto block select-none"

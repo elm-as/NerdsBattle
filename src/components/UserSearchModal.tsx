@@ -229,7 +229,7 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#17142A]/50 p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="user-search-modal-title"

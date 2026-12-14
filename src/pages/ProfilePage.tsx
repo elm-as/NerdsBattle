@@ -32,6 +32,7 @@ import { useAppState, FriendModel } from '../context/AppStateContext';
 import { AcademicLevelRules, EloCalculator } from '../logic/elo';
 import { resolveCompetitiveLeagueGroup } from '../data/socialRepository';
 import { RankCrest } from '../components/RankCrest';
+import { Bitou } from '../components/Bitou';
 import {
   StudentAvatar,
   ProfileIdentityModal,
@@ -89,8 +90,6 @@ export const ProfilePage: React.FC = () => {
   const [isUserSearchModalOpen, setIsUserSearchModalOpen] = useState(false);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const [isPremiumModalOpen, setIsPremiumModalOpen] = useState(false);
-  const [isEventsPreviewOpen, setIsEventsPreviewOpen] = useState(false);
-  const [eventPreRegistered, setEventPreRegistered] = useState(false);
   const [challengeFriendName, setChallengeFriendName] = useState<
     string | undefined
   >(undefined);
@@ -99,7 +98,7 @@ export const ProfilePage: React.FC = () => {
 
   if (!profile) {
     return (
-      <div className="max-w-lg mx-auto my-12 bg-white border border-[#E6E4EE] rounded-2xl p-6 text-center space-y-3">
+      <div className="max-w-lg mx-auto my-12 bg-white rounded-3xl p-6 text-center space-y-3">
         <h1 className="font-display text-lg font-bold text-[#17142A]">
           Profil non connecté
         </h1>
@@ -207,6 +206,9 @@ export const ProfilePage: React.FC = () => {
       iconStyle: 'bg-[#EDE9FE] text-[#6D28D9]',
     },
   ];
+
+  const rowCls =
+    'w-full h-14 px-5 flex items-center justify-between gap-3 font-semibold text-left cursor-pointer hover:bg-paper/60 transition-colors';
 
   const series = buildDashboardSeries({
     currentElo: profile.elo,
@@ -331,142 +333,76 @@ export const ProfilePage: React.FC = () => {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setIsGoalOpen(true)}
-            className="nb-card w-full h-14 px-5 flex items-center justify-between font-semibold cursor-pointer"
-          >
-            Objectif de série
-            <span className="text-muted font-medium">{readStreakGoal()} jours / sem.</span>
-          </button>
-
-          {/* 6. Clean Photo, Privacy & Class Settings Card */}
-          <section
-            aria-label="Identité officielle et paramètres"
-            className="bg-white border border-[#E6E4EE] rounded-2xl p-4 space-y-3.5"
-          >
-            {/* Row 1: Photo de Profil & Visibilité */}
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <StudentAvatar
-                  name={profile.name}
-                  avatarUrl={profile.avatarUrl}
-                  size={38}
-                />
-                <div className="min-w-0">
-                  <div className="font-display font-extrabold text-sm text-[#17142A] truncate">
-                    Photo de profil
-                  </div>
-                  <div className="text-[11px] text-[#6A6680] flex items-center gap-1 truncate">
-                    {profile.isPublicProfile ?? true ? (
-                      <>
-                        <Eye className="w-3 h-3 text-[#5B3DF5] shrink-0" />
-                        <span>Profil public</span>
-                      </>
-                    ) : (
-                      <>
-                        <EyeOff className="w-3 h-3 text-[#6A6680] shrink-0" />
-                        <span>Profil privé</span>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
-
+          <ul className="nb-card overflow-hidden divide-y divide-paper" aria-label="Réglages">
+            <li>
+              <button type="button" onClick={() => setIsGoalOpen(true)} className={rowCls}>
+                Objectif de série
+                <span className="text-muted font-medium">{readStreakGoal()} jours / sem.</span>
+              </button>
+            </li>
+            <li>
               <button
                 type="button"
                 data-testid="open-identity-modal-btn"
                 onClick={() => setIsIdentityModalOpen(true)}
-                className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#F7F6FB] hover:bg-[#ECEBF2] border border-[#E6E4EE] font-display font-bold text-xs text-[#17142A] shrink-0 transition-colors cursor-pointer"
+                className={rowCls}
               >
-                Photo
-              </button>
-            </div>
-
-            {/* Row 2: Academic Class & Official Bulletin Verification */}
-            <div className="pt-3 border-t border-[#ECEBF2] flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-[38px] h-[38px] rounded-2xl bg-[#F4F1FF] border border-[#DCD3FF] text-[#5B3DF5] flex items-center justify-center shrink-0">
-                  <GraduationCap className="w-4 h-4" />
-                </div>
-                <div className="min-w-0">
-                  <div className="font-display font-extrabold text-sm text-[#17142A] truncate">
-                    {formattedClass}
-                  </div>
-                  <div className="text-[11px] text-[#6A6680] truncate">
-                    Intégrité NerdsShield :{' '}
-                    <strong className="text-[#5B3DF5] font-mono">
-                      {trustScore}%
-                    </strong>
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setIsUpgradeModalOpen(true)}
-                className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#F7F6FB] hover:bg-[#ECEBF2] border border-[#E6E4EE] font-display font-bold text-xs text-[#17142A] shrink-0 transition-colors cursor-pointer"
-              >
-                Classe
-              </button>
-            </div>
-
-            {pendingUpgrade && (
-              <div className="p-3 bg-[#FFFBEB] border border-[#FDE68A] rounded-xl flex items-center gap-2 text-xs">
-                <Clock className="w-4 h-4 text-[#B45309] shrink-0" />
-                <span className="font-bold text-[#17142A] truncate">
-                  {AcademicLevelRules.formatLevelName(pendingUpgrade.targetLevel)} en attente de validation
+                Photo et visibilité
+                <span className="text-muted font-medium inline-flex items-center gap-1.5">
+                  {profile.isPublicProfile ?? true ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                  {profile.isPublicProfile ?? true ? 'Public' : 'Privé'}
                 </span>
-              </div>
-            )}
-
-            {/* Footer Actions */}
-            <div className="pt-3 border-t border-[#ECEBF2] grid grid-cols-2 gap-2.5">
-              {!isPremium && (
-                <button
-                  type="button"
-                  onClick={() => setIsPremiumModalOpen(true)}
-                  className="min-h-[40px] py-2 px-3 rounded-xl bg-[#FFFBEB] hover:bg-[#FEF3C7] border-2 border-[#FDE68A] text-[#B45309] font-display font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <ShieldCheck className="w-4 h-4 shrink-0" />
-                  <span>Sans Pub</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" onClick={() => setIsUpgradeModalOpen(true)} className={rowCls}>
+                Classe
+                <span className="text-muted font-medium">
+                  {pendingUpgrade
+                    ? `${AcademicLevelRules.formatLevelName(pendingUpgrade.targetLevel)} en attente`
+                    : formattedClass}
+                </span>
+              </button>
+            </li>
+            {!isPremium && (
+              <li>
+                <button type="button" onClick={() => setIsPremiumModalOpen(true)} className={rowCls}>
+                  Sans publicité
+                  <span className="text-brand font-semibold">Découvrir</span>
                 </button>
-              )}
-
+              </li>
+            )}
+            <li>
               {!isOnlineAccount && getSupabase() ? (
                 <button
                   type="button"
                   onClick={() => navigate('/sign-in?mode=signup&next=%2Fprofile')}
-                  className="min-h-[40px] py-2 px-3 rounded-xl bg-[#5B3DF5] hover:bg-[#4327D9] border-2 border-[#5B3DF5] text-white font-display font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className={`${rowCls} text-brand`}
                 >
-                  <LogIn className="w-4 h-4 shrink-0" />
-                  <span>Se connecter</span>
+                  Créer un compte
+                  <span className="text-muted font-medium text-sm">Garde ta progression</span>
                 </button>
               ) : (
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="min-h-[40px] py-2 px-3 rounded-xl bg-[#F7F6FB] hover:bg-[#FEF2F2] border border-[#E6E4EE] hover:border-[#FECACA] text-[#6A6680] hover:text-[#DC2626] font-display font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <LogOut className="w-4 h-4 shrink-0" />
-                <span>Sortir</span>
-              </button>
+                <button type="button" onClick={handleSignOut} className={`${rowCls} text-coral-ink`}>
+                  Se déconnecter
+                </button>
               )}
-            </div>
-          </section>
+            </li>
+          </ul>
+          <p className="text-center text-xs text-muted">Indice de confiance anti-triche : {trustScore} %</p>
         </div>
       ) : (
         /* Friends & Requests Tab (Compact, High-Density, Request/Accept Workflow) */
         <div className="space-y-3.5">
           {!isOnlineAccount && (
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 justify-between px-3.5 py-3 rounded-2xl bg-[#FFFBEB] border-2 border-[#FDE68A]">
-              <p className="text-xs font-semibold text-[#92400E]">
+            <div className="flex flex-col gap-3 p-4 rounded-3xl bg-brand-soft">
+              <p className="text-sm text-[#4327D9]">
                 Les amis sont liés à un compte : connecte-toi pour envoyer et recevoir des demandes.
               </p>
               {getSupabase() && (
                 <Link
                   to="/sign-in?mode=signup&next=%2Fprofile"
-                  className="shrink-0 h-8 px-3 inline-flex items-center justify-center rounded-lg bg-[#17142A] text-white text-[11px] font-bold"
+                  className="nb-btn nb-btn-primary w-full"
                 >
                   Créer un compte
                 </Link>
@@ -474,7 +410,7 @@ export const ProfilePage: React.FC = () => {
             </div>
           )}
           {/* 1. Envoyer une demande par Tag ou Pseudo */}
-          <section className="bg-white border border-[#E6E4EE] rounded-2xl p-3.5 space-y-2.5">
+          <section className="bg-white rounded-3xl p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display font-extrabold text-xs sm:text-sm text-[#17142A]">
                 Inviter un élève
@@ -596,7 +532,7 @@ export const ProfilePage: React.FC = () => {
             friendRequestsSent.length > 0) && (
             <section
               aria-label="Demandes d'amis"
-              className="bg-white border border-[#E6E4EE] rounded-2xl p-3.5 space-y-3"
+              className="bg-white rounded-3xl p-3.5 space-y-3"
             >
               {friendRequestsReceived.length > 0 && (
                 <div className="space-y-1.5">
@@ -717,7 +653,7 @@ export const ProfilePage: React.FC = () => {
           )}
 
           {/* 3. Mes Amis (Compact, Scalable High-Density List) */}
-          <section className="bg-white border border-[#E6E4EE] rounded-2xl p-3.5 space-y-2.5">
+          <section className="bg-white rounded-3xl p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display font-extrabold text-xs sm:text-sm text-[#17142A]">
                 Mes Amis ({friends.length})
@@ -739,9 +675,11 @@ export const ProfilePage: React.FC = () => {
             </div>
 
             {friends.length === 0 ? (
-              <div className="p-3.5 rounded-xl bg-[#F7F6FB] border border-dashed border-[#E6E4EE] text-center">
-                <p className="text-xs text-[#6A6680]">
-                  Aucun ami pour l’instant · Accepte une demande ou invite par Tag
+              <div className="py-4 flex flex-col items-center text-center gap-2">
+                <Bitou size={96} />
+                <p className="font-bold">Bitou se sent un peu seul</p>
+                <p className="text-sm text-muted max-w-xs">
+                  Cherche un camarade par son pseudo ou son tag (ex. NERD-4821) pour le défier.
                 </p>
               </div>
             ) : filteredFriends.length === 0 ? (
@@ -816,7 +754,7 @@ export const ProfilePage: React.FC = () => {
           </section>
 
           {blockedUsers.length > 0 && (
-            <section className="bg-white border border-[#E6E4EE] rounded-2xl p-3.5 space-y-1.5">
+            <section className="bg-white rounded-3xl p-3.5 space-y-1.5">
               <h2 className="font-display font-extrabold text-xs text-[#6A6680]">
                 Bloqués ({blockedUsers.length})
               </h2>
@@ -854,141 +792,6 @@ export const ProfilePage: React.FC = () => {
         onTogglePrivacy={toggleProfilePrivacy}
       />
 
-      {/* Clean Tactile Coupe Nationale Modal */}
-      {isEventsPreviewOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-[2px] p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Architecture Coupe Nationale"
-          onClick={
-            (e) => {
-              if (e.target === e.currentTarget) setIsEventsPreviewOpen(false);
-            }
-          }
-        >
-          <div className="w-full max-w-sm bg-white border border-[#E6E4EE] rounded-3xl overflow-hidden">
-            {/* Modal Header */}
-            <div className="px-4 py-3.5 bg-[#F7F6FB] border-b border-[#E6E4EE] flex items-center justify-between gap-2.5">
-              <div className="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden">
-                <div className="w-9 h-9 rounded-xl bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309] flex items-center justify-center shrink-0">
-                  <Trophy className="w-4 h-4" />
-                </div>
-                <div className="min-w-0 flex-1 overflow-hidden">
-                  <h2 className="font-display font-extrabold text-sm text-[#17142A] truncate leading-tight">
-                    Coupe Nationale
-                  </h2>
-                  <p className="text-[11px] text-[#6A6680] truncate leading-tight mt-0.5">
-                    Format officiel inter-lycées
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsEventsPreviewOpen(false)}
-                aria-label="Fermer l'aperçu tournoi"
-                className="w-8 h-8 rounded-xl bg-white border border-[#E6E4EE] text-[#6A6680] hover:text-[#17142A] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-4 space-y-3">
-              {/* Visual Bracket Progression Strip */}
-              <div className="grid grid-cols-4 gap-1.5 p-1.5 rounded-2xl bg-[#F7F6FB] border border-[#E6E4EE] text-center font-mono">
-                <div className="py-1.5 px-1 rounded-xl bg-white border border-[#E6E4EE] shadow-2xs">
-                  <div className="text-[10px] font-extrabold text-[#B45309] truncate">
-                    Poules
-                  </div>
-                  <div className="text-[9px] text-[#6A6680] truncate">3 matchs</div>
-                </div>
-                <div className="py-1.5 px-1 rounded-xl bg-white border border-[#E6E4EE] shadow-2xs">
-                  <div className="text-[10px] font-extrabold text-[#17142A] truncate">
-                    1/8 & 1/4
-                  </div>
-                  <div className="text-[9px] text-[#6A6680] truncate">Direct</div>
-                </div>
-                <div className="py-1.5 px-1 rounded-xl bg-white border border-[#E6E4EE] shadow-2xs">
-                  <div className="text-[10px] font-extrabold text-[#17142A] truncate">
-                    Demi
-                  </div>
-                  <div className="text-[9px] text-[#6A6680] truncate">Top 4</div>
-                </div>
-                <div className="py-1.5 px-1 rounded-xl bg-[#F4F1FF] border border-[#DCD3FF]">
-                  <div className="text-[10px] font-extrabold text-[#5B3DF5] truncate">
-                    Finale
-                  </div>
-                  <div className="text-[9px] text-[#5B3DF5] truncate">Titre</div>
-                </div>
-              </div>
-
-              {/* Compact Icon Step Cards (No Multi-Line Text Walls) */}
-              <div className="space-y-2">
-                <div className="p-3 rounded-2xl bg-[#F7F6FB] border border-[#E6E4EE] flex items-center justify-between gap-2.5">
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden">
-                    <div className="w-8 h-8 rounded-xl bg-[#FEF3C7] text-[#B45309] flex items-center justify-center shrink-0">
-                      <Users className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0 flex-1 overflow-hidden">
-                      <div className="font-display font-bold text-xs text-[#17142A] truncate">
-                        1. Phase de Poules
-                      </div>
-                      <div className="text-[11px] text-[#6A6680] truncate">
-                        Poules de 4 · Top 2 qualifiés
-                      </div>
-                    </div>
-                  </div>
-                  <span className="px-2 py-1 rounded-lg bg-white border border-[#E6E4EE] font-mono text-[10px] font-extrabold text-[#B45309] whitespace-nowrap shrink-0">
-                    3 matchs
-                  </span>
-                </div>
-
-                <div className="p-3 rounded-2xl bg-[#F7F6FB] border border-[#E6E4EE] flex items-center justify-between gap-2.5">
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden">
-                    <div className="w-8 h-8 rounded-xl bg-[#ECE8FF] text-[#5B3DF5] flex items-center justify-center shrink-0">
-                      <GitBranch className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0 flex-1 overflow-hidden">
-                      <div className="font-display font-bold text-xs text-[#17142A] truncate">
-                        2. Arbre Final
-                      </div>
-                      <div className="text-[11px] text-[#6A6680] truncate">
-                        Matchs à élimination directe
-                      </div>
-                    </div>
-                  </div>
-                  <span className="px-2 py-1 rounded-lg bg-white border border-[#E6E4EE] font-mono text-[10px] font-extrabold text-[#5B3DF5] whitespace-nowrap shrink-0">
-                    1/8 → Finale
-                  </span>
-                </div>
-              </div>
-
-              {/* Tactile Action Button */}
-              <button
-                type="button"
-                onClick={() => setEventPreRegistered(true)}
-                className={`w-full h-10 px-4 font-display font-bold text-xs rounded-xl inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                  eventPreRegistered
-                    ? 'bg-[#F4F1FF] text-[#5B3DF5] border-2 border-[#DCD3FF]'
-                    : 'bg-[#5B3DF5] hover:bg-[#4327D9] active:border-b-0 active:translate-y-[2px] text-white'
-                }`}
-              >
-                {eventPreRegistered ? (
-                  <>
-                    <Check className="w-4 h-4 shrink-0" />
-                    <span className="truncate">Alerte d’ouverture activée</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">M’alerter à l’ouverture</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       <LevelUpgradeModal
         isOpen={isUpgradeModalOpen}

@@ -523,7 +523,7 @@ export const ProfileIdentityModal: React.FC<ProfileIdentityModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#17142A]/50 p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Photo de profil et confidentialité"

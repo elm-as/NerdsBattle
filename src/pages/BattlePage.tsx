@@ -855,7 +855,7 @@ export const BattlePage: React.FC = () => {
 
   if (status === BattleStatus.matching) {
     return (
-      <div className="max-w-xl mx-auto my-12 bg-white border border-[#E6E4EE] rounded-2xl p-6 text-center space-y-4">
+      <div className="max-w-xl mx-auto my-12 bg-white rounded-3xl p-6 text-center space-y-4">
         <div className="w-10 h-10 mx-auto rounded-full border-2 border-[#5B3DF5] border-t-transparent animate-spin" />
         <div className="space-y-1">
           <div className="text-xs font-bold uppercase text-[#5B3DF5]">
@@ -1118,7 +1118,7 @@ export const BattlePage: React.FC = () => {
       {/* Main Academic Question Board */}
       <section
         aria-label="Question officielle du duel"
-        className="bg-white border border-[#E6E4EE] rounded-2xl overflow-hidden"
+        className="bg-white rounded-3xl overflow-hidden"
       >
         <div className="px-4 sm:px-6 pt-3.5 pb-3 space-y-3 border-b border-[#ECEBF2]">
           <div className="flex items-center justify-between gap-3">
@@ -1254,7 +1254,7 @@ export const BattlePage: React.FC = () => {
       {/* Clean Tactile NerdsShield Modal */}
       {showShieldModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-[2px] p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#17142A]/50 p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Protections Anti-Triche NerdsShield"
@@ -1341,11 +1341,11 @@ export const BattlePage: React.FC = () => {
       {/* Quit Confirmation Dialog */}
       {showQuitConfirm && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#17142A]/50 p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-sm bg-white border border-[#E6E4EE] rounded-xl p-6 space-y-4">
+          <div className="w-full max-w-sm bg-white rounded-[28px] p-6 space-y-4">
             <h2 className="text-base font-bold text-[#17142A]">
               Quitter la partie en cours ?
             </h2>

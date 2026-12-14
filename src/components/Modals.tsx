@@ -74,12 +74,12 @@ export const LevelUpgradeModal: React.FC<{
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#17142A]/50 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="upgrade-modal-title"
     >
-      <div className="w-full max-w-lg bg-white border border-[#E6E4EE] rounded-xl shadow-xl overflow-hidden">
+      <div className="w-full max-w-lg bg-white rounded-[28px] overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#E6E4EE] bg-[#F7F6FB]">
           <div className="flex items-center gap-2.5">
             <GraduationCap className="w-4 h-4 text-[#5B3DF5]" />
@@ -268,12 +268,12 @@ export const PremiumPassModal: React.FC<{
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#17142A]/50 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="premium-modal-title"
     >
-      <div className="w-full max-w-md bg-white border border-[#E6E4EE] rounded-xl shadow-xl overflow-hidden">
+      <div className="w-full max-w-md bg-white rounded-[28px] overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#E6E4EE] bg-[#F7F6FB]">
           <h2 id="premium-modal-title" className="text-base font-bold text-[#17142A]">
             Pass Académique Sans Publicité

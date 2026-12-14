@@ -371,7 +371,7 @@ export const OnboardingPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-lg mx-auto my-8 bg-white border border-[#E6E4EE] rounded-xl p-6 sm:p-8 space-y-6">
+    <div className="max-w-lg mx-auto my-8 bg-white rounded-[28px] p-6 sm:p-8 space-y-6">
       <div className="flex items-center justify-between text-xs text-[#6A6680]">
         <span className="font-semibold text-[#5B3DF5]">
           Configuration Académique Officielle
