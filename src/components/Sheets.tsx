@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { Check, Copy, Share2, X } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
 import { findSubjectById } from '../data/curriculum';
+import { saveServerStreakGoal } from '../data/authRepository';
 import { haptic } from '../lib/haptics';
 import {
   STREAK_GOALS,
@@ -324,11 +325,15 @@ export const StreakGoalModal: React.FC<{
   onClose: () => void;
   onSaved?: (goal: StreakGoal) => void;
 }> = ({ isOpen, onClose, onSaved }) => {
-  const { retention } = useAppState();
+  const { retention, isOnlineAccount } = useAppState();
   const [goal, setGoal] = useState<StreakGoal>(readStreakGoal);
+  useEffect(() => {
+    if (isOpen) setGoal(readStreakGoal());
+  }, [isOpen]);
 
   const save = () => {
     saveStreakGoal(goal);
+    if (isOnlineAccount) void saveServerStreakGoal(goal);
     haptic('medium');
     onSaved?.(goal);
     onClose();

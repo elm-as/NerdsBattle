@@ -32,6 +32,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const [online, recheck] = useOnline();
   const [dismissedOffline, setDismissedOffline] = useState(false);
   const inBattle = location.pathname.startsWith('/battle');
+  // Pas de barre d'onglets pendant un duel ni pendant la configuration du compte.
+  const hideNav = inBattle || location.pathname.startsWith('/onboarding');
 
   useEffect(() => {
     if (online) setDismissedOffline(false);
@@ -42,7 +44,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   return (
     <div className="w-full min-h-dvh bg-[#ECEBF2] flex justify-center">
       <div className="w-full max-w-[600px] lg:max-w-4xl min-h-dvh bg-paper flex flex-col relative">
-        <main className={`flex-1 w-full px-4 sm:px-6 pt-6 ${inBattle ? 'pb-8' : 'pb-28'}`}>
+        <main className={`flex-1 w-full px-4 sm:px-6 pt-6 ${hideNav ? 'pb-8' : 'pb-28'}`}>
           {showOffline ? (
             <OfflineScreen
               onRetry={recheck}
@@ -58,7 +60,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           )}
         </main>
 
-        {!inBattle && (
+        {!hideNav && (
           <nav
             className="fixed bottom-0 z-30 w-full max-w-[600px] lg:max-w-4xl h-[76px] bg-white rounded-t-3xl grid grid-cols-4 items-center px-2 pb-[env(safe-area-inset-bottom)] select-none shadow-[0_-8px_24px_rgba(23,20,42,0.06)]"
             aria-label="Navigation principale"

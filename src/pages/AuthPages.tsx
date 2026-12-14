@@ -1,4 +1,7 @@
 import { Bitou } from '../components/Bitou';
+import { haptic } from '../lib/haptics';
+import { STREAK_GOALS, StreakGoal, readStreakGoal, saveStreakGoal } from '../logic/streakGoal';
+import { saveServerStreakGoal } from '../data/authRepository';
 import React, { useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Check, ArrowRight, ArrowLeft, Loader2 } from 'lucide-react';
@@ -318,217 +321,206 @@ const SECONDE_SERIES = ['Série C', 'Série A'];
 export const OnboardingPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { profile, completeOnboarding } = useAppState();
+  const { profile, completeOnboarding, isOnlineAccount } = useAppState();
 
   const nextPath = searchParams.get('next') || '/';
   const [step, setStep] = useState(0);
   const [selectedLevel, setSelectedLevel] = useState('Terminale');
   const [selectedSerie, setSelectedSerie] = useState('Série C');
-  const [selectedSubjects, setSelectedSubjects] = useState<string[]>([
-    'maths',
-    'physique',
-  ]);
-  const [name, setName] = useState(profile?.name || 'Kouamé Yao');
+  const [selectedSubjects, setSelectedSubjects] = useState<string[]>(['maths']);
+  const [name, setName] = useState(profile?.name ?? '');
   const [school, setSchool] = useState(
-    profile?.schoolName || 'Lycée Scientifique de Yamoussoukro'
+    profile?.schoolName && profile.schoolName !== 'Non renseigné' ? profile.schoolName : ''
   );
+  const [goal, setGoal] = useState<StreakGoal>(readStreakGoal);
+  const [nameError, setNameError] = useState(false);
 
-  const requiresSerie =
-    selectedLevel === 'Terminale' ||
-    selectedLevel === 'Première' ||
-    selectedLevel === 'Seconde';
-  const seriesList =
-    selectedLevel === 'Seconde' ? SECONDE_SERIES : LYCEE_SERIES;
-
+  const requiresSerie = ['Terminale', 'Première', 'Seconde'].includes(selectedLevel);
+  const seriesList = selectedLevel === 'Seconde' ? SECONDE_SERIES : LYCEE_SERIES;
+  const strip = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const effectiveSlug = requiresSerie
-    ? `${selectedLevel.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')}-${selectedSerie
-        .replace('Série ', '')
-        .toLowerCase()}`
-    : selectedLevel
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '');
-
+    ? `${strip(selectedLevel)}-${selectedSerie.replace('Série ', '').toLowerCase()}`
+    : strip(selectedLevel);
   const availableSubjects = getSubjectsForLevel(effectiveSlug);
 
   const toggleSubject = (id: string) => {
-    setSelectedSubjects((prev) => {
-      if (prev.includes(id)) {
-        return prev.length > 1 ? prev.filter((item) => item !== id) : prev;
-      }
-      return [...prev, id];
-    });
+    haptic('light');
+    setSelectedSubjects((prev) =>
+      prev.includes(id) ? (prev.length > 1 ? prev.filter((x) => x !== id) : prev) : [...prev, id]
+    );
   };
 
-  const handleFinish = () => {
+  const TOTAL = 4;
+  const next = () => {
+    if (step === 2 && !name.trim()) {
+      setNameError(true);
+      haptic('medium');
+      return;
+    }
+    haptic('light');
+    setStep((s) => s + 1);
+  };
+
+  const finish = () => {
+    saveStreakGoal(goal);
+    if (isOnlineAccount) void saveServerStreakGoal(goal);
     completeOnboarding({
-      name,
+      name: name.trim(),
       levelId: effectiveSlug,
       subjects: selectedSubjects,
-      schoolName: school,
+      schoolName: school.trim() || 'Non renseigné',
     });
+    haptic('strong');
     navigate(nextPath);
   };
 
+  const pill = (on: boolean) =>
+    `min-h-14 px-4 rounded-[18px] border-2 text-left font-semibold flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+      on ? 'border-brand bg-brand-soft text-ink' : 'border-white bg-white text-ink'
+    }`;
+
   return (
-    <div className="max-w-lg mx-auto my-8 bg-white rounded-[28px] p-6 sm:p-8 space-y-6">
-      <div className="flex items-center justify-between text-xs text-[#6A6680]">
-        <span className="font-semibold text-[#5B3DF5]">
-          Configuration Académique Officielle
-        </span>
-        <span className="font-mono tabular-nums">Étape {step + 1} / 3</span>
-      </div>
-
-      {step === 0 && (
-        <div className="space-y-4">
-          <h1 className="font-display text-xl font-bold text-[#17142A]">
-            Quel est ton niveau et ta série ?
-          </h1>
-          <div className="grid grid-cols-2 gap-2">
-            {LEVELS.map((lvl) => (
-              <button
-                key={lvl}
-                type="button"
-                onClick={() => setSelectedLevel(lvl)}
-                className={`py-2.5 px-3 rounded-lg border text-xs font-semibold text-left flex items-center justify-between ${
-                  selectedLevel === lvl
-                    ? 'bg-[#ECE8FF] border-[#5B3DF5] text-[#2E2A45]'
-                    : 'bg-[#F7F6FB] border-[#E6E4EE] text-[#17142A]'
-                }`}
-              >
-                <span>{lvl}</span>
-                {selectedLevel === lvl && <Check className="w-3.5 h-3.5 text-[#5B3DF5]" />}
-              </button>
-            ))}
-          </div>
-
-          {requiresSerie && (
-            <div className="pt-2 space-y-2">
-              <div className="text-xs font-medium text-[#4A4660]">
-                Série scolaire :
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {seriesList.map((ser) => (
-                  <button
-                    key={ser}
-                    type="button"
-                    onClick={() => setSelectedSerie(ser)}
-                    className={`py-2 px-3 rounded-lg border text-xs font-semibold ${
-                      selectedSerie === ser
-                        ? 'bg-[#17142A] text-white border-[#17142A]'
-                        : 'bg-white text-[#17142A] border-[#E6E4EE]'
-                    }`}
-                  >
-                    {ser}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {step === 1 && (
-        <div className="space-y-4">
-          <h1 className="font-display text-xl font-bold text-[#17142A]">
-            Choisis tes matières prioritaires
-          </h1>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {availableSubjects.map((sub) => {
-              const selected = selectedSubjects.includes(sub.id);
-              return (
-                <button
-                  key={sub.id}
-                  type="button"
-                  onClick={() => toggleSubject(sub.id)}
-                  className={`py-2.5 px-3.5 rounded-lg border text-xs font-semibold text-left flex items-center justify-between ${
-                    selected
-                      ? 'bg-[#ECE8FF] border-[#5B3DF5] text-[#2E2A45]'
-                      : 'bg-[#F7F6FB] border-[#E6E4EE] text-[#17142A]'
-                  }`}
-                >
-                  <span>{sub.name}</span>
-                  {selected && <Check className="w-3.5 h-3.5 text-[#5B3DF5]" />}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {step === 2 && (
-        <div className="space-y-4">
-          <h1 className="font-display text-xl font-bold text-[#17142A]">
-            Ton identité & ton établissement
-          </h1>
-          <div>
-            <label
-              htmlFor="onb-name"
-              className="block text-xs font-medium text-[#4A4660] mb-1"
-            >
-              Ton prénom ou pseudo
-            </label>
-            <input
-              id="onb-name"
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-[#F7F6FB] border border-[#E6E4EE] rounded-lg text-sm text-[#17142A]"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="onb-school"
-              className="block text-xs font-medium text-[#4A4660] mb-1"
-            >
-              Ton lycée ou collège (pour la Coupe Nationale)
-            </label>
-            <input
-              id="onb-school"
-              type="text"
-              value={school}
-              onChange={(e) => setSchool(e.target.value)}
-              placeholder="Ex. Lycée Scientifique de Yamoussoukro"
-              className="w-full px-3.5 py-2.5 bg-[#F7F6FB] border border-[#E6E4EE] rounded-lg text-sm text-[#17142A]"
-            />
-          </div>
-        </div>
-      )}
-
-      <div className="flex items-center justify-between pt-4 border-t border-[#E6E4EE]">
+    <div className="max-w-lg mx-auto min-h-[80dvh] flex flex-col gap-6 pt-2">
+      <div className="flex items-center gap-3">
         {step > 0 ? (
           <button
             type="button"
             onClick={() => setStep((s) => s - 1)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#4A4660] hover:text-[#17142A]"
+            aria-label="Étape précédente"
+            className="w-11 h-11 rounded-full bg-white flex items-center justify-center cursor-pointer shrink-0"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Retour</span>
+            <ArrowLeft className="w-5 h-5" />
           </button>
         ) : (
-          <div />
+          <span className="w-11 shrink-0" />
+        )}
+        <div className="flex-1 flex gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={TOTAL} aria-valuenow={step + 1} aria-label="Progression">
+          {Array.from({ length: TOTAL }, (_, i) => (
+            <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${i <= step ? 'bg-brand' : 'bg-line'}`} />
+          ))}
+        </div>
+      </div>
+
+      <div key={step} className="flex-1 space-y-5 nb-rise">
+        {step === 0 && (
+          <>
+            <div className="flex items-center gap-4">
+              <Bitou size={84} />
+              <p className="font-semibold text-muted">Salut, moi c’est Bitou. On règle ton espace en 4 étapes.</p>
+            </div>
+            <h1 className="font-display font-extrabold text-3xl leading-tight">Tu es en quelle classe ?</h1>
+            <div className="grid grid-cols-2 gap-2">
+              {LEVELS.map((lvl) => (
+                <button key={lvl} type="button" onClick={() => { haptic('light'); setSelectedLevel(lvl); }} className={pill(selectedLevel === lvl)} aria-pressed={selectedLevel === lvl}>
+                  {lvl}
+                  {selectedLevel === lvl && <Check className="w-5 h-5 text-brand" />}
+                </button>
+              ))}
+            </div>
+            {requiresSerie && (
+              <div className="space-y-2">
+                <div className="font-semibold">Ta série</div>
+                <div className="grid grid-cols-4 gap-2">
+                  {seriesList.map((ser) => (
+                    <button
+                      key={ser}
+                      type="button"
+                      aria-pressed={selectedSerie === ser}
+                      onClick={() => { haptic('light'); setSelectedSerie(ser); }}
+                      className={`h-12 rounded-2xl font-bold cursor-pointer ${selectedSerie === ser ? 'bg-ink text-white' : 'bg-white text-ink'}`}
+                    >
+                      {ser.replace('Série ', '')}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
         )}
 
-        {step < 2 ? (
-          <button
-            type="button"
-            onClick={() => setStep((s) => s + 1)}
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-[#5B3DF5] text-white text-xs font-semibold rounded-lg"
-          >
-            <span>Continuer</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={handleFinish}
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-[#5B3DF5] text-white text-xs font-semibold rounded-lg"
-          >
-            <span>Terminer & Entrer dans l'Arène</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+        {step === 1 && (
+          <>
+            <h1 className="font-display font-extrabold text-3xl leading-tight">Tes matières à réviser</h1>
+            <p className="text-muted">Choisis-en au moins une. Tu pourras changer plus tard.</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {availableSubjects.map((sub) => {
+                const on = selectedSubjects.includes(sub.id);
+                return (
+                  <button key={sub.id} type="button" aria-pressed={on} onClick={() => toggleSubject(sub.id)} className={pill(on)}>
+                    {sub.name}
+                    {on && <Check className="w-5 h-5 text-brand" />}
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
+
+        {step === 2 && (
+          <>
+            <h1 className="font-display font-extrabold text-3xl leading-tight">Comment on t’appelle ?</h1>
+            <label className="block space-y-1.5">
+              <span className="font-semibold">Prénom ou pseudo</span>
+              <input
+                type="text"
+                value={name}
+                maxLength={40}
+                autoFocus
+                onChange={(e) => { setName(e.target.value); setNameError(false); }}
+                placeholder="Ex. Awa"
+                aria-invalid={nameError}
+                className={`w-full h-14 px-4 rounded-[18px] bg-white border-2 outline-none text-base ${nameError ? 'border-coral' : 'border-white focus:border-brand'}`}
+              />
+              {nameError && <span className="text-sm text-coral-ink">Indique un prénom ou un pseudo pour continuer.</span>}
+            </label>
+            <label className="block space-y-1.5">
+              <span className="font-semibold">Ton établissement <span className="text-muted font-normal">(facultatif)</span></span>
+              <input
+                type="text"
+                value={school}
+                maxLength={80}
+                onChange={(e) => setSchool(e.target.value)}
+                placeholder="Ex. Lycée Classique d’Abidjan"
+                className="w-full h-14 px-4 rounded-[18px] bg-white border-2 border-white focus:border-brand outline-none text-base"
+              />
+              <span className="text-sm text-muted">Il sert au classement des lycées.</span>
+            </label>
+          </>
+        )}
+
+        {step === 3 && (
+          <>
+            <h1 className="font-display font-extrabold text-3xl leading-tight">Ton rythme</h1>
+            <p className="text-muted">Combien de jours par semaine veux-tu jouer ? C’est toi qui choisis, et tu peux changer quand tu veux.</p>
+            <div className="space-y-2" role="radiogroup" aria-label="Objectif de la semaine">
+              {STREAK_GOALS.map((g) => (
+                <button
+                  key={g.days}
+                  type="button"
+                  role="radio"
+                  aria-checked={goal === g.days}
+                  onClick={() => { haptic('light'); setGoal(g.days); }}
+                  className={`w-full ${pill(goal === g.days)}`}
+                >
+                  <span className="flex items-center gap-4">
+                    <span className="font-display font-extrabold text-2xl w-12">{g.days} j</span>
+                    <span>
+                      <span className="block font-bold">{g.name}</span>
+                      <span className="block text-sm text-muted font-normal">{g.desc}</span>
+                    </span>
+                  </span>
+                  {goal === g.days && <Check className="w-5 h-5 text-brand" />}
+                </button>
+              ))}
+            </div>
+          </>
         )}
       </div>
+
+      <button type="button" onClick={step < TOTAL - 1 ? next : finish} className="nb-btn nb-btn-primary w-full">
+        {step < TOTAL - 1 ? 'Continuer' : 'C’est parti'}
+        <ArrowRight className="w-5 h-5" />
+      </button>
     </div>
   );
 };

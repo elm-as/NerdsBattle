@@ -57,6 +57,9 @@ export const HomePage: React.FC = () => {
   const [goalOpen, setGoalOpen] = useState(false);
   const [levelOpen, setLevelOpen] = useState(false);
   const [goal, setGoal] = useState(readStreakGoal);
+  useEffect(() => {
+    if (profile?.streakGoal) setGoal(profile.streakGoal);
+  }, [profile?.streakGoal]);
 
   // Arrivée depuis l'écran de résultat : on ouvre directement la capsule.
   useEffect(() => {

@@ -48,6 +48,7 @@ import {
   claimServerDailyMission,
   getTodayDateKey,
 } from '../data/dailyMissionsRepository';
+import { saveStreakGoal } from '../logic/streakGoal';
 import { getSupabase } from '../lib/supabaseClient';
 import {
   CapsuleReward,
@@ -87,6 +88,8 @@ export interface PlayerProfile {
   pseudoLockedUntil?: number;
   isPublicProfile?: boolean;
   isProfileCompleted: boolean;
+  /** Objectif de série choisi (jours par semaine), enregistré sur le compte. */
+  streakGoal?: 3 | 5 | 7;
 }
 
 export interface FriendModel {
@@ -368,6 +371,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
       const serverProfile = await loadOrCreateProfile(session.user);
       if (!active) return;
+      // Le compte fait foi pour l'objectif de série.
+      if (serverProfile.streakGoal) saveStreakGoal(serverProfile.streakGoal);
       setAccountId(session.user.id);
       setIsAuthenticated(true);
       setProfile((prev) => ({

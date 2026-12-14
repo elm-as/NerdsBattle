@@ -142,7 +142,22 @@ export function mapProfileRow(row: Record<string, unknown>, user: User): PlayerP
     avatarUrl: typeof row.avatar_url === 'string' && row.avatar_url ? row.avatar_url : undefined,
     isPublicProfile: true,
     isProfileCompleted: Boolean(levelId) && subjects.length > 0,
+    streakGoal: readGoal(row.retention_data),
   };
+}
+
+function readGoal(retention: unknown): 3 | 5 | 7 | undefined {
+  const goal = Number((retention as Record<string, unknown> | null)?.streakGoal);
+  return goal === 3 || goal === 5 || goal === 7 ? goal : undefined;
+}
+
+/** Enregistre l'objectif de série sur le compte (3, 5 ou 7 jours). */
+export async function saveServerStreakGoal(goal: 3 | 5 | 7): Promise<boolean> {
+  const sb = getSupabase();
+  if (!sb) return false;
+  const { error } = await sb.rpc('set_streak_goal', { p_goal: goal });
+  if (error) console.warn('[série] objectif non enregistré :', error.message);
+  return !error;
 }
 
 /**
