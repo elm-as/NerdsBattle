@@ -16,6 +16,14 @@ import {
   saveStreakGoal,
 } from '../logic/streakGoal';
 import { CapsuleGem } from './CapsuleGem';
+import type { CapsuleRarity, CapsuleReward } from '../data/progressRepository';
+
+const RARITY_LOOK: Record<CapsuleRarity, { tag: string; text: string; cls: string; rays: boolean }> = {
+  common: { tag: 'COMMUN', text: 'Ajoutés à ta progression.', cls: 'bg-[#2E2A45] text-white', rays: false },
+  uncommon: { tag: 'PEU COMMUN', text: 'Un peu plus que d’habitude.', cls: 'bg-[#ECE8FF] text-[#4327D9]', rays: false },
+  rare: { tag: 'RARE · 1 CHANCE SUR 10', text: 'Belle pioche aujourd’hui.', cls: 'bg-[#FFD23F] text-[#17142A]', rays: true },
+  legendary: { tag: 'LÉGENDAIRE · 3 %', text: 'Ça n’arrive presque jamais.', cls: 'bg-[#FF6B4A] text-white', rays: true },
+};
 
 // ---------------------------------------------------------------------------
 // Tiroir commun
@@ -181,21 +189,35 @@ export const RewardChestModal: React.FC<{ isOpen: boolean; onClose: () => void }
   const { retention, claimDailyChest } = useAppState();
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
-  const [xp, setXp] = useState(0);
+  const [reward, setReward] = useState<CapsuleReward | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (isOpen) setStep(0);
+    if (isOpen) {
+      setStep(0);
+      setFailed(false);
+    }
   }, [isOpen]);
 
   const unlocked = retention.duelsToday >= 3;
-  const claimed = retention.chestClaimedToday && step === 0;
+  const claimed = retention.chestClaimedToday && step === 0 && !busy;
   const left = Math.max(0, 3 - retention.duelsToday);
 
-  const open = () => {
-    const gained = claimDailyChest();
-    if (gained <= 0) return;
-    haptic('strong');
-    setXp(gained);
+  const open = async () => {
+    if (busy) return;
+    setBusy(true);
+    setFailed(false);
+    const got = await claimDailyChest();
+    setBusy(false);
+    if (!got) {
+      setFailed(true);
+      haptic('medium');
+      return;
+    }
+    const special = got.rarity === 'rare' || got.rarity === 'legendary';
+    haptic(special ? 'strong' : 'medium');
+    setReward(got);
     setStep(1);
   };
   const next = () => {
@@ -204,11 +226,12 @@ export const RewardChestModal: React.FC<{ isOpen: boolean; onClose: () => void }
     else onClose();
   };
 
-  const rewards = [
-    { title: `${xp} XP`, text: 'Ajoutés à ta progression.', big: `+${xp}`, cls: 'bg-[#2E2A45] text-white' },
-    { title: 'Un gel de série', text: 'Il protège un jour raté, automatiquement.', big: '+1', cls: 'bg-[#DCEBFF] text-[#1D4ED8]' },
+  const look = RARITY_LOOK[reward?.rarity ?? 'common'];
+  const slides = [
+    { tag: look.tag, title: `${reward?.xp ?? 0} XP`, text: look.text, big: `+${reward?.xp ?? 0}`, cls: look.cls, rays: look.rays },
+    { tag: 'BONUS', title: 'Un gel de série', text: 'Il protège un jour raté, automatiquement.', big: '+1', cls: 'bg-[#DCEBFF] text-[#1D4ED8]', rays: false },
   ];
-  const reward = rewards[Math.max(0, step - 1)];
+  const slide = slides[Math.max(0, step - 1)];
 
   return (
     <BottomSheet isOpen={isOpen} onClose={onClose} title="Capsule du jour" dark>
@@ -218,7 +241,7 @@ export const RewardChestModal: React.FC<{ isOpen: boolean; onClose: () => void }
             <button
               type="button"
               onClick={unlocked && !claimed ? open : undefined}
-              disabled={!unlocked || claimed}
+              disabled={!unlocked || claimed || busy}
               aria-label={unlocked && !claimed ? 'Ouvrir la capsule' : 'Capsule verrouillée'}
               className={`${unlocked && !claimed ? 'nb-float cursor-pointer' : ''}`}
             >
@@ -226,10 +249,20 @@ export const RewardChestModal: React.FC<{ isOpen: boolean; onClose: () => void }
             </button>
             <div className="space-y-1.5">
               <div className="font-display font-extrabold text-2xl">
-                {claimed ? 'Déjà ouverte aujourd’hui' : unlocked ? 'Touche le cristal' : `Encore ${left} duel${left > 1 ? 's' : ''}`}
+                {busy
+                  ? 'Ouverture…'
+                  : failed
+                  ? 'La capsule n’a pas pu s’ouvrir'
+                  : claimed
+                  ? 'Déjà ouverte aujourd’hui'
+                  : unlocked
+                  ? 'Touche le cristal'
+                  : `Encore ${left} duel${left > 1 ? 's' : ''}`}
               </div>
               <p className="text-[#B9B4D6] text-sm max-w-xs">
-                {claimed
+                {failed
+                  ? 'Vérifie ta connexion puis touche à nouveau le cristal. Rien n’est perdu.'
+                  : claimed
                   ? 'Une nouvelle capsule t’attend demain après 3 duels.'
                   : unlocked
                   ? 'Ta journée est bouclée. Découvre ce qu’il y a dedans.'
@@ -252,12 +285,25 @@ export const RewardChestModal: React.FC<{ isOpen: boolean; onClose: () => void }
         ) : (
           <>
             <div className="text-sm font-mono text-[#B9B4D6]">{step}/2</div>
-            <div key={step} className={`w-36 h-36 rounded-[40px] flex items-center justify-center nb-pop ${reward.cls}`}>
-              <span className="font-display font-extrabold text-5xl">{reward.big}</span>
+            <div className="relative w-56 h-56 flex items-center justify-center">
+              {slide.rays && (
+                <svg viewBox="0 0 220 220" aria-hidden="true" className="absolute inset-0 nb-spin">
+                  <g fill="#FFD23F" opacity=".25">
+                    <path d="M110 110L100 0h20z" /><path d="M110 110L220 100v20z" />
+                    <path d="M110 110L120 220h-20z" /><path d="M110 110L0 120v-20z" />
+                    <path d="M110 110L180 25l15 15z" /><path d="M110 110L195 180l-15 15z" />
+                    <path d="M110 110L40 195l-15-15z" /><path d="M110 110L25 40l15-15z" />
+                  </g>
+                </svg>
+              )}
+              <div key={step} className={`relative w-36 h-36 rounded-[40px] flex items-center justify-center nb-pop ${slide.cls}`}>
+                <span className="font-display font-extrabold text-5xl">{slide.big}</span>
+              </div>
             </div>
             <div className="space-y-1.5">
-              <div className="font-display font-extrabold text-2xl">{reward.title}</div>
-              <p className="text-[#B9B4D6] text-sm">{reward.text}</p>
+              <div className={`text-xs font-bold tracking-[0.15em] ${slide.rays ? 'text-lemon' : 'text-[#B9B4D6]'}`}>{slide.tag}</div>
+              <div className="font-display font-extrabold text-2xl">{slide.title}</div>
+              <p className="text-[#B9B4D6] text-sm">{slide.text}</p>
             </div>
             <button type="button" onClick={next} className="nb-btn nb-btn-lemon w-full">
               {step < 2 ? 'Suivant' : 'Récupérer'}

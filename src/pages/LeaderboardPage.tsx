@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { fetchWeeklyLeague, WeeklyLeague } from '../data/progressRepository';
 import { useNavigate } from 'react-router-dom';
 import { useAppState } from '../context/AppStateContext';
 import { EloCalculator } from '../logic/elo';
@@ -16,6 +17,16 @@ interface Row {
   avatarUrl?: string;
   sub: string;
   isMe: boolean;
+  /** Elo gagné depuis lundi (ligue de la semaine). */
+  weeklyGain?: number;
+}
+
+function timeLeft(end: Date): string {
+  const ms = end.getTime() - Date.now();
+  if (ms <= 0) return 'Nouvelle semaine';
+  const d = Math.floor(ms / 86400000);
+  const h = Math.floor((ms % 86400000) / 3600000);
+  return d > 0 ? `Fin dans ${d} j ${h} h` : `Fin dans ${h} h`;
 }
 
 /**
@@ -32,8 +43,18 @@ function buildGroup(all: Row[], meId: string): Row[] {
 
 export const LeaderboardPage: React.FC = () => {
   const navigate = useNavigate();
-  const { profile, topPlayers, topSchools, friends, selectedSubjectId } = useAppState();
+  const { profile, topPlayers, topSchools, friends, selectedSubjectId, isOnlineAccount } = useAppState();
   const [tab, setTab] = useState<Tab>('group');
+  const [weekly, setWeekly] = useState<WeeklyLeague | null>(null);
+
+  useEffect(() => {
+    if (!isOnlineAccount) return;
+    let alive = true;
+    void fetchWeeklyLeague().then((w) => alive && setWeekly(w));
+    return () => {
+      alive = false;
+    };
+  }, [isOnlineAccount]);
 
   const myElo = profile?.elo ?? EloCalculator.initialElo;
   const meId = profile?.id ?? 'me';
@@ -47,12 +68,23 @@ export const LeaderboardPage: React.FC = () => {
   };
 
   const groupRows = useMemo(() => {
+    if (weekly && weekly.rows.length > 0) {
+      return weekly.rows.map((r) => ({
+        id: r.id,
+        name: r.name,
+        elo: r.elo,
+        avatarUrl: r.avatarUrl,
+        sub: '',
+        isMe: r.isMe,
+        weeklyGain: r.weeklyGain,
+      }));
+    }
     const others: Row[] = topPlayers
       .filter((p) => p.id !== meId && p.levelId === (profile?.levelId ?? p.levelId))
       .map((p) => ({ id: p.id, name: p.name, elo: p.elo, sub: p.schoolName, isMe: false }));
     return buildGroup([...others, me], meId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [topPlayers, meId, myElo, profile?.levelId]);
+  }, [weekly, topPlayers, meId, myElo, profile?.levelId]);
 
   const friendRows = useMemo(() => {
     const list: Row[] = friends
@@ -64,8 +96,10 @@ export const LeaderboardPage: React.FC = () => {
 
   const rows = tab === 'group' ? groupRows : friendRows;
   const myPos = rows.findIndex((r) => r.isMe);
+  const isWeekly = tab === 'group' && rows.some((r) => r.weeklyGain !== undefined);
   const ahead = myPos > 0 ? rows[myPos - 1] : null;
-  const gap = ahead ? ahead.elo - myElo + 1 : 0;
+  const score = (r: Row) => (isWeekly ? r.weeklyGain ?? 0 : r.elo);
+  const gap = ahead && myPos >= 0 ? score(ahead) - score(rows[myPos]) + 1 : 0;
 
   const tabs: Array<{ id: Tab; label: string }> = [
     { id: 'group', label: 'Mon groupe' },
@@ -77,7 +111,9 @@ export const LeaderboardPage: React.FC = () => {
     <div className="space-y-4">
       <div className="flex items-end justify-between">
         <h1 className="font-display font-extrabold text-3xl">Ligue</h1>
-        <span className="text-sm text-muted">{EloCalculator.formatFullRank(myElo)} · {myElo} Elo</span>
+        <span className="text-sm text-muted">
+          {isWeekly && weekly?.endsAt ? timeLeft(weekly.endsAt) : `${EloCalculator.formatFullRank(myElo)} · ${myElo} Elo`}
+        </span>
       </div>
 
       <div role="tablist" aria-label="Classements" className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-line">
@@ -103,11 +139,13 @@ export const LeaderboardPage: React.FC = () => {
       {tab !== 'schools' && (
         <p className="text-[#4A4660] leading-relaxed">
           {tab === 'group'
-            ? 'Les 12 élèves de ta classe les plus proches de ton niveau.'
+            ? isWeekly
+              ? 'Les 12 élèves de ta classe les plus proches de ton niveau, classés sur l’Elo gagné depuis lundi. Tout le monde repart à zéro chaque semaine.'
+              : 'Les 12 élèves de ta classe les plus proches de ton niveau.'
             : 'Toi et tes amis, du plus fort au moins fort.'}{' '}
           {ahead ? (
             <>
-              <b className="text-brand">{gap} Elo</b> pour passer devant {ahead.name.split(' ')[0]}.
+              <b className="text-brand">{gap} Elo</b>{isWeekly ? ' à gagner cette semaine' : ''} pour passer devant {ahead.name.split(' ')[0]}.
             </>
           ) : rows.length > 1 ? (
             <b className="text-brand">Tu es en tête.</b>
@@ -160,7 +198,9 @@ export const LeaderboardPage: React.FC = () => {
               <span className={`w-6 font-mono text-sm ${r.isMe ? 'text-white' : 'text-muted'}`}>{i + 1}</span>
               <StudentAvatar name={r.name} avatarUrl={r.avatarUrl} size={30} />
               <span className="flex-1 min-w-0 font-semibold truncate">{r.isMe ? 'Toi' : r.name}</span>
-              <span className="font-mono text-sm">{r.elo}</span>
+              <span className="font-mono text-sm">
+                {r.weeklyGain !== undefined ? `${r.weeklyGain >= 0 ? '+' : ''}${r.weeklyGain}` : r.elo}
+              </span>
             </li>
           ))}
         </ol>

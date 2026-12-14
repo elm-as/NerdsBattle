@@ -49,7 +49,12 @@ import {
   getTodayDateKey,
 } from '../data/dailyMissionsRepository';
 import { getSupabase } from '../lib/supabaseClient';
-import { claimServerDailyChest, submitTrainingResult } from '../data/progressRepository';
+import {
+  CapsuleReward,
+  claimServerDailyChest,
+  rollCapsuleReward,
+  submitTrainingResult,
+} from '../data/progressRepository';
 import {
   AuthResult,
   loadOrCreateProfile,
@@ -200,7 +205,7 @@ interface AppStateContextValue {
     outcome: BattleOutcome;
     integrityReport: MatchIntegrityReport;
   };
-  claimDailyChest: () => number;
+  claimDailyChest: () => Promise<CapsuleReward | null>;
   dailyMissions: DailyMissionModel[];
   claimDailyMission: (missionId: string) => number;
   unlockPremium: () => void;
@@ -875,37 +880,37 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return result.eloReward;
   };
 
-  const claimDailyChest = () => {
-    if (retention.duelsToday < 3 || retention.chestClaimedToday) return 0;
-    const bonusXp = 75;
+  const claimDailyChest = async (): Promise<CapsuleReward | null> => {
+    if (retention.duelsToday < 3 || retention.chestClaimedToday) return null;
     setRetention((prev) => ({
       ...prev,
       chestClaimedToday: true,
       streakFreezeAvailable: true,
     }));
     if (accountId) {
-      // Affichage immédiat, puis le total d'XP du serveur fait foi.
-      setProfile((prev) => (prev ? { ...prev, totalXp: prev.totalXp + bonusXp } : prev));
-      void claimServerDailyChest().then((claim) => {
-        if (!claim) return;
-        if (claim.newTotalXp != null) {
+      // Compte en ligne : le serveur tire la récompense et fait foi.
+      const claim = await claimServerDailyChest();
+      if (!claim || claim.status !== 'claimed') {
+        if (claim?.status === 'not_enough_games' || !claim) {
+          // Parties pas encore toutes enregistrées côté serveur : la capsule reste disponible.
+          setRetention((prev) => ({ ...prev, chestClaimedToday: false }));
+        }
+        if (claim?.newTotalXp != null) {
           const total = claim.newTotalXp;
           setProfile((prev) => (prev ? { ...prev, totalXp: total } : prev));
         }
-        if (claim.status === 'not_enough_games') {
-          // Parties pas encore toutes enregistrées côté serveur : le coffre reste disponible.
-          setRetention((prev) => ({ ...prev, chestClaimedToday: false }));
-        }
-      });
-      return bonusXp;
+        return null;
+      }
+      if (claim.newTotalXp != null) {
+        const total = claim.newTotalXp;
+        setProfile((prev) => (prev ? { ...prev, totalXp: total } : prev));
+      }
+      return { xp: claim.xpAwarded, rarity: claim.rarity };
     }
-    if (profile) {
-      setProfile({
-        ...profile,
-        totalXp: profile.totalXp + bonusXp,
-      });
-    }
-    return bonusXp;
+    // Invité : même tirage, en local.
+    const reward = rollCapsuleReward();
+    setProfile((prev) => (prev ? { ...prev, totalXp: prev.totalXp + reward.xp } : prev));
+    return reward;
   };
 
   const unlockPremium = () => {
