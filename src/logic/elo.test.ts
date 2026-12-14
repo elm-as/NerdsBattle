@@ -710,3 +710,11 @@ test('missions du jour : lecture des lignes renvoyées par le serveur', () => {
     null
   );
 });
+
+test('MathText met en forme les formules écrites sans $ (congruences, indices, composées)', () => {
+  assert.equal(wrapBareLatexOutsideMath('a^k≡b^k [n] pour k∈N'), '$a^k \\equiv b^k\\ [n]$ pour $k \\in \\mathbb{N}$');
+  assert.equal(wrapBareLatexOutsideMath('Surprise : z_M = 1+i/2 constant !'), 'Surprise : $z_M = 1+\\frac{i}{2}$ constant !');
+  assert.equal(wrapBareLatexOutsideMath('En fait, M = h ∘ r(P) avec h'), 'En fait, $M = h \\circ r(P)$ avec h');
+  assert.equal(wrapBareLatexOutsideMath('banana - la banane'), 'banana - la banane');
+  assert.equal(wrapBareLatexOutsideMath('Vitesse : 6-8 km/s'), 'Vitesse : 6-8 km/s');
+});

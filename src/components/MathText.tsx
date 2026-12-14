@@ -27,6 +27,51 @@ interface MathTextProps {
 }
 
 const UNICODE_SUPERSCRIPTS: Record<string, string> = {
+  'ᵃ': '^a',
+  'ᵇ': '^b',
+  'ᶜ': '^c',
+  'ᵈ': '^d',
+  'ᵉ': '^e',
+  'ᶠ': '^f',
+  'ᵍ': '^g',
+  'ʰ': '^h',
+  'ⁱ': '^i',
+  'ʲ': '^j',
+  'ᵏ': '^k',
+  'ˡ': '^l',
+  'ᵐ': '^m',
+  'ᵒ': '^o',
+  'ᵖ': '^p',
+  'ʳ': '^r',
+  'ˢ': '^s',
+  'ᵗ': '^t',
+  'ᵘ': '^u',
+  'ᵛ': '^v',
+  'ʷ': '^w',
+  'ˣ': '^x',
+  'ʸ': '^y',
+  'ᶻ': '^z',
+  'ᴬ': '^A',
+  'ᴮ': '^B',
+  'ᴰ': '^D',
+  'ᴱ': '^E',
+  'ᴳ': '^G',
+  'ᴴ': '^H',
+  'ᴵ': '^I',
+  'ᴶ': '^J',
+  'ᴷ': '^K',
+  'ᴸ': '^L',
+  'ᴹ': '^M',
+  'ᴺ': '^N',
+  'ᴼ': '^O',
+  'ᴾ': '^P',
+  'ᴿ': '^R',
+  'ᵀ': '^T',
+  'ᵁ': '^U',
+  'ᵂ': '^W',
+  '⁽': '^(',
+  '⁾': '^)',
+  '⁼': '^=',
   '⁰': '^0',
   '¹': '^1',
   '²': '^2',
@@ -43,6 +88,20 @@ const UNICODE_SUPERSCRIPTS: Record<string, string> = {
 };
 
 const UNICODE_SUBSCRIPTS: Record<string, string> = {
+  'ₕ': '_h',
+  'ₖ': '_k',
+  'ₗ': '_l',
+  'ₛ': '_s',
+  'ₜ': '_t',
+  'ᵣ': '_r',
+  'ᵤ': '_u',
+  'ᵥ': '_v',
+  'ₔ': '_e',
+  '₍': '_(',
+  '₎': '_)',
+  '₊': '_+',
+  '₋': '_-',
+  '₌': '_=',
   '₀': '_0',
   '₁': '_1',
   '₂': '_2',
@@ -55,7 +114,6 @@ const UNICODE_SUBSCRIPTS: Record<string, string> = {
   '₉': '_9',
   'ᵢ': '_i',
   'ⱼ': '_j',
-  'ₖ': '_k',
   'ₙ': '_n',
   'ₘ': '_m',
   'ₐ': '_a',
@@ -100,6 +158,32 @@ const UNICODE_MATH_SYMBOLS: Record<string, string> = {
   'ω': '\\omega ',
   'Ω': '\\Omega ',
   '∈': ' \\in ',
+  'Φ': '\\Phi ',
+  'ψ': '\\psi ',
+  'Ψ': '\\Psi ',
+  'Γ': '\\Gamma ',
+  'Λ': '\\Lambda ',
+  'Σ': '\\Sigma ',
+  'Π': '\\Pi ',
+  'Θ': '\\Theta ',
+  'η': '\\eta ',
+  'ζ': '\\zeta ',
+  'ξ': '\\xi ',
+  'κ': '\\kappa ',
+  'ν': '\\nu ',
+  'χ': '\\chi ',
+  '½': '\\tfrac{1}{2}',
+  '¼': '\\tfrac{1}{4}',
+  '¾': '\\tfrac{3}{4}',
+  '⅓': '\\tfrac{1}{3}',
+  '≡': ' \\equiv ',
+  '∘': ' \\circ ',
+  '≪': ' \\ll ',
+  '≫': ' \\gg ',
+  '−': '-',
+  '∥': ' \\parallel ',
+  '⊥': ' \\perp ',
+  '∠': '\\angle ',
   '∉': ' \\notin ',
   '⊂': ' \\subset ',
   '⊆': ' \\subseteq ',
@@ -120,6 +204,20 @@ const UNICODE_MATH_SYMBOLS: Record<string, string> = {
  * "y²=3(x²-10x+21)=3[(x-5)²-4]", "MAᵢ² = \overrightarrow{MA_i}·\overrightarrow{MA_i}")
  * into clean KaTeX-ready LaTeX syntax without corrupting existing LaTeX macros like \left or \right.
  */
+const UNIT_NUM = /^(?:m|km|cm|mm|kg|g|mg|J|kJ|mol|N|W|V|A|C|L|mL|Pa|rad|tr)$/;
+const UNIT_DEN = /^(?:s|h|min|mol|L|kg|g|m|km|K|s\^2|m\^2|m\^3|an)$/;
+
+/** « m/s », « km/h », « J/kg » : une unité, pas une fraction. */
+function isUnitRatio(num: string, den: string): boolean {
+  return UNIT_NUM.test(num) && UNIT_DEN.test(den);
+}
+
+const SUP_CHARS = Object.keys(UNICODE_SUPERSCRIPTS).join('');
+const SUB_CHARS = Object.keys(UNICODE_SUBSCRIPTS).join('');
+const escapeClass = (chars: string) => chars.replace(/[\]\\^-]/g, '\\$&');
+const SUP_RUN = new RegExp(`[${escapeClass(SUP_CHARS)}]{2,}`, 'g');
+const SUB_RUN = new RegExp(`[${escapeClass(SUB_CHARS)}]{2,}`, 'g');
+
 export function convertPlainMathToLatex(expr: string): string {
   let out = expr.trim();
 
@@ -129,6 +227,14 @@ export function convertPlainMathToLatex(expr: string): string {
   } else if (out.startsWith('$') && out.endsWith('$')) {
     out = out.slice(1, -1).trim();
   }
+
+  // v_max → v_{max}, u_12 → u_{12} (avant la conversion des indices Unicode)
+  out = out.replace(/_([a-zA-Z]{2,}|\d{2,})(?![a-zA-Z0-9])/g, '_{$1}');
+
+  // Suites d'exposants ou d'indices Unicode : un seul groupe (10⁻¹⁴ → 10^{-14}).
+  out = out
+    .replace(SUP_RUN, (m) => `^{${[...m].map((c) => UNICODE_SUPERSCRIPTS[c].slice(1)).join('')}}`)
+    .replace(SUB_RUN, (m) => `_{${[...m].map((c) => UNICODE_SUBSCRIPTS[c].slice(1)).join('')}}`);
 
   // Replace Unicode superscripts
   for (const [u, latex] of Object.entries(UNICODE_SUPERSCRIPTS)) {
@@ -151,6 +257,7 @@ export function convertPlainMathToLatex(expr: string): string {
   // Convert √(...) or √x to \sqrt{...}
   out = out
     .replace(/√\(([^)]+)\)/g, '\\sqrt{$1}')
+    .replace(/√\[([^\]]+)\]/g, '\\sqrt{$1}')
     .replace(/√([0-9a-zA-Z_^{}+-]+)/g, '\\sqrt{$1}');
 
   // Convert algebraic fractions like (x-5)^2/4, x^2/a^2, xx_0/a^2, yy_0/b^2, MF/MH, c/a, p/2, ±a/e
@@ -167,11 +274,173 @@ export function convertPlainMathToLatex(expr: string): string {
 
   // 2) Simple algebraic numerator/denominator: x^2/a^2, xx_0/a^2, y^2/4, MF/MH, c/a, p/2
   out = out.replace(
-    /\b([0-9a-zA-Z]+(?:_[0-9a-zA-Z]+)?(?:\^[0-9a-zA-Z_]+)?)\s*\/\s*([0-9a-zA-Z]+(?:_[0-9a-zA-Z]+)?(?:\^[0-9a-zA-Z_]+)?)\b/g,
-    '\\frac{$1}{$2}'
+    /(?<![\\\w]|\d[.,])(\\[a-zA-Z]+(?![{a-zA-Z])|[0-9a-zA-Z]+(?:_[0-9a-zA-Z]+)?(?:\^[0-9a-zA-Z_]+)?)\s*\/\s*(\\(?!sqrt)[a-zA-Z]+(?![{a-zA-Z])|[0-9a-zA-Z]+(?:_[0-9a-zA-Z]+)?(?:\^[0-9a-zA-Z_]+)?)\b(?![.,]\d)/g,
+    (m: string, num: string, den: string) => (isUnitRatio(num, den) ? m : `\\frac{${num}}{${den}}`)
   );
 
+  // Double indice (« n_CO₂ » → n_{CO_2}, « Z_1 » en indice → _{Z_1}).
+  for (let k = 0; k < 3; k++) {
+    out = out.replace(
+      /_(\{[^{}]+\}|[A-Za-z0-9])_(\{[^{}]+\}|[A-Za-z0-9])/g,
+      (_m, a: string, b: string) => `_{${a.replace(/^\{|\}$/g, '')}_${b}}`
+    );
+  }
+  out = out
+    // sin(x), ln 2 : fonctions en romain
+    .replace(/(?<![\\a-zA-Z])(arcsin|arccos|arctan|sin|cos|tan|ln|log|exp|lim|max|min|det)(?=\s*[(\d\\A-Za-z<>=])/g, '\\$1 ')
+    .replace(/(?<![\\a-zA-Z])card(?=\s*[(\\A-Z])/g, '\\operatorname{card}')
+    // séparateur de milliers
+    .replace(/\uE000/g, '\\,')
+    // a^(m+n) → a^{m+n}, 10^-11 → 10^{-11}, x^12 → x^{12}
+    .replace(/\^\(([^()]+)\)/g, '^{$1}')
+    .replace(/\^(-?\d{2,}|-\d|-[a-z])/g, '^{$1}')
+    // k ∈ N → k ∈ ℕ (ensembles usuels)
+    .replace(/\\(in|notin|subset|subseteq)\s*([NZQRC])(?![a-zA-Z])(\^\*|\*)?/g, (_m, op, set, star) => `\\${op} \\mathbb{${set}}${star ? '^*' : ''}`)
+    // a | b (divise) entre deux termes, hors \left| ... \right|
+    .replace(/(?<![\\a-zA-Z])([0-9a-zA-Z)])\s*\|\s*(?=[0-9a-zA-Z(])/g, (m, a: string, _o, all: string) =>
+      (all.match(/\|/g) ?? []).length === 1 ? `${a} \\mid ` : m
+    )
+    // « 20 m² » : petit espace entre un nombre et son unité
+    .replace(/(\d)\s+([a-zA-Z])(?![a-zA-Z])/g, '$1\\,$2')
+    // congruence « a ≡ b [n] » : petit espace avant le modulo
+    .replace(/\s+(\[[^\]]+\])/g, '\\ $1')
+    // deux groupes juxtaposés « (a-b) (n>0) »
+    .replace(/\)\s+\(/g, ')\\ \\ (');
   return out.replace(/\s{2,}/g, ' ').trim();
+}
+
+// ---------------------------------------------------------------------------
+// Détection des formules écrites sans $ au milieu d'une phrase
+// ---------------------------------------------------------------------------
+
+const MATH_FUNCTIONS = /^(?:cos|sin|tan|cot|arcsin|arccos|arctan|cosh|sinh|tanh|ln|log|exp|lim|max|min|sup|inf|det|arg|mod|pgcd|ppcm|sqrt|Re|Im|card|ch|sh|th)$/;
+const FRENCH_SHORT = /^(?:si|et|ou|on|le|la|de|du|un|en|au|il|je|tu|ne|se|ce|sa|ma|ta|me|te|à|où|a|y|l|d|n|s|c|qu|ni|es|est|va|vu|eu|lu|bu|nu|os|an|ai|as|oh|ok|no|to|of|in|is|it|at|be|by|do|go|he|if|my|or|so|up|us|we|am|an|par|sur|pour|avec|dans|car|donc|sont|une|les|des|aux|alors|que|qui|soit|tout|tous)$/i;
+const OPERATOR_TOKEN = /^(?:=|≡|≤|≥|≠|<|>|≈|⇒|⇔|→|↦|\+|-|−|\*|×|÷|·|∘|∈|∉|⊂|∪|∩|\||±|\/|:=|\\[a-zA-Z]+)$/;
+const RELATION = /[=≡≤≥≠<>≈⇒⇔∈∉⊂]|\\(?:le|ge|leq|geq|neq|equiv|in|approx|to|Rightarrow|Leftrightarrow)(?![a-zA-Z])/;
+const SCRIPT_CHARS = escapeClass(SUP_CHARS + SUB_CHARS).replace(/[()=+]/g, '');
+const STRONG_MATH = new RegExp(`[_^\\\\≡∘∈∉√∑∫∏∞${SCRIPT_CHARS}]|\\d[a-zA-Z]|[a-zA-Z]\\d|[+\\-*/×=<>≤≥≠|]`);
+const SCRIPTED_TOKEN = new RegExp(`[∑∏∫]?[0-9a-zA-ZαβγδθλμπσωΔΓ]+(?:[${SCRIPT_CHARS}]+)+`, 'g');
+const GREEK = /[αβγδεζηθκλμνξπρστφχψωΓΔΘΛΞΠΣΦΨΩ½¼¾⅓]/;
+const SCRIPT_OR_COMMAND = new RegExp(`[_^√${SCRIPT_CHARS}]|\\\\[a-zA-Z]`);
+
+/** Mot (au sens « séparé par des espaces ») qui ressemble à un morceau de formule. */
+function mathTokenKind(raw: string): 'op' | 'math' | 'short' | 'prose' {
+  const tok = raw.replace(/[,;:!?.]+$/, '').replace(/^['"«“‘]+(?=\S)/, '');
+  if (!tok) return 'prose';
+  if (/^(?:cos|sin|tan|ln|log|exp|lim|arccos|arcsin|arctan|det)$/.test(tok)) return 'math';
+  if (tok.includes('](') || /https?:/.test(tok) || /^-{2,}>?$|->|=>|<-/.test(tok)) return 'prose';
+  if (OPERATOR_TOKEN.test(tok)) return 'op';
+  if (/n°|°\d/.test(tok)) return 'prose';
+  if (/^[A-Z]{1,3}'*$/.test(tok)) return 'short'; // AB, A'B', ABC
+  // Mots de 3 lettres minuscules ou plus (hors fonctions et commandes LaTeX) : c'est du texte.
+  const letters = tok.replace(/\\[a-zA-Z]+/g, ' ');
+  const words = letters.match(/[a-zA-Zàâäéèêëîïôöùûüç]{3,}/g) ?? [];
+  if (words.some((w) => !MATH_FUNCTIONS.test(w) && /[a-zàâäéèêëîïôöùûüç]{3,}/.test(w))) return 'prose';
+  // Mot capitalisé (« Est », « Un ») ou mots composés (« Sud-Est », « UE-OACPS »).
+  if (/(?:^|[^A-Za-z\\_])[A-ZÀ-Ý][a-zà-ÿ]{2,}/.test(letters)) return 'prose';
+  if (/^[A-Za-zÀ-ÿ]+(?:-[A-Za-zÀ-ÿ]+)+$/.test(tok) || /^[A-Z]{2,}-\d+$/.test(tok)) return 'prose';
+  const bare = tok.replace(/^[([{]+|[)\]}]+$/g, '');
+  // « [n] », « (n>0) », « [0,1] » : un groupe entre crochets ou parenthèses.
+  if (/^[([].*[)\]]$/.test(tok) && bare) return 'math';
+  if (/^[a-zA-Z]'{1,2}$/.test(tok)) return 'math'; // u', f''
+  if (FRENCH_SHORT.test(bare)) return /^[a-zA-Z]$/.test(bare) ? 'short' : 'prose';
+  if ((/^[A-Za-z]$/.test(bare) || GREEK.test(bare) && bare.length <= 2) || /^\d+(?:[.,]\d+)?(?:°|\\?%)?$/.test(bare)) return 'short';
+  if (/^[−-]?∞$/.test(bare)) return 'short';
+  if (/^(?:[A-Z][a-z]?|[a-z]{2})$/.test(bare)) return 'short'; // Ke, Ec, ka, mv
+  if (STRONG_MATH.test(tok) || /[()[\]]/.test(tok) || GREEK.test(tok)) return 'math';
+  return 'prose';
+}
+
+/** Une suite de mots retenue est-elle vraiment une formule ? */
+function looksLikeFormula(run: string): boolean {
+  if (!/[0-9A-Za-zα-ωΔ]/.test(run) || /^[A-Za-z]$/.test(run)) return false;
+  // Fourchettes : 2016-2017, (6-7), 10-15 %, 6-8 km/s, 26-27°C
+  if (/^\(?\d{1,4}\s*[-–]\s*\d{1,4}(?!\d)/.test(run) && !RELATION.test(run) && !/[+×*÷]/.test(run)) return false;
+  if (RELATION.test(run)) return true;
+  if (SCRIPT_OR_COMMAND.test(run.replace(/\\%/g, ''))) return true;
+  if (GREEK.test(run) && /[/+\-*×·]/.test(run)) return true; // π/2, 2πr
+  // Opérations : il faut un terme de chaque côté (« a+b », « 2 × 3 »), pas « km/s » seul.
+  return /[0-9a-zA-Z)\]]\s*[+\-*×÷∘·]\s*[0-9a-zA-Z(\[]/.test(run);
+}
+
+function wrapRunsInPlainText(raw: string): string {
+  // « 50 000 » reste un seul nombre (espace fine dans la formule).
+  const part = raw.replace(/(?<![\d,.])(\d{1,3})((?: \d{3})+)(?![\d])/g, (_m, a: string, b: string) => a + b.replace(/ /g, '\uE000'));
+  const tokens = part.split(/(\s+)/);
+  const kinds = tokens.map((t, idx) => (idx % 2 === 1 ? 'space' : mathTokenKind(t)));
+  const isMathy = (idx: number) => {
+    const k = kinds[idx];
+    if (k === 'math' || k === 'op') return true;
+    if (k !== 'short') return false;
+    // Lettre ou nombre seul : seulement à côté d'un opérateur.
+    return kinds[idx - 2] === 'op' || kinds[idx + 2] === 'op';
+  };
+  let out = '';
+  let i = 0;
+  while (i < tokens.length) {
+    if (i % 2 === 1 || !tokens[i] || !isMathy(i)) {
+      out += tokens[i];
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j + 2 < tokens.length && isMathy(j + 2)) j += 2;
+    // Pas d'opérateur seul en bord de formule (« t = temps » → rien, « ⇒ x < 60 » → « x < 60 »).
+    let start = i;
+    let end = j;
+    while (start <= end && kinds[start] === 'op') start += 2;
+    while (end >= start && kinds[end] === 'op') end -= 2;
+    // Une parenthèse ouverte dans la formule et jamais fermée : on coupe avant.
+    let depth = 0;
+    let lastBalanced = start - 2;
+    for (let k = start; k <= end; k += 2) {
+      for (const ch of tokens[k]) depth += ch === '(' || ch === '[' ? 1 : ch === ')' || ch === ']' ? -1 : 0;
+      if (depth <= 0) lastBalanced = k;
+      if (depth < 0) break;
+    }
+    if (depth > 0) end = lastBalanced;
+    while (end >= start && kinds[end] === 'op') end -= 2;
+    if (start > end) {
+      out += tokens.slice(i, j + 1).join('');
+      i = j + 1;
+      continue;
+    }
+    out += tokens.slice(i, start).join('');
+    {
+      let run = tokens.slice(start, end + 1).join('');
+      let trail = run.match(/[,;:!?.]+$/)?.[0] ?? '';
+      run = run.slice(0, run.length - trail.length);
+      // « O₂) » : parenthèse fermante sans ouvrante, elle reste dans le texte.
+      while (/[)\]]$/.test(run) && (run.match(/[([]/g) ?? []).length < (run.match(/[)\]]/g) ?? []).length) {
+        trail = run.slice(-1) + trail;
+        run = run.slice(0, -1);
+      }
+      out += looksLikeFormula(run)
+        ? `$${convertPlainMathToLatex(run).replace(/(?<!\\)%/g, '\\%')}$${trail}`
+        : run + trail;
+    }
+    out += tokens.slice(end + 1, j + 1).join('');
+    i = j + 1;
+  }
+  return out.replace(/\uE000/g, '\u202F');
+}
+
+/**
+ * Repère les suites de mots qui forment une formule (« z_M = 1+i/2 », « a≡b [n] »,
+ * « M = h ∘ r(P) ») et les entoure de $...$ pour que KaTeX les mette en forme.
+ * Le gras et l'italique Markdown servent de frontières.
+ */
+export function wrapMathRuns(text: string): string {
+  return text
+    .split(/(\$[^$\n]+\$)/g)
+    .map((part) => {
+      if (part.startsWith('$') && part.endsWith('$') && part.length > 1) return part;
+      return part
+        .split(/(\*\*|__|(?<![*\w])\*(?=\S)|(?<=\S)\*(?![*\w]))/)
+        .map((piece, idx) => (idx % 2 === 1 ? piece : wrapRunsInPlainText(piece)))
+        .join('');
+    })
+    .join('');
 }
 
 /**
@@ -180,7 +449,7 @@ export function convertPlainMathToLatex(expr: string): string {
  */
 export function isStandaloneMathCalculation(str: string): boolean {
   const s = str.trim();
-  if (!s || s.length > 180) return false;
+  if (!s || s.length > 180 || s.includes('$')) return false;
   if (
     s.startsWith('#') ||
     s.startsWith('>') ||
@@ -267,17 +536,8 @@ export function wrapBareLatexOutsideMath(input: string): string {
         .map((part) => {
           if (part.startsWith('$') && part.endsWith('$')) return part;
 
-          // 3a. Equations/inequalities with =, ≤, ≥, ≠, <, >, ⇒, ⇔
-          let p = part.replace(
-            /(?:[0-9a-zA-Z₀₁₂₃₄₅₆₇₈₉ᵢⱼₖₙₘ⁰¹²³⁴⁵⁶⁷⁸⁹αβγδθλμπσωΔ∑∏∫±()[\]+\-*/.,']+\s*(?:=|≤|≥|≠|<|>|⇒|⇔)\s*)+[0-9a-zA-Z₀₁₂₃₄₅₆₇₈₉ᵢⱼₖₙₘ⁰¹²³⁴⁵⁶⁷⁸⁹αβγδθλμπσωΔ∑∏∫±()[\]+\-*/.,']+/g,
-            (match) => {
-              const trimmedMatch = match.trim();
-              if (!isStandaloneMathCalculation(trimmedMatch)) {
-                return match;
-              }
-              return `$${convertPlainMathToLatex(trimmedMatch)}$`;
-            }
-          );
+          // 3a. Formules écrites sans $ au milieu d'une phrase
+          let p = wrapMathRuns(part);
 
           // 3b. Coordinate points and indexed/exponentiated tokens like M₀(x₀,y₀), F(p/2, 0), F'(-c,0), (±a,0), MAᵢ², x², y₀
           p = p
@@ -289,6 +549,7 @@ export function wrapBareLatexOutsideMath(input: string): string {
                 .replace(
                   /\b([A-Z][₀₁₂₃₄₅₆₇₈₉ᵢⱼₖₙₘ']*)\s*\(\s*([^()]+\s*,\s*[^()]+)\s*\)/g,
                   (_m, ptName, coords) =>
+                    /[a-zà-ÿ]{3,}/.test(coords.replace(/\\[a-zA-Z]+/g, '')) ? _m :
                     `$${convertPlainMathToLatex(`${ptName}(${coords})`)}$`
                 )
                 // Standalone coordinate pair with ± or fractions: (±a,0), (0,±b)
@@ -303,8 +564,9 @@ export function wrapBareLatexOutsideMath(input: string): string {
                 )
                 // Tokens containing Unicode superscripts or subscripts (e.g. MAᵢ², x², y₀, αᵢ, ∑αᵢ)
                 .replace(
-                  /[∑∏∫]?[0-9a-zA-ZαβγδθλμπσωΔ]+(?:[₀₁₂₃₄₅₆₇₈₉ᵢⱼₖₙₘₐₑₒₓₚ⁰¹²³⁴⁵⁶⁷⁸⁹]+)+/g,
-                  (m) => `$${convertPlainMathToLatex(m)}$`
+                  SCRIPTED_TOKEN,
+                  // « diagonale² » ou « cm² » collé à un mot : on laisse le texte tel quel.
+                  (m) => (/[a-z]{4,}/.test(m) ? m : `$${convertPlainMathToLatex(m)}$`)
                 );
             })
             .join('');
@@ -328,11 +590,12 @@ export function wrapBareLatexOutsideMath(input: string): string {
     .join('');
 }
 
-const KATEX_OPTIONS = { throwOnError: false, strict: 'ignore' as const, trust: false };
+const KATEX_OPTIONS = { throwOnError: false, strict: 'ignore' as const, trust: false, errorColor: '#17142A' };
 
 function renderKatex(latex: string, displayMode: boolean): string | null {
   try {
-    return katex.renderToString(cleanTeX(latex), { ...KATEX_OPTIONS, displayMode });
+    const tex = cleanTeX(latex).replace(/(?<!\\)\$/g, '').trim();
+    return katex.renderToString(tex, { ...KATEX_OPTIONS, displayMode });
   } catch {
     return null;
   }
@@ -658,6 +921,14 @@ export const MathText: React.FC<MathTextProps> = ({
           ))}
         </ol>
       );
+      continue;
+    }
+
+    // 8a. Ligne qui n'est qu'une formule déjà délimitée, ex. « $K_a = \frac{...}{...}$. »
+    const lone = trimmed.match(/^\$\$?([^$]+)\$\$?\s*[.,;]?$/);
+    if (lone && /[=≡≤≥<>]|\\(?:frac|sum|int|lim)/.test(lone[1])) {
+      elements.push(<DisplayFormula key={`lone-${i}`} latex={lone[1]} />);
+      i++;
       continue;
     }
 
