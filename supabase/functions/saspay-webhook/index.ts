@@ -1,6 +1,7 @@
 // Reçoit les notifications SasPay. C'est le seul endroit où le pass est activé :
 // le retour du navigateur ne prouve rien, le webhook est signé par SasPay.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { reconcileOrders } from '../_shared/reconcile.ts';
 
 const WINDOW_SECONDS = 300;
 
@@ -38,32 +39,19 @@ Deno.serve(async (req) => {
     return new Response('signature invalide', { status: 401 });
   }
 
-  let event: { event: string; data: { reference: string; amount: string; currency: string; metadata?: Record<string, string> } };
+  let event: { event: string };
   try {
     event = JSON.parse(raw);
   } catch {
     return new Response('charge illisible', { status: 400 });
   }
 
-  // Les autres événements sont acquittés, sinon SasPay réessaie sans fin.
+  // Les autres événements (dont webhook.test) sont acquittés, sinon SasPay réessaie.
   if (event.event !== 'transaction.success') return Response.json({ received: true });
 
-  const orderId = event.data.metadata?.order_id;
-  if (!orderId || event.data.currency !== 'XOF') {
-    console.error('[webhook] métadonnées ou devise invalides', event.data.metadata, event.data.currency);
-    return new Response('commande inconnue', { status: 422 });
-  }
-
+  // Le webhook ne contient pas notre numéro de commande : on revérifie auprès de SasPay
+  // l'état des sessions en attente, et seules celles réellement payées activent un pass.
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-  const { data, error } = await admin.rpc('mark_premium_order_paid', {
-    p_order_id: orderId,
-    p_reference: event.data.reference,
-    p_amount: Number(event.data.amount),
-  });
-  if (error) {
-    console.error('[webhook] activation impossible', error.message);
-    return new Response('activation impossible', { status: 500 });
-  }
-  if (data !== true) return new Response('commande inconnue', { status: 422 });
-  return Response.json({ received: true });
+  const paid = await reconcileOrders(admin);
+  return Response.json({ received: true, paid });
 });

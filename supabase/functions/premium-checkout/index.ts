@@ -1,6 +1,7 @@
 // Crée une commande de pass sans publicité et rend l'URL de la page de paiement SasPay.
 // Le prix est fixé côté serveur (premium_orders.amount_xof), jamais lu depuis la requête.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { reconcileOrders } from '../_shared/reconcile.ts';
 
 const SASPAY_API = Deno.env.get('SASPAY_API_URL') ?? 'https://api.saspay.me/api/v1';
 const PRICE_XOF = 2500;
@@ -36,10 +37,19 @@ Deno.serve(async (req) => {
   if (profile?.is_premium) return json({ alreadyPremium: true });
 
   let returnUrl = '';
+  let verify = false;
   try {
     const body = await req.json();
     returnUrl = String(body?.returnUrl ?? '');
+    verify = body?.verify === true;
   } catch { /* corps vide accepté */ }
+
+  // Retour de la page de paiement : on revérifie les commandes de cet élève auprès de SasPay.
+  if (verify) {
+    await reconcileOrders(admin, { userId: user.id });
+    const { data: after } = await admin.from('profiles').select('is_premium').eq('id', user.id).maybeSingle();
+    return json({ isPremium: after?.is_premium === true });
+  }
   const allowed = (Deno.env.get('APP_URL') ?? '').replace(/\/$/, '');
   if (allowed && !returnUrl.startsWith(allowed)) returnUrl = `${allowed}/profile`;
   if (!/^https?:\/\//.test(returnUrl)) return json({ error: 'URL de retour invalide.' }, 400);

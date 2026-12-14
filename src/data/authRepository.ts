@@ -179,8 +179,10 @@ export async function startPremiumCheckout(returnUrl: string): Promise<CheckoutR
 export async function fetchServerPremium(): Promise<boolean> {
   const sb = getSupabase();
   if (!sb) return false;
-  const { data } = await sb.rpc('get_my_profile');
-  return (data as Record<string, unknown> | null)?.is_premium === true;
+  // Le serveur revérifie auprès de SasPay l'état réel du paiement, webhook reçu ou non.
+  const { data, error } = await sb.functions.invoke('premium-checkout', { body: { verify: true } });
+  if (error) return false;
+  return data?.isPremium === true || data?.alreadyPremium === true;
 }
 
 /** Enregistre l'objectif de série sur le compte (3, 5 ou 7 jours). */
