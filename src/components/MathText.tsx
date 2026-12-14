@@ -295,7 +295,7 @@ export function convertPlainMathToLatex(expr: string): string {
     .replace(/\^\(([^()]+)\)/g, '^{$1}')
     .replace(/\^(-?\d{2,}|-\d|-[a-z])/g, '^{$1}')
     // k ∈ N → k ∈ ℕ (ensembles usuels)
-    .replace(/\\(in|notin|subset|subseteq)\s*([NZQRC])(?![a-zA-Z])(\^\*|\*)?/g, (_m, op, set, star) => `\\${op} \\mathbb{${set}}${star ? '^*' : ''}`)
+    .replace(/\\(in|notin|subset|subseteq|times)\s*([NZQRC])(?![a-zA-Z])(\^\*|\*)?/g, (_m, op, set, star) => `\\${op} \\mathbb{${set}}${star ? '^*' : ''}`)
     // a | b (divise) entre deux termes, hors \left| ... \right|
     .replace(/(?<![\\a-zA-Z])([0-9a-zA-Z)])\s*\|\s*(?=[0-9a-zA-Z(])/g, (m, a: string, _o, all: string) =>
       (all.match(/\|/g) ?? []).length === 1 ? `${a} \\mid ` : m
@@ -305,7 +305,9 @@ export function convertPlainMathToLatex(expr: string): string {
     // congruence « a ≡ b [n] » : petit espace avant le modulo
     .replace(/\s+(\[[^\]]+\])/g, '\\ $1')
     // deux groupes juxtaposés « (a-b) (n>0) »
-    .replace(/\)\s+\(/g, ')\\ \\ (');
+    .replace(/\)\s+\(/g, ')\\ \\ (')
+    // « 23 = 5 × 4 + 3 (q = 4, r = 3) » : précision entre parenthèses, détachée
+    .replace(/([0-9a-zA-Z}])\s+\((?=[^()]*=[^()]*,[^()]*\))/g, '$1\\quad (');
   return out.replace(/\s{2,}/g, ' ').trim();
 }
 
@@ -360,6 +362,7 @@ function looksLikeFormula(run: string): boolean {
   if (SCRIPT_OR_COMMAND.test(run.replace(/\\%/g, ''))) return true;
   if (GREEK.test(run) && /[/+\-*×·]/.test(run)) return true; // π/2, 2πr
   // Opérations : il faut un terme de chaque côté (« a+b », « 2 × 3 »), pas « km/s » seul.
+  if (/^[a-z0-9]\|[a-z0-9]$/.test(run)) return true; // a|b : « a divise b »
   return /[0-9a-zA-Z)\]]\s*[+\-*×÷∘·]\s*[0-9a-zA-Z(\[]/.test(run);
 }
 
