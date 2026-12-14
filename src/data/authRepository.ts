@@ -170,6 +170,9 @@ export async function loadOrCreateProfile(user: User): Promise<PlayerProfile> {
   if (!sb) return fallback;
 
   const read = async () => {
+    // Le profil complet n'est lisible que par get_my_profile (migration 010).
+    const rpc = await sb.rpc('get_my_profile');
+    if (!rpc.error) return (rpc.data ?? null) as Record<string, unknown> | null;
     const { data, error } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
     if (error) throw error;
     return data as Record<string, unknown> | null;
