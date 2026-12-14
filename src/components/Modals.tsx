@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, ArrowRight } from 'lucide-react';
+import { Check, ArrowRight, Loader2 } from 'lucide-react';
 import { BottomSheet } from './Sheets';
 import { Bitou } from './Bitou';
 import { haptic } from '../lib/haptics';
@@ -155,11 +155,23 @@ export const PremiumPassModal: React.FC<{
   onClose: () => void;
 }> = ({ isOpen, onClose }) => {
   const { isPremium, unlockPremium } = useAppState();
+  const [isStarting, setIsStarting] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const isReturningFromPayment =
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('paiement');
 
-  const handleActivate = () => {
-    unlockPremium();
-    haptic('strong');
-    onClose();
+  const handleActivate = async () => {
+    setCheckoutError(null);
+    setIsStarting(true);
+    haptic('light');
+    const result = await unlockPremium();
+    if (result.kind === 'redirect') {
+      window.location.assign(result.url);
+      return;
+    }
+    setIsStarting(false);
+    if (result.kind === 'error') setCheckoutError(result.message);
+    else haptic('strong');
   };
 
   const perks = [
@@ -188,9 +200,27 @@ export const PremiumPassModal: React.FC<{
         {isPremium ? (
           <div className="p-4 rounded-2xl bg-white/10 text-center font-semibold">Déjà actif sur ton compte. Merci !</div>
         ) : (
-          <button type="button" onClick={handleActivate} className="nb-btn nb-btn-lemon w-full">
-            Activer pour 2 500 FCFA
-          </button>
+          <div className="space-y-3">
+            {isReturningFromPayment && (
+              <div className="p-3.5 rounded-2xl bg-white/10 text-sm flex items-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                On attend la confirmation de ton paiement. Ça prend quelques secondes.
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={handleActivate}
+              disabled={isStarting}
+              className="nb-btn nb-btn-lemon w-full disabled:opacity-70"
+            >
+              {isStarting ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
+              {isStarting ? 'Ouverture du paiement…' : 'Payer 2 500 FCFA'}
+            </button>
+            {checkoutError && <p className="text-sm text-coral text-center">{checkoutError}</p>}
+            <p className="text-xs text-white/50 text-center">
+              Paiement sécurisé par SasPay, Mobile Money ou carte.
+            </p>
+          </div>
         )}
       </div>
     </BottomSheet>

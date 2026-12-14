@@ -143,12 +143,44 @@ export function mapProfileRow(row: Record<string, unknown>, user: User): PlayerP
     isPublicProfile: true,
     isProfileCompleted: Boolean(levelId) && subjects.length > 0,
     streakGoal: readGoal(row.retention_data),
+    isPremium: row.is_premium === true,
   };
 }
 
 function readGoal(retention: unknown): 3 | 5 | 7 | undefined {
   const goal = Number((retention as Record<string, unknown> | null)?.streakGoal);
   return goal === 3 || goal === 5 || goal === 7 ? goal : undefined;
+}
+
+export type CheckoutResult =
+  | { kind: 'redirect'; url: string }
+  | { kind: 'already' }
+  | { kind: 'error'; message: string };
+
+/** Démarre le paiement SasPay du pass sans publicité (fonction premium-checkout). */
+export async function startPremiumCheckout(returnUrl: string): Promise<CheckoutResult> {
+  const sb = getSupabase();
+  if (!sb) return { kind: 'error', message: 'Paiement indisponible hors connexion.' };
+  const { data, error } = await sb.functions.invoke('premium-checkout', { body: { returnUrl } });
+  if (error) {
+    let message = 'Le paiement n’a pas pu démarrer. Réessaie dans un instant.';
+    try {
+      const body = await (error as { context?: Response }).context?.json();
+      if (body?.error) message = String(body.error);
+    } catch { /* message par défaut */ }
+    return { kind: 'error', message };
+  }
+  if (data?.alreadyPremium) return { kind: 'already' };
+  if (typeof data?.checkoutUrl === 'string') return { kind: 'redirect', url: data.checkoutUrl };
+  return { kind: 'error', message: 'Réponse inattendue du paiement.' };
+}
+
+/** Relit le statut premium du compte (après le retour de SasPay). */
+export async function fetchServerPremium(): Promise<boolean> {
+  const sb = getSupabase();
+  if (!sb) return false;
+  const { data } = await sb.rpc('get_my_profile');
+  return (data as Record<string, unknown> | null)?.is_premium === true;
 }
 
 /** Enregistre l'objectif de série sur le compte (3, 5 ou 7 jours). */

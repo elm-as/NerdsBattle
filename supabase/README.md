@@ -37,3 +37,15 @@ Ce message dans le **SQL Editor** Supabase (ou lors d'un `db push`) signifie que
    npx supabase link --project-ref <project_ref> -p "<NOUVEAU_MOT_DE_PASSE>"
    npx supabase db push
    ```
+
+## Paiement du pass (SasPay)
+
+Deux fonctions Edge : `premium-checkout` (crée la commande, prix fixé à 2 500 XOF côté serveur)
+et `saspay-webhook` (vérifie la signature HMAC et active le pass via `mark_premium_order_paid`).
+
+Secrets à renseigner dans Supabase (Edge Functions > Secrets) :
+- `SASPAY_SECRET_KEY` : clé secrète de l'API SasPay ;
+- `SASPAY_WEBHOOK_SECRET` : secret du webhook, donné par SasPay à l'enregistrement de l'URL ;
+- `APP_URL` : adresse publique de l'app, seule destination de retour autorisée après paiement.
+
+URL du webhook à déclarer chez SasPay : `https://<projet>.supabase.co/functions/v1/saspay-webhook`.

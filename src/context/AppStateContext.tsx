@@ -58,6 +58,9 @@ import {
 } from '../data/progressRepository';
 import {
   AuthResult,
+  CheckoutResult,
+  fetchServerPremium,
+  startPremiumCheckout,
   loadOrCreateProfile,
   sendPasswordReset as sendPasswordResetRequest,
   signInWithGoogle as startGoogleSignIn,
@@ -90,6 +93,8 @@ export interface PlayerProfile {
   isProfileCompleted: boolean;
   /** Objectif de série choisi (jours par semaine), enregistré sur le compte. */
   streakGoal?: 3 | 5 | 7;
+  /** Pass sans publicité payé (lu depuis le serveur). */
+  isPremium?: boolean;
 }
 
 export interface FriendModel {
@@ -211,7 +216,8 @@ interface AppStateContextValue {
   claimDailyChest: () => Promise<CapsuleReward | null>;
   dailyMissions: DailyMissionModel[];
   claimDailyMission: (missionId: string) => number;
-  unlockPremium: () => void;
+  /** Lance le paiement du pass. Les invités doivent d'abord créer un compte. */
+  unlockPremium: () => Promise<CheckoutResult>;
   searchFriendByTag: (query: string) => Promise<FriendModel | null>;
   /** Plusieurs élèves correspondant à un pseudo ou un tag (serveur). */
   searchPlayersByQuery: (query: string) => Promise<FriendModel[]>;
@@ -373,6 +379,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (!active) return;
       // Le compte fait foi pour l'objectif de série.
       if (serverProfile.streakGoal) saveStreakGoal(serverProfile.streakGoal);
+      setIsPremium(serverProfile.isPremium === true);
       setAccountId(session.user.id);
       setIsAuthenticated(true);
       setProfile((prev) => ({
@@ -918,10 +925,39 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return reward;
   };
 
-  const unlockPremium = () => {
-    setIsPremium(true);
-    setDuelsSinceLastAd(0);
+  const unlockPremium = async (): Promise<CheckoutResult> => {
+    if (!isAuthenticated) {
+      return { kind: 'error', message: 'Crée un compte pour activer le pass : il reste lié à ton compte.' };
+    }
+    const result = await startPremiumCheckout(window.location.href.split('?')[0]);
+    if (result.kind === 'already') {
+      setIsPremium(true);
+      setDuelsSinceLastAd(0);
+    }
+    return result;
   };
+
+  // Retour de la page SasPay : le webhook peut arriver quelques secondes après.
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has('paiement')) return;
+    let tries = 0;
+    let stopped = false;
+    const check = async () => {
+      if (stopped) return;
+      if (await fetchServerPremium()) {
+        setIsPremium(true);
+        setDuelsSinceLastAd(0);
+        return;
+      }
+      if (++tries < 10) setTimeout(check, 3000);
+    };
+    check();
+    return () => {
+      stopped = true;
+    };
+  }, [isAuthenticated]);
 
   const applyFriendGraph = useCallback((graph: FriendGraph) => {
     setFriends(graph.friends);
