@@ -327,6 +327,7 @@ export const OnboardingPage: React.FC = () => {
             <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${i <= step ? 'bg-brand' : 'bg-line'}`} />
           ))}
         </div>
+        <span className="w-11 shrink-0" aria-hidden />
       </div>
 
       <div key={step} className="flex-1 space-y-5 nb-rise">
