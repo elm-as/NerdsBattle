@@ -32,6 +32,7 @@ export const SignInPage: React.FC = () => {
     sendPasswordReset,
     updatePassword,
     isOnlineAccount,
+    profile,
   } = useAppState();
 
   const modeParam = searchParams.get('mode');
@@ -89,7 +90,9 @@ export const SignInPage: React.FC = () => {
           setPassword('');
           return;
         }
-        navigate(`/onboarding?next=${encodeURIComponent(nextPath)}`, { replace: true });
+        // Profil déjà rempli en invité : il part dans le compte, inutile de tout redemander.
+        if (profile?.isProfileCompleted) navigate(nextPath, { replace: true });
+        else navigate(`/onboarding?next=${encodeURIComponent(nextPath)}`, { replace: true });
       } else if (mode === 'forgot') {
         const res = await sendPasswordReset(email);
         if (!res.ok) return setError(res.error);

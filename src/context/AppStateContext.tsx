@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useState, useEffect, useRef } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import {
   BattleMode,
@@ -48,7 +48,7 @@ import {
   claimServerDailyMission,
   getTodayDateKey,
 } from '../data/dailyMissionsRepository';
-import { saveStreakGoal } from '../logic/streakGoal';
+import { readStreakGoal, saveStreakGoal } from '../logic/streakGoal';
 import { getSupabase } from '../lib/supabaseClient';
 import {
   CapsuleReward,
@@ -62,6 +62,7 @@ import {
   fetchServerPremium,
   startPremiumCheckout,
   loadOrCreateProfile,
+  saveServerStreakGoal,
   sendPasswordReset as sendPasswordResetRequest,
   signInWithGoogle as startGoogleSignIn,
   signInWithPassword,
@@ -283,6 +284,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [profile, setProfile] = useState<PlayerProfile | null>(
     saved?.profile !== undefined ? saved.profile : { ...INITIAL_STUDENT_PROFILE, isProfileCompleted: false }
   );
+  const profileRef = useRef(profile);
+  profileRef.current = profile;
   const [retention, setRetention] = useState<RetentionState>(
     saved?.retention ?? {
       streakDays: 0,
@@ -375,8 +378,32 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }
         return;
       }
-      const serverProfile = await loadOrCreateProfile(session.user);
+      let serverProfile = await loadOrCreateProfile(session.user);
       if (!active) return;
+      // Compte tout neuf créé depuis le profil invité : on envoie dans la base
+      // ce que l'élève a renseigné à l'accueil (classe, matières, lycée, rythme).
+      const guest = profileRef.current;
+      if (guest && !UUID_PATTERN.test(guest.id) && guest.isProfileCompleted && !serverProfile.isProfileCompleted) {
+        const schoolName = guest.schoolName && guest.schoolName !== 'Non renseigné' ? guest.schoolName : 'Non renseigné';
+        const saved = await updateOwnProfile(session.user.id, {
+          level_id: guest.levelId,
+          subjects: guest.subjects,
+          school_name: schoolName,
+          ...(guest.avatarUrl && !guest.avatarUrl.startsWith('data:') ? { avatar_url: guest.avatarUrl } : {}),
+        });
+        if (saved) {
+          serverProfile = {
+            ...serverProfile,
+            levelId: guest.levelId,
+            subjects: guest.subjects,
+            schoolName,
+            avatarUrl: serverProfile.avatarUrl ?? (guest.avatarUrl?.startsWith('data:') ? undefined : guest.avatarUrl),
+            isProfileCompleted: true,
+          };
+          if (!serverProfile.streakGoal) void saveServerStreakGoal(readStreakGoal());
+        }
+        if (!active) return;
+      }
       // Le compte fait foi pour l'objectif de série.
       if (serverProfile.streakGoal) saveStreakGoal(serverProfile.streakGoal);
       setIsPremium(serverProfile.isPremium === true);
