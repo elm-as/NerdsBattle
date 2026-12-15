@@ -69,7 +69,6 @@ export const BattlePage: React.FC = () => {
   const {
     profile,
     courses,
-    topPlayers,
     recordBattleResult,
     accountId,
     isOnlineAccount,
@@ -113,7 +112,7 @@ export const BattlePage: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [playerScore, setPlayerScore] = useState(0);
   const [opponentScore, setOpponentScore] = useState(0);
-  const [opponentName, setOpponentName] = useState('Bitou');
+  const [opponentName, setOpponentName] = useState('Delaty');
   const [opponentSchool, setOpponentSchool] = useState('');
   const [opponentElo, setOpponentElo] = useState(playerElo);
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
@@ -167,8 +166,6 @@ export const BattlePage: React.FC = () => {
   coursesRef.current = courses;
   const levelRef = useRef(playerLevelId);
   levelRef.current = playerLevelId;
-  const topPlayersRef = useRef(topPlayers);
-  topPlayersRef.current = topPlayers;
   const profileRef = useRef(profile);
   profileRef.current = profile;
 
@@ -289,23 +286,10 @@ export const BattlePage: React.FC = () => {
     const gap = Math.floor(Math.random() * 120) - 60;
     const oppElo = Math.max(EloCalculator.minElo, baseElo + gap);
     const oppRank = EloCalculator.formatFullRank(oppElo);
-    const currentProfile = profileRef.current;
-    const otherPlayers = topPlayersRef.current.filter(
-      (p) =>
-        p.id !== currentProfile?.id &&
-        p.name.toLowerCase() !== (currentProfile?.name || '').toLowerCase() &&
-        !/^(salon|adversaire)\s+/i.test(p.name)
-    );
-    if (otherPlayers.length > 0) {
-      const picked = otherPlayers[Math.floor(Math.random() * otherPlayers.length)];
-      setOpponentName(picked.name);
-      setOpponentSchool(picked.schoolName || `Ligue ${oppRank}`);
-      setOpponentElo(picked.elo || oppElo);
-    } else {
-      setOpponentName('Bitou');
-      setOpponentSchool(`Ligue ${oppRank}`);
-      setOpponentElo(oppElo);
-    }
+    // Adversaire automatique : toujours Delaty, jamais le nom d'un vrai élève.
+    setOpponentName('Delaty');
+    setOpponentSchool(`Ligue ${oppRank}`);
+    setOpponentElo(oppElo);
   }, []);
 
   const initMatch = useCallback(() => {
