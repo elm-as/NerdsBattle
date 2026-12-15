@@ -19,7 +19,9 @@ async function sessionStatus(sessionId: string, secretKey: string) {
     console.warn('[saspay] statut illisible', sessionId, res.status);
     return null;
   }
-  return (await res.json()) as {
+  const raw = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  // SasPay peut envelopper la réponse dans `data`.
+  return ((raw.data && typeof raw.data === 'object' ? raw.data : raw)) as {
     status?: string;
     transaction_status?: string;
     transaction_reference?: string;

@@ -85,7 +85,24 @@ Deno.serve(async (req) => {
     return json({ error: "Le paiement n'a pas pu démarrer. Réessaie dans un instant." }, 502);
   }
 
-  const session = (await res.json()) as { id: string; checkout_url: string };
-  await admin.from('premium_orders').update({ saspay_session_id: session.id }).eq('id', order.id);
-  return json({ checkoutUrl: session.checkout_url, orderId: order.id });
+  // SasPay peut envelopper la session dans `data` : on accepte les deux formes.
+  const raw = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  const box = (raw.data && typeof raw.data === 'object' ? raw.data : raw.session && typeof raw.session === 'object' ? raw.session : raw) as Record<string, unknown>;
+  const pick = (...keys: string[]) => {
+    for (const k of keys) {
+      const v = box[k] ?? raw[k];
+      if (typeof v === 'string' && v) return v;
+      if (typeof v === 'number') return String(v);
+    }
+    return '';
+  };
+  const sessionId = pick('id', 'session_id', 'checkout_session_id', 'uuid', 'reference');
+  const checkoutUrl = pick('checkout_url', 'url', 'payment_url', 'checkoutUrl', 'redirect_url', 'link');
+  if (!checkoutUrl) {
+    console.error('[checkout] réponse SasPay sans URL', 'champs :', Object.keys(raw).join(','), '| data :', Object.keys(box).join(','));
+    await admin.from('premium_orders').update({ status: 'failed' }).eq('id', order.id);
+    return json({ error: "Le paiement n'a pas pu démarrer. Réessaie dans un instant." }, 502);
+  }
+  await admin.from('premium_orders').update({ saspay_session_id: sessionId || null }).eq('id', order.id);
+  return json({ checkoutUrl, orderId: order.id });
 });
