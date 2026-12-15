@@ -123,6 +123,7 @@ export async function fetchSupabaseProfilesAndLeaderboard(): Promise<{
         schoolName: schoolName || 'Non renseigné',
         rank: idx + 1,
         winRate,
+        avatarUrl: r.avatar_url ? String(r.avatar_url) : undefined,
       });
 
       profiles.push({

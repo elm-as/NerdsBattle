@@ -45,6 +45,7 @@ export interface LeaderboardEntry {
   rank: number;
   winRate: number;
   leagueGroup?: string;
+  avatarUrl?: string;
 }
 
 export interface SchoolLeaderboardEntry {

@@ -164,6 +164,7 @@ interface AppStateContextValue {
   topSchools: SchoolLeaderboardEntry[];
   courses: CourseSummary[];
   isLoadingCourses: boolean;
+  isLoadingLeaderboard: boolean;
   getCoursesByClassAndSubject: (
     levelId?: string | null,
     subjectId?: string | null
@@ -355,6 +356,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [courses, setCourses] = useState<CourseSummary[]>(OFFICIAL_COURSES);
   const [isLoadingCourses, setIsLoadingCourses] = useState<boolean>(true);
   const [dbPlayers, setDbPlayers] = useState<LeaderboardEntry[]>([]);
+  const [isLoadingLeaderboard, setIsLoadingLeaderboard] = useState<boolean>(true);
   const [dbSchools, setDbSchools] = useState<SchoolLeaderboardEntry[]>([]);
   const [accountId, setAccountId] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState<boolean>(() => getSupabase() === null);
@@ -518,6 +520,9 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       })
       .catch(() => {
         // Keep local state if offline
+      })
+      .finally(() => {
+        if (active) setIsLoadingLeaderboard(false);
       });
 
     return () => {
@@ -1171,6 +1176,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const existing = map.get(profile.schoolName);
       if (existing) {
         existing.points += pts;
+        // Les élèves venus du serveur ne comptent pas encore ce profil local.
+        if (!isOnlineAccount) existing.activeStudentsCount += 1;
       } else {
         map.set(profile.schoolName, {
           id: 'school-user',
@@ -1185,7 +1192,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     const list = Array.from(map.values()).sort((a, b) => b.points - a.points);
     return list.map((item, idx) => ({ ...item, rank: idx + 1 }));
-  }, [dbSchools, profile]);
+  }, [dbSchools, profile, isOnlineAccount]);
 
   return (
     <AppStateContext.Provider
@@ -1205,6 +1212,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         topSchools,
         courses,
         isLoadingCourses,
+        isLoadingLeaderboard,
         getCoursesByClassAndSubject,
         selectedSubjectId,
         setSelectedSubjectId,
