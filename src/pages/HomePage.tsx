@@ -7,7 +7,7 @@ import { AcademicLevelRules, BattleMode, EloCalculator } from '../logic/elo';
 import { FriendRoomModal, LevelUpgradeModal, RewardChestModal, StreakGoalModal } from '../components/Modals';
 import { CapsuleGem } from '../components/CapsuleGem';
 import { StudentAvatar } from '../components/StudentAvatar';
-import { Bitou } from '../components/Bitou';
+import { Delaty } from '../components/Delaty';
 import { haptic } from '../lib/haptics';
 import { daysPlayedThisWeek, goalAtRisk, readStreakGoal } from '../logic/streakGoal';
 
@@ -242,7 +242,7 @@ export const HomePage: React.FC = () => {
         </section>
       ) : (
         <section className="nb-card p-4 flex items-center gap-3">
-          <Bitou size={64} />
+          <Delaty size={64} />
           <p className="text-sm text-muted flex-1">
             Après quelques duels, je te montrerai ici la matière à travailler en priorité.
           </p>

@@ -1,5 +1,5 @@
 import { BottomSheet } from '../components/Sheets';
-import { Bitou } from '../components/Bitou';
+import { Delaty } from '../components/Delaty';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
@@ -845,14 +845,14 @@ export const BattlePage: React.FC = () => {
         <div className="relative w-48 h-48 flex items-center justify-center">
           <span className="absolute inset-0 rounded-full bg-brand-soft animate-ping opacity-60" />
           <span className="absolute inset-6 rounded-full bg-brand-soft" />
-          <div className="relative nb-float"><Bitou size={112} /></div>
+          <div className="relative nb-float"><Delaty size={112} /></div>
         </div>
         <div className="space-y-2">
           <span className="inline-block px-3 py-1 rounded-full bg-white text-brand text-xs font-bold">
             {subject.shortName} · 5 questions
           </span>
           <h1 className="font-display text-3xl font-extrabold leading-tight">
-            Bitou te cherche
+            Delaty te cherche
             <br />
             un adversaire
           </h1>

@@ -5,7 +5,7 @@ import { findSubjectById } from '../data/curriculum';
 import { useAppState } from '../context/AppStateContext';
 import { AcademicLevelRules } from '../logic/elo';
 import { MathText } from '../components/MathText';
-import { Bitou } from '../components/Bitou';
+import { Delaty } from '../components/Delaty';
 import { haptic } from '../lib/haptics';
 
 /** Avancement de lecture, de 0 à 1, d'après le défilement de la page. */
@@ -56,7 +56,7 @@ export const CourseDetailPage: React.FC = () => {
   if (!course) {
     return (
       <div className="nb-card p-6 mt-8 flex flex-col items-center text-center gap-3">
-        <Bitou size={120} />
+        <Delaty size={120} />
         <h1 className="font-display font-extrabold text-2xl">Cours introuvable</h1>
         <p className="text-sm text-muted max-w-xs">
           Ce lien ne mène plus à un cours. Il a peut-être été renommé.

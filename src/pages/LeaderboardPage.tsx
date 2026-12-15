@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAppState } from '../context/AppStateContext';
 import { EloCalculator } from '../logic/elo';
 import { StudentAvatar } from '../components/StudentAvatar';
-import { Bitou } from '../components/Bitou';
+import { Delaty } from '../components/Delaty';
 import { haptic } from '../lib/haptics';
 
 type Tab = 'group' | 'friends' | 'schools';
@@ -168,7 +168,7 @@ export const LeaderboardPage: React.FC = () => {
         </ol>
       ) : rows.length <= 1 ? (
         <div className="nb-card p-6 flex flex-col items-center text-center gap-3">
-          <Bitou size={110} />
+          <Delaty size={110} />
           <p className="font-bold">
             {tab === 'friends' ? 'Pas encore d’amis ici' : 'Ton groupe se remplit'}
           </p>

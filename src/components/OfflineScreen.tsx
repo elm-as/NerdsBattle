@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bitou } from './Bitou';
+import { Delaty } from './Delaty';
 
 export const OfflineScreen: React.FC<{ onRetry: () => void; onTrainOffline: () => void }> = ({
   onRetry,
@@ -8,9 +8,9 @@ export const OfflineScreen: React.FC<{ onRetry: () => void; onTrainOffline: () =
   <div className="min-h-[70dvh] flex flex-col">
     <div className="flex-1 flex flex-col items-center justify-center gap-4 text-center">
       <div className="nb-float">
-        <Bitou searching label="Bitou tend son antenne pour chercher le réseau" />
+        <Delaty searching label="Delaty tend son antenne pour chercher le réseau" />
       </div>
-      <h1 className="font-display font-extrabold text-3xl">Bitou cherche le réseau</h1>
+      <h1 className="font-display font-extrabold text-3xl">Delaty cherche le réseau</h1>
       <p className="max-w-xs text-muted leading-relaxed">
         Pas de connexion pour l’instant. Ta série ne bouge pas, et l’entraînement marche sans réseau.
       </p>

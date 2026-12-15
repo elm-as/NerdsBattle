@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Check, ArrowRight, Loader2 } from 'lucide-react';
 import { BottomSheet } from './Sheets';
-import { Bitou } from './Bitou';
+import { Delaty } from './Delaty';
 import { haptic } from '../lib/haptics';
 import { useAppState } from '../context/AppStateContext';
 import { AcademicLevelRules } from '../logic/elo';
@@ -67,7 +67,7 @@ export const LevelUpgradeModal: React.FC<{
     <BottomSheet isOpen={isOpen} onClose={onClose} title={nextBaseLevel ? 'Passer en classe supérieure' : 'Tu es déjà au sommet'}>
       {!nextBaseLevel ? (
         <div className="text-center space-y-3 pt-2">
-          <div className="mx-auto w-fit"><Bitou size={88} /></div>
+          <div className="mx-auto w-fit"><Delaty size={88} /></div>
           <p className="text-muted max-w-xs mx-auto">
             La {AcademicLevelRules.formatLevelName(currentLevelId)} est la dernière classe avant le Bac. Il ne reste plus qu’à le décrocher.
           </p>

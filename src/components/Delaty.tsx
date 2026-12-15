@@ -1,17 +1,17 @@
 import React, { useId } from 'react';
 
 /**
- * Bitou, la mascotte de NerdsBattle : une petite créature ronde à lunettes.
+ * Delaty, la mascotte de NerdsBattle : une petite créature ronde à lunettes.
  * `searching` lui fait lever les yeux vers son antenne, qui capte un signal.
  */
-export const Bitou: React.FC<{ size?: number; searching?: boolean; label?: string }> = ({
+export const Delaty: React.FC<{ size?: number; searching?: boolean; label?: string }> = ({
   size = 170,
   searching = false,
-  label = 'Bitou, la mascotte',
+  label = 'Delaty, la mascotte',
 }) => {
   const id = useId().replace(/:/g, '');
-  const body = `bitou-body-${id}`;
-  const glow = `bitou-glow-${id}`;
+  const body = `delaty-body-${id}`;
+  const glow = `delaty-glow-${id}`;
   const lookX = searching ? 3 : 0;
   const lookY = searching ? -5 : 1;
 

@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { Bitou } from './Bitou';
+import { Delaty } from './Delaty';
 import {
   X,
   Search,
@@ -324,7 +324,7 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
 
             {localResults.length === 0 ? (
               <div className="py-4 flex flex-col items-center text-center gap-2">
-                <Bitou size={80} searching />
+                <Delaty size={80} searching />
                 <p className="text-sm text-muted max-w-xs">
                   {isSelfQueryMatch ? 'Saisis le pseudo d’un camarade pour l’inviter.' : 'Personne avec ce pseudo. Essaie son tag, comme NERD-4821.'}
                 </p>

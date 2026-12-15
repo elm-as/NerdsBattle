@@ -5,7 +5,7 @@ import { useAppState } from '../context/AppStateContext';
 import { getSubjectsForLevel } from '../data/curriculum';
 import { AcademicLevelRules } from '../logic/elo';
 import { MathText } from '../components/MathText';
-import { Bitou } from '../components/Bitou';
+import { Delaty } from '../components/Delaty';
 import { haptic } from '../lib/haptics';
 
 const CLASSES = [
@@ -143,7 +143,7 @@ export const CoursesPage: React.FC = () => {
         </ul>
       ) : courses.length === 0 ? (
         <div className="nb-card p-6 flex flex-col items-center text-center gap-2">
-          <Bitou size={110} />
+          <Delaty size={110} />
           <p className="font-bold">{query ? 'Aucun chapitre trouvé' : 'Pas encore de cours ici'}</p>
           <p className="text-sm text-muted max-w-xs">
             {query

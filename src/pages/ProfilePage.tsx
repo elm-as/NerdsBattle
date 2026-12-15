@@ -32,7 +32,7 @@ import { useAppState, FriendModel } from '../context/AppStateContext';
 import { AcademicLevelRules, EloCalculator } from '../logic/elo';
 import { resolveCompetitiveLeagueGroup } from '../data/socialRepository';
 import { RankCrest } from '../components/RankCrest';
-import { Bitou } from '../components/Bitou';
+import { Delaty } from '../components/Delaty';
 import {
   StudentAvatar,
   ProfileIdentityModal,
@@ -449,8 +449,8 @@ export const ProfilePage: React.FC = () => {
 
             {friends.length === 0 ? (
               <div className="py-4 flex flex-col items-center text-center gap-2">
-                <Bitou size={96} />
-                <p className="font-bold">Bitou se sent un peu seul</p>
+                <Delaty size={96} />
+                <p className="font-bold">Delaty se sent un peu seul</p>
                 <p className="text-sm text-muted max-w-xs">
                   Cherche un camarade par son pseudo ou son tag (ex. NERD-4821) pour le défier.
                 </p>
