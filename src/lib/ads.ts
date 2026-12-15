@@ -25,11 +25,14 @@ export function initAds(): Promise<boolean> {
       const { AdMob, MaxAdContentRating, AdmobConsentStatus } = await import('@capacitor-community/admob');
       await AdMob.initialize({
         initializeForTesting: IS_TESTING,
-        // Public scolaire : contenu tous publics seulement.
+        // Public scolaire, dont des élèves de moins de 13 ans : règles « Familles » de Google.
+        // Pubs adaptées aux enfants, non personnalisées, contenu tous publics seulement.
+        tagForChildDirectedTreatment: true,
+        tagForUnderAgeOfConsent: true,
         maxAdContentRating: MaxAdContentRating.General,
       });
       try {
-        const consent = await AdMob.requestConsentInfo();
+        const consent = await AdMob.requestConsentInfo({ tagForUnderAgeOfConsent: true });
         if (consent.isConsentFormAvailable && consent.status === AdmobConsentStatus.REQUIRED) {
           await AdMob.showConsentForm();
         }

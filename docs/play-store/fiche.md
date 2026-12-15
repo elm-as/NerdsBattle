@@ -71,7 +71,7 @@ NerdsBattle est conçu en Côte d'Ivoire, pour les élèves qui préparent le BE
 
 **Annonces** : Oui, l'application contient des annonces (Google AdMob, pub plein écran entre deux duels, au plus une tous les 3 duels, aucune avec le pass).
 
-**Identifiant publicitaire** (Contenu de l'application > Identifiant publicitaire) : Oui, l'app utilise l'identifiant publicitaire, pour la « Publicité ou marketing ».
+**Identifiant publicitaire** (Contenu de l'application > Identifiant publicitaire) : Non. L'autorisation AD_ID est retirée du manifeste (règles « Familles »).
 
 **Classification du contenu** (questionnaire IARC)
 - Catégorie : « Référence, actualités ou éducation ».
@@ -81,8 +81,8 @@ NerdsBattle est conçu en Côte d'Ivoire, pour les élèves qui préparent le BE
 - Achats numériques : Oui (pass à 2 500 FCFA).
 
 **Public cible et contenu**
-- Tranches d'âge : 13-15 ans, 16-17 ans, 18 ans et plus.
-- Ne pas cocher « moins de 13 ans » : cela imposerait les règles « Familles » de Google (contrôles renforcés). Si l'app vise aussi les élèves de 6e (11-12 ans), il faudra cocher 9-12 ans et respecter ces règles : on en reparlera avant.
+- Tranches d'âge : 9-12 ans, 13-15 ans, 16-17 ans, 18 ans et plus (règles « Familles » de Google).
+- Pubs : AdMob (réseau agréé « Familles »), requêtes marquées « destinées aux enfants », contenu tous publics, pas d'identifiant publicitaire.
 - L'app n'attire pas involontairement les enfants : Oui, elle s'adresse aux collégiens et lycéens.
 
 **Sécurité des données**
@@ -103,7 +103,7 @@ Données de AdMob (SDK Google dans l'app Android), à déclarer en plus, « Coll
 
 | Type Google | Donnée | Utilisation |
 |---|---|---|
-| Identifiants de l'appareil ou autres : ID d'appareil | Identifiant publicitaire | Publicité ou marketing, Analyse |
+| Identifiants de l'appareil ou autres : ID d'appareil | Identifiant d'appareil technique (pas l'identifiant publicitaire) | Publicité ou marketing, Analyse |
 | Infos et performances de l'app : Diagnostics | Plantages et performances du SDK | Analyse |
 | Position : Position approximative | Déduite de l'adresse IP | Publicité ou marketing |
 

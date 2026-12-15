@@ -93,7 +93,7 @@ export const PrivacyPage: React.FC = () => (
           <><b>Netlify</b> : hébergement du site.</>,
           <><b>SasPay</b> : traitement du paiement du pass (Mobile Money ou carte).</>,
           <><b>Google</b> : seulement si tu choisis « Continuer avec Google ».</>,
-          <><b>Google AdMob</b> : publicités dans l’app Android, au plus une tous les 3 duels. AdMob utilise l’identifiant publicitaire de ton téléphone et des informations techniques (modèle, langue, adresse IP) pour afficher les pubs et mesurer leur diffusion. Les pubs sont limitées à un contenu tous publics. Tu peux réinitialiser ou supprimer cet identifiant dans les réglages Google de ton téléphone. Le pass supprime toutes les pubs.</>,
+          <><b>Google AdMob</b> : publicités dans l’app Android, au plus une tous les 3 duels. Comme l’app est utilisée par des collégiens, les pubs sont déclarées « destinées aux enfants » : elles ne sont pas personnalisées, se limitent à un contenu tous publics, et l’identifiant publicitaire du téléphone n’est jamais lu. AdMob reçoit seulement des informations techniques (modèle, langue, adresse IP) pour afficher les pubs et mesurer leur diffusion. Le pass supprime toutes les pubs.</>,
         ]}
       />
       <p>Ces services peuvent stocker les données hors de Côte d’Ivoire. Ils sont tenus de les protéger et ne peuvent pas s’en servir pour leur propre compte.</p>
