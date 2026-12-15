@@ -390,7 +390,11 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const guest = profileRef.current;
       if (guest && !UUID_PATTERN.test(guest.id) && guest.isProfileCompleted && !serverProfile.isProfileCompleted) {
         const schoolName = guest.schoolName && guest.schoolName !== 'Non renseigné' ? guest.schoolName : 'Non renseigné';
+        // Le prénom tapé à l'accueil remplace le nom tiré de l'e-mail ou de Google.
+        const guestName = guest.name?.trim();
+        const keepGuestName = Boolean(guestName) && guestName !== 'Élève' && guestName !== INITIAL_STUDENT_PROFILE.name;
         const saved = await updateOwnProfile(session.user.id, {
+          ...(keepGuestName ? { name: guestName } : {}),
           level_id: guest.levelId,
           subjects: guest.subjects,
           school_name: schoolName,
@@ -399,6 +403,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         if (saved) {
           serverProfile = {
             ...serverProfile,
+            ...(keepGuestName ? { name: guestName as string } : {}),
             levelId: guest.levelId,
             subjects: guest.subjects,
             schoolName,
