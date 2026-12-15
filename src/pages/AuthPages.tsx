@@ -197,10 +197,10 @@ export const SignInPage: React.FC = () => {
           )}
 
           {error && (
-            <div role="alert" className="p-3.5 rounded-2xl bg-[#FFE9E4] text-sm text-coral-ink font-medium">{error}</div>
+            <div role="alert" className="p-3.5 rounded-2xl bg-coral-soft text-sm text-coral-ink font-medium">{error}</div>
           )}
           {notice && (
-            <div role="status" className="p-3.5 rounded-2xl bg-brand-soft text-sm text-[#4327D9] font-medium">{notice}</div>
+            <div role="status" className="p-3.5 rounded-2xl bg-brand-soft text-sm text-brand-dark font-medium">{notice}</div>
           )}
 
           <button type="submit" disabled={busy || (mode === 'reset' && !isOnlineAccount)} className="nb-btn nb-btn-primary w-full">
@@ -256,7 +256,7 @@ export const OnboardingPage: React.FC = () => {
   const [selectedLevel, setSelectedLevel] = useState('Terminale');
   const [selectedSerie, setSelectedSerie] = useState('Série C');
   const [selectedSubjects, setSelectedSubjects] = useState<string[]>(['maths']);
-  const [name, setName] = useState(profile?.name ?? '');
+  const [name, setName] = useState(profile?.name && profile.name !== 'Élève' ? profile.name : '');
   const [school, setSchool] = useState(
     profile?.schoolName && profile.schoolName !== 'Non renseigné' ? profile.schoolName : ''
   );

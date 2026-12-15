@@ -203,7 +203,7 @@ export const StudentAvatar: React.FC<StudentAvatarProps> = ({
   if (isCustomImage) {
     return (
       <div
-        className={`relative rounded-2xl overflow-hidden border-2 border-white/25 bg-[#17142A] shrink-0 select-none ${className}`}
+        className={`relative rounded-2xl overflow-hidden border-2 border-white/25 bg-ink shrink-0 select-none ${className}`}
       >
         <img
           src={avatarUrl}
@@ -230,7 +230,7 @@ export const StudentAvatar: React.FC<StudentAvatarProps> = ({
         role="img"
         aria-label={`Avatar de ${name}`}
         style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}
-        className={`rounded-full bg-[#ECE8FF] text-[#5B3DF5] font-bold inline-flex items-center justify-center shrink-0 select-none ${className}`}
+        className={`rounded-full bg-brand-soft text-brand font-bold inline-flex items-center justify-center shrink-0 select-none ${className}`}
       >
         {initials}
       </span>

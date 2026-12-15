@@ -128,7 +128,7 @@ export const LeaderboardPage: React.FC = () => {
               setTab(t.id);
             }}
             className={`h-10 rounded-xl text-sm cursor-pointer transition-colors ${
-              tab === t.id ? 'bg-white font-bold text-ink' : 'font-semibold text-[#4A4660]'
+              tab === t.id ? 'bg-white font-bold text-ink' : 'font-semibold text-muted-dark'
             }`}
           >
             {t.label}
@@ -137,7 +137,7 @@ export const LeaderboardPage: React.FC = () => {
       </div>
 
       {tab !== 'schools' && (
-        <p className="text-[#4A4660] leading-relaxed">
+        <p className="text-muted-dark leading-relaxed">
           {tab === 'group'
             ? isWeekly
               ? 'Les 12 élèves de ta classe les plus proches de ton niveau, classés sur l’Elo gagné depuis lundi. Tout le monde repart à zéro chaque semaine.'
@@ -160,7 +160,7 @@ export const LeaderboardPage: React.FC = () => {
               <span className="w-6 font-mono text-sm text-muted">{i + 1}</span>
               <span className="flex-1 min-w-0">
                 <span className="block font-semibold truncate">{s.name}</span>
-                <span className="block text-xs text-muted">{s.city} · {s.activeStudentsCount} élèves</span>
+                <span className="block text-xs text-muted">{s.activeStudentsCount} {s.activeStudentsCount > 1 ? 'élèves' : 'élève'}</span>
               </span>
               <span className="font-mono text-sm">{s.points} pts</span>
             </li>
@@ -192,7 +192,7 @@ export const LeaderboardPage: React.FC = () => {
               key={r.id}
               aria-current={r.isMe ? 'true' : undefined}
               className={`h-[52px] rounded-2xl px-3.5 flex items-center gap-3 ${
-                r.isMe ? 'bg-brand text-white' : i < 3 ? 'bg-[#FFF6D6]' : 'bg-white'
+                r.isMe ? 'bg-brand text-white' : i < 3 ? 'bg-lemon-soft' : 'bg-white'
               }`}
             >
               <span className={`w-6 font-mono text-sm ${r.isMe ? 'text-white' : 'text-muted'}`}>{i + 1}</span>

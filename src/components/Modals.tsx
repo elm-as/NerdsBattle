@@ -140,7 +140,7 @@ export const LevelUpgradeModal: React.FC<{
             </label>
           </div>
 
-          {error && <p role="alert" className="p-3.5 rounded-2xl bg-[#FFE9E4] text-sm text-coral-ink font-medium">{error}</p>}
+          {error && <p role="alert" className="p-3.5 rounded-2xl bg-coral-soft text-sm text-coral-ink font-medium">{error}</p>}
 
           <p className="text-sm text-muted">Ta demande est vérifiée avant que ta classe change.</p>
           <button type="submit" className="nb-btn nb-btn-primary w-full">Envoyer ma demande</button>
@@ -154,7 +154,7 @@ export const PremiumPassModal: React.FC<{
   isOpen: boolean;
   onClose: () => void;
 }> = ({ isOpen, onClose }) => {
-  const { isPremium, unlockPremium } = useAppState();
+  const { isPremium, unlockPremium, isOnlineAccount } = useAppState();
   const [isStarting, setIsStarting] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const isReturningFromPayment =
@@ -207,6 +207,14 @@ export const PremiumPassModal: React.FC<{
                 On attend la confirmation de ton paiement. Ça prend quelques secondes.
               </div>
             )}
+            {!isOnlineAccount ? (
+              <>
+                <a href="/sign-in?mode=signup&next=%2Fprofile" className="nb-btn nb-btn-lemon w-full">
+                  Créer un compte pour payer
+                </a>
+                <p className="text-sm text-white/70 text-center">Le pass reste lié à ton compte, même si tu changes de téléphone.</p>
+              </>
+            ) : (
             <button
               type="button"
               onClick={handleActivate}
@@ -216,6 +224,7 @@ export const PremiumPassModal: React.FC<{
               {isStarting ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
               {isStarting ? 'Ouverture du paiement…' : 'Payer 2 500 FCFA'}
             </button>
+            )}
             {checkoutError && <p className="text-sm text-coral text-center">{checkoutError}</p>}
             <p className="text-xs text-white/50 text-center">
               Paiement sécurisé par SasPay, Mobile Money ou carte.

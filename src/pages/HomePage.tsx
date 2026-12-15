@@ -147,7 +147,7 @@ export const HomePage: React.FC = () => {
           )}
           <div className="space-y-1">
             <div className="font-display font-extrabold text-[22px] leading-tight">{heroTitle}</div>
-            <div className="text-sm text-[#B9B4D6]">
+            <div className="text-sm text-ink-muted">
               {dayDone ? 'Tu peux continuer, pour le plaisir.' : 'La capsule du jour s’ouvre à 3/3'}
             </div>
           </div>
@@ -189,7 +189,7 @@ export const HomePage: React.FC = () => {
           })}
         </div>
 
-        <div className="flex justify-between text-sm text-[#B9B4D6]">
+        <div className="flex justify-between text-sm text-ink-muted">
           <button type="button" onClick={() => navigate(`/battle?mode=${BattleMode.solo}&subject=${active.id}`)} className="cursor-pointer hover:text-white">
             Entraînement sans Elo
           </button>

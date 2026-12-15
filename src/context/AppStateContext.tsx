@@ -281,7 +281,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     typeof saved?.isAuthenticated === 'boolean' ? saved.isAuthenticated : true
   );
   const [profile, setProfile] = useState<PlayerProfile | null>(
-    saved?.profile !== undefined ? saved.profile : INITIAL_STUDENT_PROFILE
+    saved?.profile !== undefined ? saved.profile : { ...INITIAL_STUDENT_PROFILE, isProfileCompleted: false }
   );
   const [retention, setRetention] = useState<RetentionState>(
     saved?.retention ?? {
@@ -926,7 +926,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const unlockPremium = async (): Promise<CheckoutResult> => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated || accountId === null) {
       return { kind: 'error', message: 'Crée un compte pour activer le pass : il reste lié à ton compte.' };
     }
     const result = await startPremiumCheckout(window.location.href.split('?')[0]);

@@ -113,7 +113,7 @@ export const BattlePage: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [playerScore, setPlayerScore] = useState(0);
   const [opponentScore, setOpponentScore] = useState(0);
-  const [opponentName, setOpponentName] = useState('Adversaire Classé');
+  const [opponentName, setOpponentName] = useState('Bitou');
   const [opponentSchool, setOpponentSchool] = useState('');
   const [opponentElo, setOpponentElo] = useState(playerElo);
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
@@ -302,7 +302,7 @@ export const BattlePage: React.FC = () => {
       setOpponentSchool(picked.schoolName || `Ligue ${oppRank}`);
       setOpponentElo(picked.elo || oppElo);
     } else {
-      setOpponentName('Adversaire Classé');
+      setOpponentName('Bitou');
       setOpponentSchool(`Ligue ${oppRank}`);
       setOpponentElo(oppElo);
     }
@@ -857,7 +857,7 @@ export const BattlePage: React.FC = () => {
 
   if (status === BattleStatus.matching) {
     return (
-      <div className="min-h-[80vh] flex flex-col items-center justify-center text-center px-6 gap-6">
+      <div className="min-h-[80vh] flex flex-col items-center justify-center text-center px-6 gap-8">
         <div className="relative w-48 h-48 flex items-center justify-center">
           <span className="absolute inset-0 rounded-full bg-brand-soft animate-ping opacity-60" />
           <span className="absolute inset-6 rounded-full bg-brand-soft" />
@@ -1004,7 +1004,7 @@ export const BattlePage: React.FC = () => {
             <CapsuleGem size={36} />
             <span className="flex-1">
               <span className="block font-bold">Journée bouclée</span>
-              <span className="block text-sm text-[#B9B4D6]">Ta capsule du jour est prête</span>
+              <span className="block text-sm text-ink-muted">Ta capsule du jour est prête</span>
             </span>
             <span className="font-bold text-lemon">Ouvrir</span>
           </button>

@@ -696,7 +696,7 @@ function renderInline(segment: string, keyPrefix: string): React.ReactNode[] {
 
 const HEADING_STYLES: Record<number, string> = {
   1: 'font-display text-lg sm:text-xl font-extrabold tracking-tight text-ink pt-4 first:pt-0',
-  2: 'font-display text-base sm:text-lg font-extrabold tracking-tight text-ink pt-4 pb-1 first:pt-0 border-b border-line',
+  2: 'font-display text-base sm:text-lg font-extrabold text-ink pt-4 pb-1 first:pt-0 border-b border-line',
   3: 'font-display text-sm sm:text-base font-bold text-ink pt-3 first:pt-0 flex items-center gap-2',
   4: 'font-display text-sm font-bold text-ink pt-2 first:pt-0',
   5: 'text-sm font-semibold text-muted pt-2 first:pt-0',

@@ -73,7 +73,7 @@ export async function fetchSupabaseProfilesAndLeaderboard(): Promise<{
 
   try {
     const res = await fetch(
-      `${cfg.url}/rest/v1/profiles?select=id,name,player_tag,avatar_url,avatar_seed,level_id,school_name,city,elo,wins,losses,win_streak,is_banned&is_banned=eq.false&order=elo.desc&limit=100`,
+      `${cfg.url}/rest/v1/profiles?select=id,name,player_tag,avatar_url,avatar_seed,level_id,school_name,elo,wins,losses,win_streak,is_banned&is_banned=eq.false&order=elo.desc&limit=100`,
       {
         headers: {
           apikey: cfg.anonKey,

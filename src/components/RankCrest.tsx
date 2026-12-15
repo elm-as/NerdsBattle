@@ -53,7 +53,7 @@ export const TIER_VISUAL_THEMES: Record<EloTier, TierVisualTheme> = {
     rimDark: '#4A4660',
     emblemFill: '#FFFFFF',
     emblemAccent: '#8E8AA3',
-    badgeBgClass: 'bg-[#4A4660]',
+    badgeBgClass: 'bg-muted-dark',
     ringClass: 'border-[#8E8AA3] bg-[#8E8AA3]/15',
     cardClass: 'bg-[#F8FAFC] border-[#D4D1E0] hover:bg-[#F1F5F9]',
     insigniaLabel: 'Double Écu',

@@ -86,7 +86,7 @@ export const CoursesPage: React.FC = () => {
       </div>
 
       {!isMyClass && (
-        <div className="rounded-2xl bg-brand-soft text-[#4327D9] px-4 py-3 text-sm flex items-center justify-between gap-3">
+        <div className="rounded-2xl bg-brand-soft text-brand-dark px-4 py-3 text-sm flex items-center justify-between gap-3">
           <span>Tu consultes les cours de {AcademicLevelRules.formatLevelName(levelId)}.</span>
           <button type="button" onClick={() => changeLevel(myLevel)} className="font-bold cursor-pointer shrink-0">
             Ma classe

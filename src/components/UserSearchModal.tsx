@@ -285,8 +285,8 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
 
           <div className="flex items-center justify-between gap-2 p-3 pl-4 rounded-2xl bg-brand-soft">
             <div className="min-w-0 text-sm">
-              <span className="text-[#4327D9]">Ton tag : </span>
-              <span className="font-bold text-[#4327D9]">#{profile.playerTag}</span>
+              <span className="text-brand-dark">Ton tag : </span>
+              <span className="font-bold text-brand-dark">#{profile.playerTag}</span>
             </div>
             <button type="button" onClick={handleCopyOwnIdentity} className={`${pill} bg-white text-ink h-9`}>
               {copiedOwnTag ? <Check className="w-4 h-4 text-ok" /> : <Copy className="w-4 h-4" />}
@@ -295,7 +295,7 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
           </div>
 
           {isSelfQueryMatch && (
-            <div data-testid="self-friend-warning" className="p-3.5 rounded-2xl bg-[#FFE9E4] flex items-center gap-2.5 text-sm text-coral-ink font-medium">
+            <div data-testid="self-friend-warning" className="p-3.5 rounded-2xl bg-coral-soft flex items-center gap-2.5 text-sm text-coral-ink font-medium">
               <AlertCircle className="w-5 h-5 shrink-0" />
               C’est toi ! Cherche le pseudo d’un autre élève.
             </div>
@@ -306,10 +306,10 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
               data-testid="user-search-modal-feedback"
               className={`p-3.5 rounded-2xl text-sm font-medium ${
                 feedback.type === 'success'
-                  ? 'bg-[#E3F6EC] text-ok'
+                  ? 'bg-ok-soft text-ok'
                   : feedback.type === 'error'
-                  ? 'bg-[#FFE9E4] text-coral-ink'
-                  : 'bg-[#FFF6D6] text-[#8A6A00]'
+                  ? 'bg-coral-soft text-coral-ink'
+                  : 'bg-lemon-soft text-lemon-ink'
               }`}
             >
               {feedback.message}
@@ -350,7 +350,7 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
                         {rel === 'self' ? (
                           <span className={`${pill} bg-paper text-muted cursor-default`}>Toi</span>
                         ) : rel === 'friend' ? (
-                          <span className={`${pill} bg-[#E3F6EC] text-ok cursor-default`}>
+                          <span className={`${pill} bg-ok-soft text-ok cursor-default`}>
                             <Check className="w-4 h-4" />
                             Ami
                           </span>
@@ -389,7 +389,7 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
                             data-testid={`modal-send-request-${candidate.playerTag}`}
                             onClick={() => handleInitiateRequest(candidate)}
                             aria-label={`Ajouter ${candidate.name}`}
-                            className={`${pill} bg-brand-soft text-[#4327D9]`}
+                            className={`${pill} bg-brand-soft text-brand-dark`}
                           >
                             <UserPlus className="w-4 h-4" />
                             Ajouter

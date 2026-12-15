@@ -20,10 +20,10 @@ import { CapsuleGem } from './CapsuleGem';
 import type { CapsuleRarity, CapsuleReward } from '../data/progressRepository';
 
 const RARITY_LOOK: Record<CapsuleRarity, { tag: string; text: string; cls: string; rays: boolean }> = {
-  common: { tag: 'COMMUN', text: 'Ajoutés à ta progression.', cls: 'bg-[#2E2A45] text-white', rays: false },
-  uncommon: { tag: 'PEU COMMUN', text: 'Un peu plus que d’habitude.', cls: 'bg-[#ECE8FF] text-[#4327D9]', rays: false },
-  rare: { tag: 'RARE · 1 CHANCE SUR 10', text: 'Belle pioche aujourd’hui.', cls: 'bg-[#FFD23F] text-[#17142A]', rays: true },
-  legendary: { tag: 'LÉGENDAIRE · 3 %', text: 'Ça n’arrive presque jamais.', cls: 'bg-[#FF6B4A] text-white', rays: true },
+  common: { tag: 'COMMUN', text: 'Ajoutés à ta progression.', cls: 'bg-ink-2 text-white', rays: false },
+  uncommon: { tag: 'PEU COMMUN', text: 'Un peu plus que d’habitude.', cls: 'bg-brand-soft text-brand-dark', rays: false },
+  rare: { tag: 'RARE · 1 CHANCE SUR 10', text: 'Belle pioche aujourd’hui.', cls: 'bg-lemon text-ink', rays: true },
+  legendary: { tag: 'LÉGENDAIRE · 3 %', text: 'Ça n’arrive presque jamais.', cls: 'bg-coral text-white', rays: true },
 };
 
 // ---------------------------------------------------------------------------
@@ -230,7 +230,7 @@ export const RewardChestModal: React.FC<{ isOpen: boolean; onClose: () => void }
   const look = RARITY_LOOK[reward?.rarity ?? 'common'];
   const slides = [
     { tag: look.tag, title: `${reward?.xp ?? 0} XP`, text: look.text, big: `+${reward?.xp ?? 0}`, cls: look.cls, rays: look.rays },
-    { tag: 'BONUS', title: 'Un gel de série', text: 'Il protège un jour raté, automatiquement.', big: '+1', cls: 'bg-[#DCEBFF] text-[#1D4ED8]', rays: false },
+    { tag: 'BONUS', title: 'Un gel de série', text: 'Il protège un jour raté, automatiquement.', big: '+1', cls: 'bg-sky-soft text-sky-ink', rays: false },
   ];
   const slide = slides[Math.max(0, step - 1)];
 
@@ -260,7 +260,7 @@ export const RewardChestModal: React.FC<{ isOpen: boolean; onClose: () => void }
                   ? 'Touche le cristal'
                   : `Encore ${left} duel${left > 1 ? 's' : ''}`}
               </div>
-              <p className="text-[#B9B4D6] text-sm max-w-xs">
+              <p className="text-ink-muted text-sm max-w-xs">
                 {failed
                   ? 'Vérifie ta connexion puis touche à nouveau le cristal. Rien n’est perdu.'
                   : claimed
@@ -285,7 +285,7 @@ export const RewardChestModal: React.FC<{ isOpen: boolean; onClose: () => void }
           </>
         ) : (
           <>
-            <div className="text-sm font-mono text-[#B9B4D6]">{step}/2</div>
+            <div className="text-sm font-mono text-ink-muted">{step}/2</div>
             <div className="relative w-56 h-56 flex items-center justify-center">
               {slide.rays && (
                 <svg viewBox="0 0 220 220" aria-hidden="true" className="absolute inset-0 nb-spin">
@@ -302,9 +302,9 @@ export const RewardChestModal: React.FC<{ isOpen: boolean; onClose: () => void }
               </div>
             </div>
             <div className="space-y-1.5">
-              <div className={`text-xs font-bold tracking-[0.15em] ${slide.rays ? 'text-lemon' : 'text-[#B9B4D6]'}`}>{slide.tag}</div>
+              <div className={`text-xs font-bold tracking-[0.15em] ${slide.rays ? 'text-lemon' : 'text-ink-muted'}`}>{slide.tag}</div>
               <div className="font-display font-extrabold text-2xl">{slide.title}</div>
-              <p className="text-[#B9B4D6] text-sm">{slide.text}</p>
+              <p className="text-ink-muted text-sm">{slide.text}</p>
             </div>
             <button type="button" onClick={next} className="nb-btn nb-btn-lemon w-full">
               {step < 2 ? 'Suivant' : 'Récupérer'}
@@ -370,7 +370,7 @@ export const StreakGoalModal: React.FC<{
             );
           })}
         </div>
-        <div className="rounded-[18px] bg-[#DCEBFF] text-[#1E3A8A] p-4 text-sm leading-relaxed">
+        <div className="rounded-[18px] bg-sky-soft text-sky-ink p-4 text-sm leading-relaxed">
           {retention.streakFreezeAvailable
             ? 'Tu as 1 gel. Il protège automatiquement un jour raté.'
             : 'Pas de gel pour l’instant. La capsule du jour t’en donne un.'}
