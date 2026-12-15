@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAppState } from '../context/AppStateContext';
 import { getSupabase } from '../lib/supabaseClient';
 import { closeExternal, isNativeApp } from '../lib/native';
+import { initAds } from '../lib/ads';
 
 /**
  * Lien entre l'app native et le navigateur du téléphone :
@@ -15,6 +16,7 @@ export function NativeBridge() {
 
   useEffect(() => {
     if (!isNativeApp) return;
+    void initAds();
     let removed = false;
     const cleanups: Array<() => void> = [];
 

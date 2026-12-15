@@ -58,6 +58,8 @@ import {
 import { StudentAvatar } from '../components/StudentAvatar';
 import { CapsuleGem } from '../components/CapsuleGem';
 import { haptic } from '../lib/haptics';
+import { adIsDue, adsLookBlocked, showInterstitialIfReady } from '../lib/ads';
+import { AdBlockSheet } from '../components/AdBlockSheet';
 import {
   RankCrest,
   RankUpCelebrationModal,
@@ -74,6 +76,9 @@ export const BattlePage: React.FC = () => {
     isOnlineAccount,
     refreshProfile,
     retention,
+    isPremium,
+    duelsSinceLastAd,
+    markAdShown,
   } = useAppState();
 
   const modeParam = searchParams.get('mode') || 'ranked';
@@ -374,6 +379,33 @@ export const BattlePage: React.FC = () => {
     resetQuestionClocks,
     assignRankedBotOpponent,
   ]);
+
+  // Pub éventuelle seulement quand l'élève quitte le résultat, jamais pendant une question.
+  const [isShowingAd, setIsShowingAd] = useState(false);
+  const [adBlockNext, setAdBlockNext] = useState<(() => void) | null>(null);
+  const afterResult = useCallback(
+    async (then: () => void) => {
+      if (isShowingAd) return;
+      if (adIsDue(duelsSinceLastAd, isPremium)) {
+        setIsShowingAd(true);
+        const shown = await showInterstitialIfReady();
+        if (shown) markAdShown();
+        else if (await adsLookBlocked()) {
+          setIsShowingAd(false);
+          setAdBlockNext(() => then);
+          return;
+        }
+        setIsShowingAd(false);
+      }
+      then();
+    },
+    [isShowingAd, duelsSinceLastAd, isPremium, markAdShown]
+  );
+  const closeAdBlock = (next?: () => void) => {
+    const then = adBlockNext;
+    setAdBlockNext(null);
+    (next ?? then ?? (() => {}))();
+  };
 
   useEffect(() => {
     initMatch();
@@ -1011,12 +1043,12 @@ export const BattlePage: React.FC = () => {
           <button
             type="button"
             data-testid="battle-return-home"
-            onClick={() => navigate('/')}
+            onClick={() => void afterResult(() => navigate('/'))}
             className="nb-btn nb-btn-ghost"
           >
             <Home className="w-4 h-4" /> Accueil
           </button>
-          <button type="button" onClick={initMatch} className="nb-btn nb-btn-primary">
+          <button type="button" onClick={() => void afterResult(initMatch)} className="nb-btn nb-btn-primary">
             <RotateCcw className="w-4 h-4" /> {mode === BattleMode.solo ? 'Rejouer' : 'Revanche'}
           </button>
         </div>
@@ -1028,6 +1060,20 @@ export const BattlePage: React.FC = () => {
         </div>
 
         <AnswerReview answers={answerHistory} />
+
+        <AdBlockSheet
+          isOpen={adBlockNext !== null}
+          onLater={() => closeAdBlock()}
+          onPass={() => closeAdBlock(() => navigate('/profile?pass=1'))}
+          onAdsBack={() => {
+            const then = adBlockNext;
+            setAdBlockNext(null);
+            void (async () => {
+              if (await showInterstitialIfReady()) markAdShown();
+              then?.();
+            })();
+          }}
+        />
       </div>
     );
   }

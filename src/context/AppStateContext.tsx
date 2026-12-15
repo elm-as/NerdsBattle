@@ -155,6 +155,8 @@ interface AppStateContextValue {
   retention: RetentionState;
   isPremium: boolean;
   duelsSinceLastAd: number;
+  /** Une pub vient d'être affichée : le compteur repart de zéro. */
+  markAdShown: () => void;
   friends: FriendModel[];
   friendRequestsSent: FriendModel[];
   friendRequestsReceived: FriendModel[];
@@ -981,6 +983,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return result;
   };
 
+  const markAdShown = useCallback(() => setDuelsSinceLastAd(0), []);
+
   // Retour de la page SasPay : le webhook peut arriver quelques secondes après.
   const pollPremiumRef = useRef<{ stop: () => void } | null>(null);
   const verifyPremiumPayment = useCallback(() => {
@@ -1218,6 +1222,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         retention,
         isPremium,
         duelsSinceLastAd,
+        markAdShown,
         friends,
         friendRequestsSent,
         friendRequestsReceived,

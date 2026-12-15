@@ -90,7 +90,7 @@ export const ProfilePage: React.FC = () => {
   const [isIdentityModalOpen, setIsIdentityModalOpen] = useState(false);
   const [isUserSearchModalOpen, setIsUserSearchModalOpen] = useState(false);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
-  const [isPremiumModalOpen, setIsPremiumModalOpen] = useState(() => searchParams.has('paiement'));
+  const [isPremiumModalOpen, setIsPremiumModalOpen] = useState(() => searchParams.has('paiement') || searchParams.get('pass') === '1');
   const [challengeFriendName, setChallengeFriendName] = useState<
     string | undefined
   >(undefined);

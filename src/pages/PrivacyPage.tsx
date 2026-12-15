@@ -36,7 +36,7 @@ export const PrivacyPage: React.FC = () => (
         items={[
           'NerdsBattle est une app de révision par duels pour les collégiens et lycéens.',
           'On collecte seulement ce qu’il faut pour faire marcher l’app : ton compte, ta classe et tes résultats.',
-          'Pas de publicité, pas de traceur publicitaire, et on ne vend jamais tes données.',
+          'Dans l’app Android, une publicité peut s’afficher entre deux duels (jamais avec le pass). Le site n’en affiche pas. On ne vend jamais tes données.',
           'Tu peux supprimer ton compte et toutes tes données à tout moment, depuis l’app.',
         ]}
       />
@@ -75,7 +75,7 @@ export const PrivacyPage: React.FC = () => (
           'Activer le pass après ton paiement.',
         ]}
       />
-      <p>On ne fait pas de publicité ciblée, on n’utilise pas d’outil de mesure d’audience et on ne vend aucune donnée.</p>
+      <p>On n’utilise pas d’outil de mesure d’audience et on ne vend aucune donnée. Les publicités de l’app Android sont fournies par Google AdMob (voir plus bas).</p>
     </Section>
 
     <Section title="Ce que les autres élèves voient">
@@ -93,6 +93,7 @@ export const PrivacyPage: React.FC = () => (
           <><b>Netlify</b> : hébergement du site.</>,
           <><b>SasPay</b> : traitement du paiement du pass (Mobile Money ou carte).</>,
           <><b>Google</b> : seulement si tu choisis « Continuer avec Google ».</>,
+          <><b>Google AdMob</b> : publicités dans l’app Android, au plus une tous les 3 duels. AdMob utilise l’identifiant publicitaire de ton téléphone et des informations techniques (modèle, langue, adresse IP) pour afficher les pubs et mesurer leur diffusion. Les pubs sont limitées à un contenu tous publics. Tu peux réinitialiser ou supprimer cet identifiant dans les réglages Google de ton téléphone. Le pass supprime toutes les pubs.</>,
         ]}
       />
       <p>Ces services peuvent stocker les données hors de Côte d’Ivoire. Ils sont tenus de les protéger et ne peuvent pas s’en servir pour leur propre compte.</p>

@@ -69,7 +69,9 @@ NerdsBattle est conçu en Côte d'Ivoire, pour les élèves qui préparent le BE
 
 **Accès à l'application** : « Toutes les fonctionnalités sont disponibles sans restriction d'accès ». Le mode invité donne accès à tout sauf au paiement ; si Google demande un compte de test, créer un compte par e-mail et le donner ici.
 
-**Annonces** : Non, l'application ne contient pas d'annonces.
+**Annonces** : Oui, l'application contient des annonces (Google AdMob, pub plein écran entre deux duels, au plus une tous les 3 duels, aucune avec le pass).
+
+**Identifiant publicitaire** (Contenu de l'application > Identifiant publicitaire) : Oui, l'app utilise l'identifiant publicitaire, pour la « Publicité ou marketing ».
 
 **Classification du contenu** (questionnaire IARC)
 - Catégorie : « Référence, actualités ou éducation ».
@@ -85,7 +87,7 @@ NerdsBattle est conçu en Côte d'Ivoire, pour les élèves qui préparent le BE
 
 **Sécurité des données**
 - L'app collecte-t-elle des données ? Oui. Sont-elles chiffrées en transit ? Oui. L'utilisateur peut-il demander leur suppression ? Oui (lien : https://nerdsbattle.netlify.app/confidentialite#suppression).
-- Données collectées, toutes « Collectées », non « Partagées », nécessaires au fonctionnement :
+- Données collectées par l'app elle-même, « Collectées », non « Partagées », nécessaires au fonctionnement (voir plus bas pour AdMob) :
 
 | Type Google | Donnée | Utilisation |
 |---|---|---|
@@ -96,6 +98,14 @@ NerdsBattle est conçu en Côte d'Ivoire, pour les élèves qui préparent le BE
 | Activité dans l'app : Interactions | Réponses, scores, duels | Fonctionnalité de l'app, Prévention de la fraude |
 | Activité dans l'app : Autres actions | Amis, défis | Fonctionnalité de l'app |
 | Informations financières : Historique d'achats | Commandes du pass | Fonctionnalité de l'app |
+
+Données de AdMob (SDK Google dans l'app Android), à déclarer en plus, « Collectées » et « Partagées », non facultatives :
+
+| Type Google | Donnée | Utilisation |
+|---|---|---|
+| Identifiants de l'appareil ou autres : ID d'appareil | Identifiant publicitaire | Publicité ou marketing, Analyse |
+| Infos et performances de l'app : Diagnostics | Plantages et performances du SDK | Analyse |
+| Position : Position approximative | Déduite de l'adresse IP | Publicité ou marketing |
 
 Les paiements passent par SasPay : les numéros de carte et de Mobile Money ne sont pas collectés par l'app.
 
