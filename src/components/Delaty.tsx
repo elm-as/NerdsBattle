@@ -35,7 +35,7 @@ export const Delaty: React.FC<{ size?: number; searching?: boolean; label?: stri
       {/* antenne */}
       <path d="M85 44C84 32 88 24 96 18" fill="none" stroke="#17142A" strokeWidth="4" strokeLinecap="round" />
       <circle cx="98" cy="16" r="16" fill={`url(#${glow})`} />
-      <circle cx="98" cy="16" r="7.5" fill="#FFD23F" />
+      <circle cx="98" cy="16" r="7.5" fill="#FFD23F" stroke="#17142A" strokeWidth="3" />
       <circle cx="95.5" cy="13.5" r="2.2" fill="#FFFFFF" opacity="0.8" />
       {searching && (
         <g fill="none" stroke="#5B3DF5" strokeWidth="3" strokeLinecap="round" opacity="0.55">
