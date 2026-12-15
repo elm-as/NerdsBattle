@@ -88,6 +88,7 @@ function parseEmbeddedQuestions(
       correctIndex,
       explanation,
       chapterRef: courseTitle,
+      courseSlug: courseId,
     });
   });
 

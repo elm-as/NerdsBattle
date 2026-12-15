@@ -3,7 +3,8 @@
  * correction immédiate et revue des réponses.
  */
 import React, { useState } from 'react';
-import { CheckCircle2, ChevronDown, MinusCircle, Wifi, X, XCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { BookOpen, CheckCircle2, ChevronDown, MinusCircle, Wifi, X, XCircle } from 'lucide-react';
 import type { QuizQuestion } from '../data/curriculum';
 import { EloCalculator } from '../logic/elo';
 import { MathText } from './MathText';
@@ -228,106 +229,126 @@ export function AnswerFeedback({
 // Après le quiz
 // ---------------------------------------------------------------------------
 
+function AnswerRow({ tone, label, text }: { tone: 'ok' | 'bad'; label: string; text: React.ReactNode }) {
+  const ok = tone === 'ok';
+  return (
+    <div className={`flex items-start gap-2.5 p-3 rounded-2xl ${ok ? 'bg-ok-soft' : 'bg-coral-soft'}`}>
+      {ok ? (
+        <CheckCircle2 className="w-5 h-5 text-ok shrink-0 mt-px" aria-hidden />
+      ) : (
+        <XCircle className="w-5 h-5 text-coral-ink shrink-0 mt-px" aria-hidden />
+      )}
+      <div className="min-w-0 text-[15px] leading-snug">
+        <span className={`block text-xs font-bold ${ok ? 'text-ok' : 'text-coral-ink'}`}>{label}</span>
+        <span className="text-ink font-semibold">{text}</span>
+      </div>
+    </div>
+  );
+}
+
 function AnswerReviewItem({ item, index }: { item: AnswerRecord; index: number }) {
-  const [open, setOpen] = useState(false);
   const { question, chosenIndex, correct } = item;
+  const [open, setOpen] = useState(!correct);
   const chosenText = chosenIndex >= 0 ? question.options[chosenIndex] : undefined;
   const correctText = question.options[question.correctIndex];
   const explanation = usefulExplanation(question.explanation);
 
   return (
-    <li className="p-3 sm:p-3.5 bg-white space-y-2">
-      <div className="flex items-start gap-2.5">
+    <li className="p-4 rounded-[22px] bg-white space-y-3 nb-rise">
+      <div className="flex items-start gap-3">
         <span
-          className={`w-6 h-6 rounded-lg shrink-0 inline-flex items-center justify-center font-mono text-[11px] font-bold ${
-            correct ? 'bg-ok/10 text-ok' : 'bg-coral/15 text-coral-ink'
+          className={`w-8 h-8 rounded-full shrink-0 inline-flex items-center justify-center font-mono text-sm font-bold ${
+            correct ? 'bg-ok-soft text-ok' : 'bg-coral-soft text-coral-ink'
           }`}
-          aria-label={correct ? 'Juste' : 'Fausse'}
+          aria-label={`Question ${index + 1}, ${correct ? 'juste' : 'à revoir'}`}
         >
           {index + 1}
         </span>
-        <div className="text-sm font-semibold text-ink leading-snug min-w-0 flex-1">
+        <div className="text-[15px] font-semibold text-ink leading-snug min-w-0 flex-1 pt-1">
           <MathText text={question.prompt} />
         </div>
       </div>
 
-      <div className="pl-8.5 space-y-1 text-xs">
-        <div className={correct ? 'text-ok' : 'text-coral-ink'}>
-          <span className="text-muted">Ta réponse : </span>
-          {chosenText !== undefined ? (
-            <strong className={correct ? '' : 'line-through decoration-1'}>
-              <MathText text={chosenText} />
-            </strong>
-          ) : (
-            <strong>aucune (temps écoulé)</strong>
-          )}
-        </div>
-        {!correct && correctText !== undefined && (
-          <div className="text-ok">
-            <span className="text-muted">Bonne réponse : </span>
-            <strong>
-              <MathText text={correctText} />
-            </strong>
-          </div>
-        )}
-        {explanation && (
+      <div className="space-y-2">
+        {correct ? (
+          <AnswerRow tone="ok" label="Ta réponse, juste" text={chosenText !== undefined ? <MathText text={chosenText} /> : ''} />
+        ) : (
           <>
-            <button
-              type="button"
-              onClick={() => setOpen((v) => !v)}
-              aria-expanded={open}
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-muted hover:text-ink cursor-pointer pt-0.5"
-            >
-              {open ? 'Masquer l’explication' : 'Voir l’explication'}
-              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
-            </button>
-            {open && (
-              <div className="p-2.5 rounded-lg bg-paper border border-line text-muted leading-relaxed">
-                <MathText text={explanation} />
-              </div>
+            <AnswerRow
+              tone="bad"
+              label={chosenText !== undefined ? 'Ta réponse' : 'Temps écoulé'}
+              text={chosenText !== undefined ? <MathText text={chosenText} /> : 'Pas de réponse'}
+            />
+            {correctText !== undefined && (
+              <AnswerRow tone="ok" label="Bonne réponse" text={<MathText text={correctText} />} />
             )}
           </>
         )}
       </div>
+
+      {explanation && (
+        <div>
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            className="min-h-11 inline-flex items-center gap-1.5 text-sm font-bold text-brand cursor-pointer"
+          >
+            {open ? 'Masquer l’explication' : 'Voir l’explication'}
+            <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
+          </button>
+          {open && (
+            <div className="p-3.5 rounded-2xl bg-paper text-[15px] text-ink leading-relaxed">
+              <MathText text={explanation} />
+            </div>
+          )}
+        </div>
+      )}
+
+      {!correct && question.courseSlug && (
+        <Link
+          to={`/courses/${question.courseSlug}`}
+          className="min-h-11 w-full flex items-center gap-1.5 text-sm font-bold text-ink cursor-pointer"
+        >
+          <BookOpen className="w-4 h-4 shrink-0" aria-hidden />
+          <span className="whitespace-nowrap">Revoir le chapitre</span>
+          {question.chapterRef ? <span className="min-w-0 font-medium text-muted truncate">· {question.chapterRef}</span> : null}
+        </Link>
+      )}
     </li>
   );
 }
 
 export function AnswerReview({ answers }: { answers: AnswerRecord[] }) {
   const mistakes = answers.filter((a) => !a.correct).length;
-  const [onlyMistakes, setOnlyMistakes] = useState(false);
+  const [onlyMistakes, setOnlyMistakes] = useState(mistakes > 0);
   const shown = answers
     .map((item, index) => ({ item, index }))
     .filter(({ item }) => !onlyMistakes || !item.correct);
+  const tab = (on: boolean) =>
+    `h-10 px-4 rounded-full text-sm cursor-pointer transition-colors ${on ? 'bg-ink text-white font-bold' : 'bg-white text-ink font-semibold'}`;
 
   return (
-    <section aria-label="Correction" className="space-y-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-display font-extrabold text-sm text-ink">Correction</h2>
-        <div className="inline-flex p-0.5 rounded-lg bg-line text-[11px] font-bold" role="group">
-          <button
-            type="button"
-            aria-pressed={!onlyMistakes}
-            onClick={() => setOnlyMistakes(false)}
-            className={`px-2.5 py-1 rounded-md cursor-pointer ${!onlyMistakes ? 'bg-white text-ink shadow-sm' : 'text-muted'}`}
-          >
+    <section aria-label="Correction" className="space-y-3 pt-2">
+      <div className="space-y-1">
+        <h2 className="font-display font-extrabold text-xl text-ink">Ta correction</h2>
+        <p className="text-sm text-muted">
+          {mistakes === 0
+            ? 'Sans faute. Rien à revoir cette fois.'
+            : `${answers.length - mistakes} juste${answers.length - mistakes > 1 ? 's' : ''} sur ${answers.length}. Lis les explications : c’est là que tu progresses.`}
+        </p>
+      </div>
+      {mistakes > 0 && (
+        <div className="flex gap-2" role="group" aria-label="Filtrer la correction">
+          <button type="button" aria-pressed={onlyMistakes} onClick={() => setOnlyMistakes(true)} className={tab(onlyMistakes)}>
+            À revoir ({mistakes})
+          </button>
+          <button type="button" aria-pressed={!onlyMistakes} onClick={() => setOnlyMistakes(false)} className={tab(!onlyMistakes)}>
             Tout ({answers.length})
           </button>
-          <button
-            type="button"
-            aria-pressed={onlyMistakes}
-            disabled={mistakes === 0}
-            onClick={() => setOnlyMistakes(true)}
-            className={`px-2.5 py-1 rounded-md cursor-pointer disabled:cursor-default disabled:opacity-50 ${onlyMistakes ? 'bg-white text-ink shadow-sm' : 'text-muted'}`}
-          >
-            Mes erreurs ({mistakes})
-          </button>
         </div>
-      </div>
-      {mistakes === 0 && answers.length > 0 && (
-        <p className="text-xs font-semibold text-brand">Aucune erreur : sans faute !</p>
       )}
-      <ol className="divide-y divide-line border border-line rounded-2xl overflow-hidden">
+      <ol className="space-y-2.5">
         {shown.map(({ item, index }) => (
           <AnswerReviewItem key={`${item.question.id}-${index}`} item={item} index={index} />
         ))}

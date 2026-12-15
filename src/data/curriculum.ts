@@ -17,6 +17,8 @@ export interface QuizQuestion {
   correctIndex: number;
   explanation: string;
   chapterRef?: string;
+  /** Cours d'où vient la question, pour proposer de le revoir. */
+  courseSlug?: string;
 }
 
 export interface CourseSummary {
