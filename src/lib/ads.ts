@@ -3,10 +3,14 @@
 // tous les 3 duels, et jamais moins de 5 minutes après la précédente.
 import { isNativeApp, PUBLIC_WEB_URL } from './native';
 
-/** Identifiant de test officiel de Google, remplacé par le vrai via VITE_ADMOB_INTERSTITIAL_ID. */
+/** Bloc interstitiel « Entre deux duels » de NerdsBattle (public). */
+const NERDSBATTLE_INTERSTITIAL_ID = 'ca-app-pub-1716735593184433/9783009608';
+/** Identifiant de test officiel de Google, utilisé pendant le développement. */
 const TEST_INTERSTITIAL_ID = 'ca-app-pub-3940256099942544/1033173712';
-const env = (import.meta as unknown as { env?: Record<string, string> }).env;
-const INTERSTITIAL_ID = env?.VITE_ADMOB_INTERSTITIAL_ID?.trim() || TEST_INTERSTITIAL_ID;
+const env = (import.meta as unknown as { env?: Record<string, string | boolean> }).env;
+// Pubs de test en développement ou si VITE_ADMOB_TEST=1 : on ne clique jamais sur ses propres vraies pubs.
+const USE_TEST_ADS = env?.DEV === true || env?.VITE_ADMOB_TEST === '1';
+const INTERSTITIAL_ID = USE_TEST_ADS ? TEST_INTERSTITIAL_ID : NERDSBATTLE_INTERSTITIAL_ID;
 const IS_TESTING = INTERSTITIAL_ID === TEST_INTERSTITIAL_ID;
 
 export const DUELS_BETWEEN_ADS = 3;
