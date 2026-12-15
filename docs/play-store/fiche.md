@@ -5,7 +5,7 @@
 ## Détails de l'application
 
 **Nom de l'application** (30 caractères max)
-NerdsBattle : duels de révision
+NerdsBattle : révise en duel
 
 **Description courte** (80 caractères max)
 Révise en duel contre les élèves de ta classe. Maths, physique, SVT et plus.
@@ -41,9 +41,11 @@ NerdsBattle te met face à un élève de ton niveau : 5 questions de ton program
 
 🛡️ UN JEU JUSTE
 • Résultats vérifiés par le serveur.
-• Détection de la triche : changement d'application, copier-coller, réponses trop rapides.
+• Détection de la triche : changement d'application, réponses trop rapides.
 
 Sans compte, tu peux jouer tout de suite. Crée un compte pour garder ta progression et apparaître dans les classements.
+
+NerdsBattle est gratuit. L'app affiche au plus une publicité tous les 3 duels, jamais pendant une question. Le pass sans publicité (2 500 FCFA, paiement unique par Mobile Money ou carte) les retire toutes.
 
 NerdsBattle est conçu en Côte d'Ivoire, pour les élèves qui préparent le BEPC et le BAC.
 
