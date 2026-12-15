@@ -33,10 +33,20 @@ Deno.serve(async (req) => {
     console.info('[webhook] requête non signée acquittée sans traitement');
     return Response.json({ ok: true, processed: false });
   }
+  // Signature fausse ou trop vieille : acquittée sans traitement. Refuser bloquerait
+  // l'enregistrement du webhook chez SasPay sans rien protéger, car un pass ne
+  // s'active que si l'API SasPay confirme elle-même le paiement.
   const age = Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp));
-  if (!Number.isFinite(age) || age > WINDOW_SECONDS) return new Response('horodatage expiré', { status: 401 });
-  if (!safeEqual(await hmacHex(secret, `${timestamp}.${raw}`), signature)) {
-    return new Response('signature invalide', { status: 401 });
+  if (!Number.isFinite(age) || age > WINDOW_SECONDS) {
+    console.warn(`[webhook] horodatage refusé (${timestamp}), acquitté sans traitement`);
+    return Response.json({ ok: true, processed: false });
+  }
+  const expected = await hmacHex(secret.trim(), `${timestamp}.${raw}`);
+  if (!safeEqual(expected, signature.trim().toLowerCase().replace(/^sha256=/, ''))) {
+    console.warn(
+      `[webhook] signature différente (reçue ${signature.length} car., début ${signature.slice(0, 6)}), acquitté sans traitement`
+    );
+    return Response.json({ ok: true, processed: false });
   }
 
   let event: { event: string };
