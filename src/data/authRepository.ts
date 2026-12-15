@@ -269,3 +269,23 @@ export async function updateOwnProfile(userId: string, patch: ProfilePatch): Pro
   }
   return true;
 }
+
+/**
+ * Supprime définitivement le compte : photo de profil, puis toutes les données
+ * (la base efface en cascade amis, duels, historique, commandes), puis la session.
+ */
+export async function deleteOwnAccount(userId: string): Promise<AuthResult> {
+  const sb = getSupabase();
+  if (!sb) return notConfigured();
+  try {
+    const bucket = sb.storage.from('avatars');
+    const { data: files } = await bucket.list(userId);
+    if (files && files.length > 0) await bucket.remove(files.map((f) => `${userId}/${f.name}`));
+  } catch {
+    // pas de photo, ou stockage indisponible : la suppression du compte continue
+  }
+  const { error } = await sb.rpc('delete_user_account');
+  if (error) return { ok: false, error: 'La suppression a échoué. Réessaie dans un instant.' };
+  await sb.auth.signOut({ scope: 'local' }).catch(() => {});
+  return { ok: true };
+}

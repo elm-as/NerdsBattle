@@ -1,0 +1,104 @@
+# Fiche Play Store : NerdsBattle
+
+À copier dans Play Console. Les limites de caractères de Google sont indiquées.
+
+## Détails de l'application
+
+**Nom de l'application** (30 caractères max)
+NerdsBattle : duels de révision
+
+**Description courte** (80 caractères max)
+Révise en duel contre les élèves de ta classe. Maths, physique, SVT et plus.
+
+**Description complète** (4 000 caractères max)
+
+Réviser seul, c'est long. Réviser en duel, c'est une autre histoire.
+
+NerdsBattle te met face à un élève de ton niveau : 5 questions de ton programme, chronomètre lancé, le plus juste et le plus rapide l'emporte. Chaque victoire te fait monter dans le classement de ta classe et rapporte des points à ton lycée.
+
+⚔️ DES DUELS À TON NIVEAU
+• Adversaires choisis selon ton Elo : tu affrontes des élèves de ton niveau, pas des champions imbattables.
+• 5 questions, 15 secondes chacune : une partie dure deux minutes.
+• Entraînement solo sans risque pour ton Elo.
+• Défie un ami avec un code de salon.
+
+📚 TON PROGRAMME, PAS UN AUTRE
+• Plus de 900 fiches de cours et 10 000 questions, de la 6e à la Terminale (séries A, C et D).
+• Maths, physique-chimie, SVT, philosophie, français, histoire-géographie, anglais.
+• Formules mathématiques affichées proprement, graphiques de fonctions inclus.
+• Après chaque quiz, la correction détaillée de tes erreurs et un lien direct vers le chapitre à revoir.
+
+🏆 DES CLASSEMENTS QUE TU PEUX GAGNER
+• Ta ligue de la semaine : 12 élèves de ta classe, remise à zéro chaque lundi.
+• Le classement de tes amis.
+• Le classement des lycées : fais gagner ton établissement.
+• Des rangs de Bronze à Légende, avec un objectif clair : le prochain palier.
+
+🔥 UNE HABITUDE QUI TIENT
+• Choisis ton rythme : 3, 5 ou 7 jours par semaine.
+• 3 duels par jour pour ouvrir ta capsule du jour.
+• Delaty, ta mascotte, t'accompagne et te dit quoi réviser en priorité.
+
+🛡️ UN JEU JUSTE
+• Résultats vérifiés par le serveur.
+• Détection de la triche : changement d'application, copier-coller, réponses trop rapides.
+
+Sans compte, tu peux jouer tout de suite. Crée un compte pour garder ta progression et apparaître dans les classements.
+
+NerdsBattle est conçu en Côte d'Ivoire, pour les élèves qui préparent le BEPC et le BAC.
+
+**Catégorie** : Éducation
+**Tags** : Éducation, Quiz, Révision
+
+**Coordonnées**
+- E-mail : elmastresoroulobo@gmail.com
+- Site web : https://nerdsbattle.netlify.app
+- Politique de confidentialité : https://nerdsbattle.netlify.app/confidentialite
+
+## Éléments graphiques (dans `docs/play-store/`)
+
+| Élément | Fichier | Format demandé |
+|---|---|---|
+| Icône | `icone-512.png` | 512 × 512 PNG |
+| Image de présentation | `presentation-1024x500.png` | 1024 × 500 PNG ou JPG |
+| Captures téléphone | `captures/*.png` | 1080 × 1920, de 2 à 8 |
+
+## Contenu de l'application (questionnaires)
+
+**Politique de confidentialité** : https://nerdsbattle.netlify.app/confidentialite
+
+**Accès à l'application** : « Toutes les fonctionnalités sont disponibles sans restriction d'accès ». Le mode invité donne accès à tout sauf au paiement ; si Google demande un compte de test, créer un compte par e-mail et le donner ici.
+
+**Annonces** : Non, l'application ne contient pas d'annonces.
+
+**Classification du contenu** (questionnaire IARC)
+- Catégorie : « Référence, actualités ou éducation ».
+- Violence, sexualité, langage grossier, substances, jeux d'argent : Non.
+- Interactions entre utilisateurs : Oui (les élèves voient les prénoms et les avatars des autres, peuvent s'ajouter en ami et se défier). Pas de chat libre.
+- Partage de la position : Non.
+- Achats numériques : Oui (pass à 2 500 FCFA).
+
+**Public cible et contenu**
+- Tranches d'âge : 13-15 ans, 16-17 ans, 18 ans et plus.
+- Ne pas cocher « moins de 13 ans » : cela imposerait les règles « Familles » de Google (contrôles renforcés). Si l'app vise aussi les élèves de 6e (11-12 ans), il faudra cocher 9-12 ans et respecter ces règles : on en reparlera avant.
+- L'app n'attire pas involontairement les enfants : Oui, elle s'adresse aux collégiens et lycéens.
+
+**Sécurité des données**
+- L'app collecte-t-elle des données ? Oui. Sont-elles chiffrées en transit ? Oui. L'utilisateur peut-il demander leur suppression ? Oui (lien : https://nerdsbattle.netlify.app/confidentialite#suppression).
+- Données collectées, toutes « Collectées », non « Partagées », nécessaires au fonctionnement :
+
+| Type Google | Donnée | Utilisation |
+|---|---|---|
+| Informations personnelles : Nom | Prénom ou pseudo | Fonctionnalité de l'app, Gestion du compte |
+| Informations personnelles : Adresse e-mail | E-mail du compte | Gestion du compte |
+| Informations personnelles : Autres infos | Classe, établissement | Fonctionnalité de l'app |
+| Photos et vidéos : Photos | Photo de profil (facultative) | Fonctionnalité de l'app |
+| Activité dans l'app : Interactions | Réponses, scores, duels | Fonctionnalité de l'app, Prévention de la fraude |
+| Activité dans l'app : Autres actions | Amis, défis | Fonctionnalité de l'app |
+| Informations financières : Historique d'achats | Commandes du pass | Fonctionnalité de l'app |
+
+Les paiements passent par SasPay : les numéros de carte et de Mobile Money ne sont pas collectés par l'app.
+
+**Suppression du compte (URL)** : https://nerdsbattle.netlify.app/confidentialite#suppression
+
+**Application d'actualités** : Non. **Application gouvernementale** : Non. **Fonctionnalités financières** : Non.

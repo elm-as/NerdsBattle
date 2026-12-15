@@ -18,6 +18,7 @@ import { LeaderboardPage } from './pages/LeaderboardPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { SignInPage, OnboardingPage } from './pages/AuthPages';
 import { ReturnToAppPage } from './pages/ReturnToAppPage';
+import { PrivacyPage } from './pages/PrivacyPage';
 import { NativeBridge } from './components/NativeBridge';
 
 const RouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -29,7 +30,7 @@ const RouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     // Attendre la restauration de session et l'échange du code OAuth (sinon il serait perdu).
     if (!authReady || hasPendingAuthRedirect()) return;
     // Page de passage vers l'app native : aucune redirection.
-    if (location.pathname === '/retour-app') return;
+    if (location.pathname === '/retour-app' || location.pathname === '/confidentialite') return;
     const redirectTarget = resolveRouteRedirect({
       isAuthenticated,
       isProfileCompleted: Boolean(profile?.isProfileCompleted),
@@ -61,6 +62,7 @@ export const App: React.FC = () => {
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/sign-in" element={<SignInPage />} />
               <Route path="/onboarding" element={<OnboardingPage />} />
+              <Route path="/confidentialite" element={<PrivacyPage />} />
               <Route path="/retour-app" element={<ReturnToAppPage />} />
               <Route path="*" element={<HomePage />} />
             </Routes>

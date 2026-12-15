@@ -27,6 +27,8 @@ import {
   X,
 } from 'lucide-react';
 import { getSupabase } from '../lib/supabaseClient';
+import { deleteOwnAccount } from '../data/authRepository';
+import { BottomSheet } from '../components/Sheets';
 import { describeFriendAction } from '../data/friendsRepository';
 import { useAppState, FriendModel } from '../context/AppStateContext';
 import { AcademicLevelRules, EloCalculator } from '../logic/elo';
@@ -73,6 +75,7 @@ export const ProfilePage: React.FC = () => {
     blockUser,
     unblockUser,
     signOut,
+    accountId,
     isOnlineAccount,
     recentDuels,
   } = useAppState();
@@ -137,6 +140,24 @@ export const ProfilePage: React.FC = () => {
   const handleSignOut = async () => {
     await signOut();
     navigate('/');
+  };
+
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const handleDeleteAccount = async () => {
+    if (!accountId) return;
+    setIsDeleting(true);
+    setDeleteError(null);
+    const res = await deleteOwnAccount(accountId);
+    setIsDeleting(false);
+    if (!res.ok) {
+      setDeleteError(res.error ?? 'La suppression a échoué.');
+      return;
+    }
+    setIsDeleteOpen(false);
+    await signOut();
+    navigate('/', { replace: true });
   };
 
   const statCards = [
@@ -351,8 +372,40 @@ export const ProfilePage: React.FC = () => {
                 </button>
               )}
             </li>
+            <li>
+              <Link to="/confidentialite" className={rowCls}>
+                Confidentialité
+                <span className="text-muted font-medium text-sm">Tes données</span>
+              </Link>
+            </li>
+            {isOnlineAccount && (
+              <li>
+                <button type="button" onClick={() => setIsDeleteOpen(true)} className={`${rowCls} text-muted`}>
+                  Supprimer mon compte
+                </button>
+              </li>
+            )}
           </ul>
           <p className="text-center text-xs text-muted">Indice de confiance anti-triche : {trustScore} %</p>
+          <BottomSheet isOpen={isDeleteOpen} onClose={() => setIsDeleteOpen(false)} title="Supprimer ton compte ?">
+            <div className="space-y-4 pt-1">
+              <p className="text-[15px] text-ink leading-relaxed">
+                Ton profil, ton Elo, tes amis, ton historique et ta photo seront effacés pour toujours. Si tu as acheté le pass, il est perdu aussi.
+              </p>
+              {deleteError && <p role="alert" className="p-3.5 rounded-2xl bg-coral-soft text-sm text-coral-ink font-medium">{deleteError}</p>}
+              <button type="button" onClick={() => setIsDeleteOpen(false)} className="nb-btn nb-btn-primary w-full">
+                Garder mon compte
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteAccount}
+                disabled={isDeleting}
+                className="nb-btn w-full bg-coral-soft text-coral-ink disabled:opacity-60"
+              >
+                {isDeleting ? 'Suppression…' : 'Supprimer définitivement'}
+              </button>
+            </div>
+          </BottomSheet>
         </div>
       ) : (
         /* Friends & Requests Tab (Compact, High-Density, Request/Accept Workflow) */
