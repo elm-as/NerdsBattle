@@ -376,6 +376,12 @@ export const ProfilePage: React.FC = () => {
                 <span className="text-muted font-medium text-sm">Tes données</span>
               </Link>
             </li>
+            <li>
+              <Link to="/conditions" className={rowCls}>
+                Conditions d’utilisation
+                <span className="text-muted font-medium text-sm">Règles et pass</span>
+              </Link>
+            </li>
             {isOnlineAccount && (
               <li>
                 <button type="button" onClick={() => setIsDeleteOpen(true)} className={`${rowCls} text-muted`}>

@@ -5,14 +5,14 @@ import { ArrowLeft } from 'lucide-react';
 export const CONTACT_EMAIL = 'elmastresoroulobo@gmail.com';
 const UPDATED_AT = '15 décembre 2026';
 
-const Section: React.FC<{ id?: string; title: string; children: React.ReactNode }> = ({ id, title, children }) => (
+export const Section: React.FC<{ id?: string; title: string; children: React.ReactNode }> = ({ id, title, children }) => (
   <section id={id} className="space-y-2.5 scroll-mt-6">
     <h2 className="font-display font-extrabold text-xl text-ink">{title}</h2>
     <div className="space-y-2.5 text-[15px] text-ink leading-relaxed">{children}</div>
   </section>
 );
 
-const List: React.FC<{ items: React.ReactNode[] }> = ({ items }) => (
+export const List: React.FC<{ items: React.ReactNode[] }> = ({ items }) => (
   <ul className="space-y-1.5 pl-5 list-disc marker:text-brand">
     {items.map((item, i) => (
       <li key={i}>{item}</li>
@@ -142,6 +142,10 @@ export const PrivacyPage: React.FC = () => (
 
     <Section title="Changements">
       <p>Si cette politique change, la date en haut de la page est mise à jour.</p>
+      <p>
+        Voir aussi les{' '}
+        <Link to="/conditions" className="text-brand font-semibold underline">conditions d’utilisation</Link>.
+      </p>
     </Section>
   </article>
 );
