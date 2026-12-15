@@ -342,12 +342,8 @@ export const ProfilePage: React.FC = () => {
             </li>
             <li>
               <button type="button" onClick={() => setIsUpgradeModalOpen(true)} className={rowCls}>
-                Classe
-                <span className="text-muted font-medium">
-                  {pendingUpgrade
-                    ? `${AcademicLevelRules.formatLevelName(pendingUpgrade.targetLevel)} en attente`
-                    : formattedClass}
-                </span>
+                Ma classe
+                <span className="text-muted font-medium truncate">{formattedClass}</span>
               </button>
             </li>
             {!isPremium && (

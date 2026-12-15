@@ -1,152 +1,119 @@
 import React, { useState } from 'react';
-import { Check, ArrowRight, Loader2 } from 'lucide-react';
+import { Check, Loader2 } from 'lucide-react';
 import { BottomSheet } from './Sheets';
 import { Delaty } from './Delaty';
 import { isNativeApp, openExternal } from '../lib/native';
 import { haptic } from '../lib/haptics';
 import { useAppState } from '../context/AppStateContext';
-import { AcademicLevelRules } from '../logic/elo';
+import { getSubjectsForLevel } from '../data/curriculum';
 
 export { FriendRoomModal, RewardChestModal, StreakGoalModal } from './Sheets';
 
-const PROOF_TYPES = [
-  'Bulletin du 3ème Trimestre',
-  'Attestation de Réussite au Passage',
-  'Relevé de Notes Officiel (MENA)',
-  'Certificat de Scolarité N+1',
-];
-
-const SERIES_OPTIONS = ['C', 'D', 'A1', 'A2'];
+const LEVELS = ['Terminale', 'Première', 'Seconde', 'Troisième', 'Quatrième', 'Cinquième', 'Sixième'];
+const LYCEE_SERIES = ['C', 'D', 'A1', 'A2'];
+const SECONDE_SERIES = ['C', 'A'];
+const stripAccents = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 const FIELD = 'w-full h-13 px-4 bg-paper border-2 border-paper rounded-2xl text-base text-ink outline-none focus:border-brand focus:bg-white';
 
+/** Classe, série, matières et lycée : enregistrés tout de suite dans le compte. */
 export const LevelUpgradeModal: React.FC<{
   isOpen: boolean;
   onClose: () => void;
 }> = ({ isOpen, onClose }) => {
-  const { profile, submitLevelUpgrade } = useAppState();
-  const [proofType, setProofType] = useState(PROOF_TYPES[0]);
-  const [selectedSerie, setSelectedSerie] = useState('C');
-  const [averageStr, setAverageStr] = useState('');
-  const [schoolName, setSchoolName] = useState(profile?.schoolName === 'Non renseigné' ? '' : profile?.schoolName ?? '');
-  const [error, setError] = useState<string | null>(null);
+  const { profile, completeOnboarding } = useAppState();
+  const [level, setLevel] = useState('Terminale');
+  const [serie, setSerie] = useState('C');
+  const [subjects, setSubjects] = useState<string[]>(['maths']);
+  const [school, setSchool] = useState('');
+
+  // Préremplit avec le profil à chaque ouverture.
+  React.useEffect(() => {
+    if (!isOpen || !profile) return;
+    const [base, rawSerie] = (profile.levelId || 'terminale-c').split('-');
+    setLevel(LEVELS.find((l) => stripAccents(l) === base) ?? 'Terminale');
+    setSerie((rawSerie ?? 'c').toUpperCase());
+    setSubjects(profile.subjects?.length ? profile.subjects : ['maths']);
+    setSchool(profile.schoolName && profile.schoolName !== 'Non renseigné' ? profile.schoolName : '');
+  }, [isOpen, profile]);
 
   if (!profile) return null;
 
-  const currentLevelId = profile.levelId || 'premiere-c';
-  const nextBaseLevel = AcademicLevelRules.resolveNextAcademicLevel(currentLevelId);
-  const requiresSerie = nextBaseLevel === 'premiere' || nextBaseLevel === 'terminale';
-  const targetLevelId = nextBaseLevel
-    ? requiresSerie
-      ? `${nextBaseLevel}-${selectedSerie.toLowerCase()}`
-      : nextBaseLevel
-    : currentLevelId;
+  const requiresSerie = ['Terminale', 'Première', 'Seconde'].includes(level);
+  const seriesList = level === 'Seconde' ? SECONDE_SERIES : LYCEE_SERIES;
+  const effectiveSerie = seriesList.includes(serie) ? serie : seriesList[0];
+  const levelId = requiresSerie ? `${stripAccents(level)}-${effectiveSerie.toLowerCase()}` : stripAccents(level);
+  const available = getSubjectsForLevel(levelId);
+  const keptSubjects = subjects.filter((id) => available.some((s) => s.id === id));
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const toggle = (id: string) => {
+    haptic('light');
+    setSubjects((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const save = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!nextBaseLevel) return;
-    const avg = parseFloat(averageStr.replace(',', '.'));
-    if (isNaN(avg) || avg < 10 || avg > 20) {
-      setError('Indique ta moyenne annuelle : entre 10 et 20 pour passer en classe supérieure.');
-      return;
-    }
-    if (!schoolName.trim()) {
-      setError('Indique le nom de ton établissement.');
-      return;
-    }
-    submitLevelUpgrade({
-      targetLevel: targetLevelId,
-      documentName: `${proofType.replace(/\s+/g, '_')}.pdf`,
-      schoolName: schoolName.trim(),
-      annualAverage: avg,
-    });
+    if (keptSubjects.length === 0) return;
+    completeOnboarding({ name: profile.name, levelId, subjects: keptSubjects, schoolName: school.trim() || 'Non renseigné' });
     haptic('medium');
     onClose();
   };
 
+  const chip = (on: boolean) =>
+    `min-h-11 px-4 rounded-full text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer ${on ? 'bg-ink text-white' : 'bg-paper text-ink'}`;
+
   return (
-    <BottomSheet isOpen={isOpen} onClose={onClose} title={nextBaseLevel ? 'Passer en classe supérieure' : 'Tu es déjà au sommet'}>
-      {!nextBaseLevel ? (
-        <div className="text-center space-y-3 pt-2">
-          <div className="mx-auto w-fit"><Delaty size={88} /></div>
-          <p className="text-muted max-w-xs mx-auto">
-            La {AcademicLevelRules.formatLevelName(currentLevelId)} est la dernière classe avant le Bac. Il ne reste plus qu’à le décrocher.
-          </p>
-          <button type="button" onClick={onClose} className="nb-btn nb-btn-ink w-full">Compris</button>
+    <BottomSheet isOpen={isOpen} onClose={onClose} title="Ma classe">
+      <form onSubmit={save} className="space-y-5">
+        <div className="space-y-2">
+          <div className="font-semibold text-sm">Classe</div>
+          <div className="flex flex-wrap gap-2">
+            {LEVELS.map((l) => (
+              <button key={l} type="button" aria-pressed={level === l} onClick={() => { haptic('light'); setLevel(l); }} className={chip(level === l)}>
+                {l}
+              </button>
+            ))}
+          </div>
         </div>
-      ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="flex items-center gap-3 p-4 rounded-3xl bg-paper">
-            <div className="flex-1">
-              <div className="text-sm text-muted">Maintenant</div>
-              <div className="font-bold">{AcademicLevelRules.formatLevelName(currentLevelId)}</div>
-            </div>
-            <ArrowRight className="w-5 h-5 text-brand shrink-0" />
-            <div className="flex-1 text-right">
-              <div className="text-sm text-brand">Après validation</div>
-              <div className="font-bold text-brand">{AcademicLevelRules.formatLevelName(targetLevelId)}</div>
-            </div>
-          </div>
 
-          {requiresSerie && (
-            <div className="space-y-1.5">
-              <div className="font-semibold text-sm">Ta série</div>
-              <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Série">
-                {SERIES_OPTIONS.map((serie) => (
-                  <button
-                    key={serie}
-                    type="button"
-                    role="radio"
-                    aria-checked={selectedSerie === serie}
-                    onClick={() => setSelectedSerie(serie)}
-                    className={`h-12 rounded-2xl font-bold cursor-pointer ${selectedSerie === serie ? 'bg-ink text-white' : 'bg-paper text-ink'}`}
-                  >
-                    {serie}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <label className="block space-y-1.5">
-            <span className="font-semibold text-sm">Justificatif</span>
-            <select value={proofType} onChange={(e) => setProofType(e.target.value)} className={FIELD}>
-              {PROOF_TYPES.map((pt) => (
-                <option key={pt} value={pt}>{pt}</option>
+        {requiresSerie && (
+          <div className="space-y-2">
+            <div className="font-semibold text-sm">Série</div>
+            <div className="grid grid-cols-4 gap-2">
+              {seriesList.map((s) => (
+                <button key={s} type="button" aria-pressed={effectiveSerie === s} onClick={() => { haptic('light'); setSerie(s); }} className={`h-11 rounded-2xl font-bold cursor-pointer ${effectiveSerie === s ? 'bg-ink text-white' : 'bg-paper text-ink'}`}>
+                  {s}
+                </button>
               ))}
-            </select>
-          </label>
-
-          <div className="grid grid-cols-[110px_1fr] gap-3">
-            <label className="block space-y-1.5">
-              <span className="font-semibold text-sm">Moyenne</span>
-              <input
-                type="text"
-                inputMode="decimal"
-                value={averageStr}
-                placeholder="13,50"
-                onChange={(e) => { setAverageStr(e.target.value); setError(null); }}
-                className={`${FIELD} tabular-nums`}
-              />
-            </label>
-            <label className="block space-y-1.5">
-              <span className="font-semibold text-sm">Établissement</span>
-              <input
-                type="text"
-                value={schoolName}
-                placeholder="Ex. Lycée Classique d’Abidjan"
-                onChange={(e) => { setSchoolName(e.target.value); setError(null); }}
-                className={FIELD}
-              />
-            </label>
+            </div>
           </div>
+        )}
 
-          {error && <p role="alert" className="p-3.5 rounded-2xl bg-coral-soft text-sm text-coral-ink font-medium">{error}</p>}
+        <div className="space-y-2">
+          <div className="font-semibold text-sm">Matières à réviser</div>
+          <div className="flex flex-wrap gap-2">
+            {available.map((sub) => {
+              const on = keptSubjects.includes(sub.id);
+              return (
+                <button key={sub.id} type="button" aria-pressed={on} onClick={() => toggle(sub.id)} className={chip(on)}>
+                  {on && <Check className="w-4 h-4" strokeWidth={3} />}
+                  {sub.name}
+                </button>
+              );
+            })}
+          </div>
+          {keptSubjects.length === 0 && <p className="text-sm text-coral-ink">Choisis au moins une matière.</p>}
+        </div>
 
-          <p className="text-sm text-muted">Ta demande est vérifiée avant que ta classe change.</p>
-          <button type="submit" className="nb-btn nb-btn-primary w-full">Envoyer ma demande</button>
-        </form>
-      )}
+        <label className="block space-y-1.5">
+          <span className="font-semibold text-sm">Établissement <span className="text-muted font-normal">(facultatif)</span></span>
+          <input type="text" value={school} maxLength={80} onChange={(e) => setSchool(e.target.value)} placeholder="Ex. Lycée Classique d’Abidjan" className={FIELD} />
+        </label>
+
+        <button type="submit" disabled={keptSubjects.length === 0} className="nb-btn nb-btn-primary w-full disabled:opacity-50">
+          Enregistrer
+        </button>
+      </form>
     </BottomSheet>
   );
 };

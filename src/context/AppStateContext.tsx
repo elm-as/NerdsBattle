@@ -651,6 +651,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const randomTag = profile?.playerTag ?? generateScalablePlayerTag();
     setIsAuthenticated(true);
     setProfile({
+      ...(profile ?? INITIAL_STUDENT_PROFILE),
       id: profile?.id ?? `user-${Date.now()}`,
       name: data.name.trim() || profile?.name || 'Élève',
       email: profile?.email ?? '',
