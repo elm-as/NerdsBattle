@@ -134,7 +134,7 @@ export async function fetchSupabaseProfilesAndLeaderboard(): Promise<{
         levelId,
         schoolName: schoolName || 'Non renseigné',
         avatarUrl: r.avatar_url ? String(r.avatar_url) : undefined,
-        isOnline: idx < 4,
+        isOnline: false,
       });
 
       if (schoolName && schoolName !== 'Non renseigné') {
@@ -227,7 +227,7 @@ export async function searchSupabaseProfile(
       ),
       schoolName: String(r.school_name ?? 'Non renseigné').trim(),
       avatarUrl: r.avatar_url ? String(r.avatar_url) : undefined,
-      isOnline: true,
+      isOnline: false,
     };
   } catch {
     // hors ligne : pas de résultat inventé
@@ -244,7 +244,7 @@ export const DEFAULT_INCOMING_FRIEND_REQUESTS: FriendModel[] = [
     elo: 1580,
     levelId: 'Terminale C',
     schoolName: 'Lycée Scientifique',
-    isOnline: true,
+    isOnline: false,
     relationshipStatus: 'pending_received',
   },
   {

@@ -77,8 +77,10 @@ export const ProfilePage: React.FC = () => {
     signOut,
     accountId,
     isOnlineAccount,
+    authReady,
     recentDuels,
   } = useAppState();
+  const isGuestAccount = authReady && !isOnlineAccount;
 
   const initialTab = searchParams.get('tab') === 'friends' ? 'friends' : 'stats';
   const [activeTab, setActiveTab] = useState<'stats' | 'friends'>(initialTab);
@@ -357,7 +359,7 @@ export const ProfilePage: React.FC = () => {
               </li>
             )}
             <li>
-              {!isOnlineAccount && getSupabase() ? (
+              {isGuestAccount && getSupabase() ? (
                 <button
                   type="button"
                   onClick={() => navigate('/sign-in?mode=signup&next=%2Fprofile')}
@@ -409,22 +411,26 @@ export const ProfilePage: React.FC = () => {
         </div>
       ) : (
         /* Friends & Requests Tab (Compact, High-Density, Request/Accept Workflow) */
+        !authReady ? (
+          <div className="space-y-3.5" aria-busy="true" aria-label="Chargement des amis">
+            <div className="h-14 rounded-full bg-line animate-pulse" />
+            <div className="h-40 rounded-3xl bg-white animate-pulse" />
+          </div>
+        ) : !isOnlineAccount ? (
+          <section className="bg-white rounded-3xl p-6 flex flex-col items-center text-center gap-3">
+            <Delaty size={96} />
+            <h2 className="font-display font-extrabold text-lg">Défie tes camarades</h2>
+            <p className="text-sm text-muted max-w-xs">
+              Avec un compte, tu ajoutes tes amis par leur pseudo ou leur tag et tu les défies en duel.
+            </p>
+            {getSupabase() && (
+              <Link to="/sign-in?mode=signup&next=%2Fprofile%3Ftab%3Dfriends" className="nb-btn nb-btn-primary w-full">
+                Créer un compte
+              </Link>
+            )}
+          </section>
+        ) : (
         <div className="space-y-3.5">
-          {!isOnlineAccount && (
-            <div className="flex flex-col gap-3 p-4 rounded-3xl bg-brand-soft">
-              <p className="text-sm text-brand">
-                Les amis sont liés à un compte : connecte-toi pour envoyer et recevoir des demandes.
-              </p>
-              {getSupabase() && (
-                <Link
-                  to="/sign-in?mode=signup&next=%2Fprofile"
-                  className="nb-btn nb-btn-primary w-full"
-                >
-                  Créer un compte
-                </Link>
-              )}
-            </div>
-          )}
           {isOnlineAccount && (
           <button
             type="button"
@@ -610,6 +616,7 @@ export const ProfilePage: React.FC = () => {
             </section>
           )}
         </div>
+        )
       )}
 
       {/* Photo de Profil & Visibilité Modal */}

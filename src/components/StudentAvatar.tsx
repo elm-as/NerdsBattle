@@ -194,7 +194,10 @@ export const StudentAvatar: React.FC<StudentAvatarProps> = ({
   className = '',
 }) => {
   const uid = React.useId().replace(/:/g, '');
+  const [imageFailed, setImageFailed] = React.useState(false);
+  React.useEffect(() => setImageFailed(false), [avatarUrl]);
   const isCustomImage =
+    !imageFailed &&
     avatarUrl &&
     (avatarUrl.startsWith('data:image/') ||
       avatarUrl.startsWith('http://') ||
@@ -202,22 +205,26 @@ export const StudentAvatar: React.FC<StudentAvatarProps> = ({
 
   if (isCustomImage) {
     return (
-      <div
-        className={`relative rounded-2xl overflow-hidden border-2 border-white/25 bg-ink shrink-0 select-none ${className}`}
+      <span
+        style={{ width: size, height: size }}
+        className={`relative inline-block rounded-2xl overflow-hidden border-2 border-white/25 bg-ink shrink-0 select-none ${className}`}
       >
         <img
           src={avatarUrl}
           alt={`Photo de profil de ${name}`}
           width={size}
           height={size}
+          referrerPolicy="no-referrer"
+          loading="lazy"
+          onError={() => setImageFailed(true)}
           className="w-full h-full object-cover block"
         />
-      </div>
+      </span>
     );
   }
 
   // Pas d'avatar choisi : initiales, plus sobre qu'un emblème générique.
-  if (!avatarUrl || !ACADEMIC_AVATAR_PRESETS.some((p) => p.id === avatarUrl)) {
+  if (!avatarUrl || imageFailed || !ACADEMIC_AVATAR_PRESETS.some((p) => p.id === avatarUrl)) {
     const initials =
       name
         .split(/\s+/)

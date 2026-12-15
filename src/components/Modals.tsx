@@ -155,7 +155,7 @@ export const PremiumPassModal: React.FC<{
   isOpen: boolean;
   onClose: () => void;
 }> = ({ isOpen, onClose }) => {
-  const { isPremium, unlockPremium, isOnlineAccount } = useAppState();
+  const { isPremium, unlockPremium, isOnlineAccount, authReady } = useAppState();
   const [isStarting, setIsStarting] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const isReturningFromPayment =
@@ -209,7 +209,7 @@ export const PremiumPassModal: React.FC<{
                 On attend la confirmation de ton paiement. Ça prend quelques secondes.
               </div>
             )}
-            {!isOnlineAccount ? (
+            {!isOnlineAccount && authReady ? (
               <>
                 <a href="/sign-in?mode=signup&next=%2Fprofile" className="nb-btn nb-btn-lemon w-full">
                   Créer un compte pour payer
