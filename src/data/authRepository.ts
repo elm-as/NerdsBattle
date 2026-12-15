@@ -7,6 +7,7 @@
  * le client n'écrit que l'identité (pseudo, classe, établissement, matières, avatar).
  */
 import type { User } from '@supabase/supabase-js';
+import { APP_SCHEME, isNativeApp, openExternal, publicOrigin } from '../lib/native';
 import { getSupabase } from '../lib/supabaseClient';
 import { generateScalablePlayerTag } from './socialRepository';
 import type { PlayerProfile } from '../context/AppStateContext';
@@ -66,7 +67,7 @@ export async function signUpWithPassword(
     password,
     options: {
       data: { name: name.trim() },
-      emailRedirectTo: `${window.location.origin}/onboarding`,
+      emailRedirectTo: `${publicOrigin()}/onboarding`,
     },
   });
   if (error) return { ok: false, error: translateAuthError(error) };
@@ -80,9 +81,24 @@ export async function signUpWithPassword(
 export async function signInWithGoogle(nextPath = '/'): Promise<AuthResult> {
   const sb = getSupabase();
   if (!sb) return notConfigured();
+  const safeNext = nextPath.startsWith('/') ? nextPath : '/';
+  if (isNativeApp) {
+    // Google refuse les connexions dans une vue intégrée : on passe par le navigateur
+    // du téléphone, qui rouvre l'app sur ce lien (voir NativeBridge).
+    const { data, error } = await sb.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${APP_SCHEME}://auth-callback?next=${encodeURIComponent(safeNext)}`,
+        skipBrowserRedirect: true,
+      },
+    });
+    if (error || !data?.url) return { ok: false, error: error ? translateAuthError(error) : 'Connexion Google indisponible.' };
+    await openExternal(data.url);
+    return { ok: true };
+  }
   const { error } = await sb.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: `${window.location.origin}${nextPath.startsWith('/') ? nextPath : '/'}` },
+    options: { redirectTo: `${window.location.origin}${safeNext}` },
   });
   return error ? { ok: false, error: translateAuthError(error) } : { ok: true };
 }
@@ -91,7 +107,7 @@ export async function sendPasswordReset(email: string): Promise<AuthResult> {
   const sb = getSupabase();
   if (!sb) return notConfigured();
   const { error } = await sb.auth.resetPasswordForEmail(email.trim(), {
-    redirectTo: `${window.location.origin}/sign-in?mode=reset`,
+    redirectTo: `${publicOrigin()}/sign-in?mode=reset`,
   });
   return error ? { ok: false, error: translateAuthError(error) } : { ok: true };
 }

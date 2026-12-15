@@ -49,6 +49,7 @@ import {
   getTodayDateKey,
 } from '../data/dailyMissionsRepository';
 import { readStreakGoal, saveStreakGoal } from '../logic/streakGoal';
+import { isNativeApp, PUBLIC_WEB_URL } from '../lib/native';
 import { getSupabase } from '../lib/supabaseClient';
 import {
   CapsuleReward,
@@ -220,6 +221,8 @@ interface AppStateContextValue {
   claimDailyMission: (missionId: string) => number;
   /** Lance le paiement du pass. Les invités doivent d'abord créer un compte. */
   unlockPremium: () => Promise<CheckoutResult>;
+  /** Revérifie le pass auprès du serveur après un paiement (retour dans l'app). */
+  verifyPremiumPayment: () => void;
   searchFriendByTag: (query: string) => Promise<FriendModel | null>;
   /** Plusieurs élèves correspondant à un pseudo ou un tag (serveur). */
   searchPlayersByQuery: (query: string) => Promise<FriendModel[]>;
@@ -961,7 +964,10 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (!isAuthenticated || accountId === null) {
       return { kind: 'error', message: 'Crée un compte pour activer le pass : il reste lié à ton compte.' };
     }
-    const result = await startPremiumCheckout(window.location.href.split('?')[0]);
+    // Dans l'app, SasPay ramène sur une page du site qui rouvre l'app.
+    const result = await startPremiumCheckout(
+      isNativeApp ? `${PUBLIC_WEB_URL}/retour-app` : window.location.href.split('?')[0]
+    );
     if (result.kind === 'already') {
       setIsPremium(true);
       setDuelsSinceLastAd(0);
@@ -970,10 +976,9 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   // Retour de la page SasPay : le webhook peut arriver quelques secondes après.
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    const params = new URLSearchParams(window.location.search);
-    if (!params.has('paiement')) return;
+  const pollPremiumRef = useRef<{ stop: () => void } | null>(null);
+  const verifyPremiumPayment = useCallback(() => {
+    pollPremiumRef.current?.stop();
     let tries = 0;
     let stopped = false;
     const check = async () => {
@@ -985,11 +990,16 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
       if (++tries < 10) setTimeout(check, 3000);
     };
-    check();
-    return () => {
-      stopped = true;
-    };
-  }, [isAuthenticated]);
+    void check();
+    pollPremiumRef.current = { stop: () => { stopped = true; } };
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    if (!new URLSearchParams(window.location.search).has('paiement')) return;
+    verifyPremiumPayment();
+    return () => pollPremiumRef.current?.stop();
+  }, [isAuthenticated, verifyPremiumPayment]);
 
   const applyFriendGraph = useCallback((graph: FriendGraph) => {
     setFriends(graph.friends);
@@ -1236,6 +1246,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         dailyMissions,
         claimDailyMission,
         unlockPremium,
+        verifyPremiumPayment,
         searchFriendByTag,
         searchPlayersByQuery,
         refreshFriends,

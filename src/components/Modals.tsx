@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Check, ArrowRight, Loader2 } from 'lucide-react';
 import { BottomSheet } from './Sheets';
 import { Delaty } from './Delaty';
+import { isNativeApp, openExternal } from '../lib/native';
 import { haptic } from '../lib/haptics';
 import { useAppState } from '../context/AppStateContext';
 import { AcademicLevelRules } from '../logic/elo';
@@ -166,7 +167,8 @@ export const PremiumPassModal: React.FC<{
     haptic('light');
     const result = await unlockPremium();
     if (result.kind === 'redirect') {
-      window.location.assign(result.url);
+      await openExternal(result.url);
+      if (isNativeApp) setIsStarting(false);
       return;
     }
     setIsStarting(false);

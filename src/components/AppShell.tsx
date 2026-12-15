@@ -33,7 +33,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const [dismissedOffline, setDismissedOffline] = useState(false);
   const inBattle = location.pathname.startsWith('/battle');
   // Pas de barre d'onglets pendant un duel ni pendant la configuration du compte.
-  const hideNav = inBattle || location.pathname.startsWith('/onboarding') || location.pathname.startsWith('/sign-in');
+  const hideNav = inBattle || location.pathname.startsWith('/onboarding') || location.pathname.startsWith('/sign-in') || location.pathname.startsWith('/retour-app');
 
   useEffect(() => {
     if (online) setDismissedOffline(false);
