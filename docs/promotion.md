@@ -78,7 +78,7 @@ Le dernier compte le plus. Si moins d'un élève sur cinq revient après une sem
 ## Risques à régler
 
 - **Pass payé par SasPay dans l'app Android.** Google demande sa propre facturation pour les achats numériques, dont le retrait des publicités, sauf exceptions par pays. Le plus sûr pour la première version : retirer l'achat de l'app Android et le garder sur le site, sans lien ni mention du site dans l'app.
-- **« Adversaires choisis selon ton Elo »** dans la fiche Play Store : faux aujourd'hui. Le serveur associe le premier joueur en attente dans la même matière, sans regarder l'Elo ni la classe. Corriger le serveur ou la phrase avant de publier.
+- **Adversaires de la même classe et série, au plus près de l'Elo** : vrai une fois la migration 017 en ligne. Ne pas publier la fiche Play Store avant.
 - **Public mineur.** Pas de liste d'élèves, pas de messages privés aux inconnus, accord des parents pour toute image.
 
 ## Sources

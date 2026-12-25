@@ -17,7 +17,7 @@ Réviser seul, c'est long. Réviser en duel, c'est une autre histoire.
 NerdsBattle te met face à un élève de ton niveau : 5 questions de ton programme, chronomètre lancé, le plus juste et le plus rapide l'emporte. Chaque victoire te fait monter dans le classement de ta classe et rapporte des points à ton lycée.
 
 ⚔️ DES DUELS À TON NIVEAU
-• Adversaires choisis selon ton Elo : tu affrontes des élèves de ton niveau, pas des champions imbattables.
+• Des adversaires de ta classe et de ta série, au plus près de ton Elo. Personne de libre ? Delaty, la mascotte, joue avec toi.
 • 5 questions, 15 secondes chacune : une partie dure deux minutes.
 • Entraînement solo sans risque pour ton Elo.
 • Défie un ami par lien : il joue les mêmes questions quand il veut, sans créer de compte.
