@@ -17,7 +17,7 @@ const stripAccents = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\
 const FIELD = 'w-full h-13 px-4 bg-paper border-2 border-paper rounded-2xl text-base text-ink outline-none focus:border-brand focus:bg-white';
 
 /** Classe, série, matières et lycée : enregistrés tout de suite dans le compte. */
-export const LevelUpgradeModal: React.FC<{
+export const ClassModal: React.FC<{
   isOpen: boolean;
   onClose: () => void;
 }> = ({ isOpen, onClose }) => {

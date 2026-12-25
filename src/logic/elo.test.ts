@@ -27,7 +27,6 @@ import {
   detectRoboticCadence,
   evaluateMatchIntegrity,
   inspectAnswerTelemetry,
-  scrambleQuestionForArena,
 } from './antiCheat';
 import {
   PSEUDO_COOLDOWN_MS,
@@ -41,7 +40,6 @@ import {
   parseServerDailyMission,
 } from '../data/dailyMissionsRepository';
 import { filterCoursesForClassAndSubject } from '../data/syllabusRepository';
-import { getCoursesForClassAndSubject, OFFICIAL_COURSES } from '../data/curriculum';
 import { BattleMode } from './elo';
 
 test('EloCalculator resolves tiers and Roman divisions accurately', () => {
@@ -255,22 +253,7 @@ test('EloCalculator.detectRankPromotion detects both division and tier promotion
   assert.equal(noPromo.promoted, false);
 });
 
-test('NerdsShield Anti-Cheat scrambles options deterministically and enforces strike escalation & anti-boosting', () => {
-  const sampleQuestion = {
-    id: 'q-1',
-    subject: 'maths',
-    subjectId: 'maths',
-    levelId: 'terminale-c',
-    prompt: 'Quelle est la dérivée de x² ?',
-    options: ['2x', 'x', '2', 'x³'],
-    correctIndex: 0,
-    explanation: 'La dérivée de x^n est nx^(n-1).',
-  };
-
-  const scrambled = scrambleQuestionForArena(sampleQuestion, 'match-seed-42');
-  assert.equal(scrambled.options[scrambled.correctIndex], '2x');
-  assert.equal(scrambled.options.length, 4);
-
+test('NerdsShield Anti-Cheat enforces strike escalation & anti-boosting', () => {
   // Superhuman speed (< 320ms) and synthetic click detection
   const fastViolations = inspectAnswerTelemetry({
     questionId: 'q-1',
@@ -619,65 +602,20 @@ test('Daily missions system assigns class-specific academic challenges and rewar
   assert.equal(doubleClaim.newElo, 434);
 });
 
-test('filterCoursesForClassAndSubject enforces strict per-level course isolation across all classes', () => {
-  const allLevels = [
-    'sixieme',
-    'cinquieme',
-    'quatrieme',
-    'troisieme',
-    'seconde-a',
-    'seconde-c',
-    'premiere-a',
-    'premiere-c',
-    'premiere-d',
-    'terminale-a',
-    'terminale-c',
-    'terminale-d',
+test('les cours affichés sont ceux de la classe et des matières de la série', () => {
+  const course = (subjectId: string, levelId: string) => ({
+    slug: `${subjectId}-${levelId}`, title: subjectId, subjectId, levelId, summary: '', estimatedMinutes: 10,
+  });
+  const all = [
+    course('maths', 'terminale'), course('espagnol', 'terminale'), course('philosophie', 'terminale'),
+    course('maths', 'premiere'), course('maths', 'sixieme'), course('edhc', 'sixieme'),
   ];
-
-  for (const level of allLevels) {
-    const expectedBase = AcademicLevelRules.resolveBaseLevel(level);
-    const filtered = filterCoursesForClassAndSubject(OFFICIAL_COURSES, level);
-    assert.ok(
-      filtered.length > 0,
-      `Level ${level} should have at least 1 own course`
-    );
-    for (const course of filtered) {
-      assert.equal(
-        AcademicLevelRules.resolveBaseLevel(course.levelId),
-        expectedBase,
-        `Course ${course.slug} (${course.levelId}) leaked into ${level}`
-      );
-    }
-
-    const fromCurriculum = getCoursesForClassAndSubject(level);
-    for (const course of fromCurriculum) {
-      assert.equal(
-        AcademicLevelRules.resolveBaseLevel(course.levelId),
-        expectedBase,
-        `Curriculum course ${course.slug} (${course.levelId}) leaked into ${level}`
-      );
-    }
-  }
-
-  // Requesting a subject that has no courses for 6ème (e.g., philosophie) or 4ème (e.g., svt in OFFICIAL_COURSES)
-  // must return [] and NEVER leak Terminale courses
-  assert.equal(
-    filterCoursesForClassAndSubject(OFFICIAL_COURSES, 'sixieme', 'philosophie').length,
-    0
-  );
-  assert.equal(
-    filterCoursesForClassAndSubject(OFFICIAL_COURSES, 'quatrieme', 'svt').length,
-    0
-  );
-  assert.equal(
-    filterCoursesForClassAndSubject(OFFICIAL_COURSES, 'terminale-c', 'edhc').length,
-    0
-  );
-  assert.equal(
-    filterCoursesForClassAndSubject(OFFICIAL_COURSES, 'terminale-c', 'espagnol').length,
-    0
-  );
+  const slugs = (level: string, subject?: string) => filterCoursesForClassAndSubject(all, level, subject).map((c) => c.slug);
+  assert.deepEqual(slugs('terminale-c'), ['maths-terminale', 'philosophie-terminale']);
+  assert.deepEqual(slugs('terminale-a1', 'espagnol'), ['espagnol-terminale']);
+  assert.deepEqual(slugs('premiere-d'), ['maths-premiere']);
+  assert.deepEqual(slugs('sixieme'), ['maths-sixieme', 'edhc-sixieme']);
+  assert.deepEqual(slugs('sixieme', 'philosophie'), []);
 });
 
 test('missions du jour : lecture des lignes renvoyées par le serveur', () => {

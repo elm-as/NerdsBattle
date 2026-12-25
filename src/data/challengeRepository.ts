@@ -2,14 +2,14 @@
  * Défi par lien : contrat avec les fonctions serveur de la migration 015.
  * Les bonnes réponses n'arrivent qu'après celle du joueur.
  */
-import { getSupabase } from '../lib/supabaseClient';
 import type { QuizQuestion } from './curriculum';
+import { callRpc, parseQuestions, type Row, type RpcResult } from './rpc';
 
 export type ChallengeError =
   | 'login_required' | 'banned' | 'too_many' | 'no_questions' | 'retry'
   | 'not_found' | 'expired' | 'full' | 'bad_question' | 'network';
 
-export type ChallengeResult<T> = { ok: true; data: T } | { ok: false; error: ChallengeError };
+export type ChallengeResult<T> = RpcResult<T, ChallengeError>;
 
 export interface ChallengePlayer {
   name: string;
@@ -52,7 +52,6 @@ export interface ChallengeVerdict {
   finished: boolean;
 }
 
-type Row = Record<string, unknown>;
 const int = (v: unknown, fallback = 0) => (Number.isFinite(Number(v)) ? Math.trunc(Number(v)) : fallback);
 const rows = (v: unknown): Row[] => (Array.isArray(v) ? (v as Row[]) : []);
 
@@ -85,15 +84,7 @@ export function parseChallengeRun(d: Row): ChallengeRun {
     answered: int(d.answered),
     score: int(d.score),
     rivalScore: int(d.rival_score),
-    questions: rows(d.questions).map((q, i) => ({
-      id: String(q.id ?? `defi-${i}`),
-      subject: String(q.subject ?? ''),
-      prompt: String(q.prompt ?? ''),
-      options: Array.isArray(q.options) ? q.options.map(String) : [],
-      correctIndex: -1,
-      explanation: '',
-      courseSlug: q.course_id ? String(q.course_id) : undefined,
-    })),
+    questions: parseQuestions(d.questions),
   };
 }
 
@@ -109,18 +100,7 @@ export function parseChallengeVerdict(d: Row): ChallengeVerdict {
   };
 }
 
-async function call<T>(fn: string, args: Row, parse: (d: Row) => T): Promise<ChallengeResult<T>> {
-  const sb = getSupabase();
-  if (!sb) return { ok: false, error: 'network' };
-  const { data, error } = await sb.rpc(fn, args);
-  if (error || !data || typeof data !== 'object') {
-    console.warn(`[defi] ${fn} :`, error?.message);
-    return { ok: false, error: 'network' };
-  }
-  const d = data as Row;
-  if (d.error) return { ok: false, error: String(d.error) as ChallengeError };
-  return { ok: true, data: parse(d) };
-}
+const call = <T>(fn: string, args: Row, parse: (d: Row) => T): Promise<ChallengeResult<T>> => callRpc(fn, args, parse);
 
 // Jeton de l'élève sans compte : lui permet de reprendre, et évite de rejouer le même défi.
 const tokenKey = (code: string) => `nerdsbattle_defi_${code}`;

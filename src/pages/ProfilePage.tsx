@@ -41,7 +41,7 @@ import {
 } from '../components/StudentAvatar';
 import {
   FriendRoomModal,
-  LevelUpgradeModal,
+  ClassModal,
   PremiumPassModal,
   StreakGoalModal,
   UserSearchModal,
@@ -60,7 +60,6 @@ export const ProfilePage: React.FC = () => {
     friendRequestsSent,
     friendRequestsReceived,
     blockedUsers,
-    pendingUpgrade,
     topPlayers,
     selectedSubjectId,
     updateProfileName,
@@ -420,7 +419,7 @@ export const ProfilePage: React.FC = () => {
           </div>
         ) : !isOnlineAccount ? (
           <section className="bg-white rounded-3xl p-6 flex flex-col items-center text-center gap-3">
-            <Delaty size={96} />
+            <Delaty size={120} pose="defie" />
             <h2 className="font-display font-extrabold text-lg">Défie tes camarades</h2>
             <p className="text-sm text-muted max-w-xs">
               Avec un compte, tu ajoutes tes amis par leur pseudo ou leur tag et tu les défies en duel.
@@ -510,7 +509,7 @@ export const ProfilePage: React.FC = () => {
 
             {friends.length === 0 ? (
               <div className="py-4 flex flex-col items-center text-center gap-2">
-                <Delaty size={96} />
+                <Delaty size={120} pose="cherche" />
                 <p className="font-bold">Delaty se sent un peu seul</p>
                 <p className="text-sm text-muted max-w-xs">
                   Cherche un camarade par son pseudo ou son tag (ex. NERD-4821) pour le défier.
@@ -634,7 +633,7 @@ export const ProfilePage: React.FC = () => {
       />
 
 
-      <LevelUpgradeModal
+      <ClassModal
         isOpen={isUpgradeModalOpen}
         onClose={() => setIsUpgradeModalOpen(false)}
       />

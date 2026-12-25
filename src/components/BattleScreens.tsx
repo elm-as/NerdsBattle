@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { BookOpen, CheckCircle2, ChevronDown, MinusCircle, Wifi, X, XCircle } from 'lucide-react';
 import type { QuizQuestion } from '../data/curriculum';
 import { EloCalculator } from '../logic/elo';
+import { Delaty, type DelatyPose } from './Delaty';
 import { MathText } from './MathText';
 import { RankCrest } from './RankCrest';
 import { StudentAvatar } from './StudentAvatar';
@@ -278,6 +279,42 @@ export function AnswerFeedback({
 // ---------------------------------------------------------------------------
 // Après le quiz
 // ---------------------------------------------------------------------------
+
+export type ResultKind = 'win' | 'loss' | 'draw' | 'solo';
+
+const RESULT_LOOK: Record<ResultKind, { box: string; title: string; pose: DelatyPose }> = {
+  win: { box: 'bg-ink text-white', title: 'text-lemon', pose: 'gagne' },
+  loss: { box: 'bg-coral-soft text-ink', title: '', pose: 'perd' },
+  draw: { box: 'bg-brand-soft text-ink', title: '', pose: 'defie' },
+  solo: { box: 'bg-brand-soft text-ink', title: '', pose: 'lit' },
+};
+
+/** En-tête du résultat : Delaty réagit comme un copain, dans la victoire comme dans la défaite. */
+export function ResultHero({
+  kind,
+  label,
+  eyebrow,
+  title,
+  children,
+}: {
+  kind: ResultKind;
+  label: string;
+  eyebrow: string;
+  title: string;
+  children: React.ReactNode;
+}) {
+  const look = RESULT_LOOK[kind];
+  return (
+    <section aria-label={label} className={`relative rounded-[32px] mt-16 px-6 pt-[108px] pb-6 text-center space-y-3 ${look.box}`}>
+      <div className="absolute inset-x-0 -top-16 flex justify-center">
+        <span className="nb-pop"><Delaty size={172} pose={look.pose} /></span>
+      </div>
+      <div className="text-sm opacity-75">{eyebrow}</div>
+      <h1 className={`font-display text-6xl font-extrabold leading-none nb-pop ${look.title}`}>{title}</h1>
+      {children}
+    </section>
+  );
+}
 
 function AnswerRow({ tone, label, text }: { tone: 'ok' | 'bad'; label: string; text: React.ReactNode }) {
   const ok = tone === 'ok';

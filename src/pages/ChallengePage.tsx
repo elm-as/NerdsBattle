@@ -5,9 +5,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowRight, Home, Loader2, RotateCcw } from 'lucide-react';
-import { AnswerFeedback, AnswerOptions, AnswerReview, DuelScoreboard, QuestionTimer, type AnswerRecord } from '../components/BattleScreens';
+import { AnswerFeedback, AnswerOptions, AnswerReview, DuelScoreboard, QuestionTimer, ResultHero, type AnswerRecord } from '../components/BattleScreens';
 import { ChallengeShare } from '../components/ChallengeShare';
 import { Delaty } from '../components/Delaty';
+import { SubjectArt } from '../components/SubjectArt';
 import { MathText } from '../components/MathText';
 import { BottomSheet } from '../components/Sheets';
 import { useAppState } from '../context/AppStateContext';
@@ -120,7 +121,7 @@ export const ChallengePage: React.FC = () => {
     const copy = ERRORS[error] ?? NETWORK;
     return (
       <div className="min-h-[80dvh] flex flex-col items-center justify-center text-center gap-5">
-        <Delaty size={120} />
+        <Delaty size={160} pose="cherche" />
         <div className="space-y-2">
           <h1 className="font-display font-extrabold text-3xl">{copy.title}</h1>
           <p className="text-muted max-w-xs mx-auto">{copy.text}</p>
@@ -157,8 +158,12 @@ export const ChallengePage: React.FC = () => {
   return (
     <div className="min-h-[85dvh] flex flex-col justify-center gap-6">
       <div className="text-center space-y-3">
-        <div className="mx-auto w-fit nb-float"><Delaty size={120} /></div>
-        <span className="inline-block px-3 py-1 rounded-full bg-white text-brand text-sm font-bold">
+        <div className="relative mx-auto w-48 h-44 flex items-center justify-center">
+          <span className="absolute w-40 h-40 rounded-full bg-lemon" />
+          <Delaty size={184} pose="defie" className="relative nb-pop" />
+        </div>
+        <span className="inline-flex items-center gap-2 pl-2 pr-4 h-11 rounded-full bg-white font-bold text-sm">
+          <SubjectArt subjectId={subject.id} size={32} />
           {subject.shortName} · {AcademicLevelRules.formatLevelName(view.levelId)}
         </span>
         <h1 className="font-display font-extrabold text-4xl leading-tight">
@@ -400,16 +405,14 @@ function ChallengeResult({
 
   return (
     <div className="max-w-xl mx-auto space-y-4 pb-4 nb-rise">
-      <section
-        aria-label="Résultat du défi"
-        className={`rounded-[32px] text-white px-6 py-8 text-center space-y-3 ${rival && score <= rival.score ? 'bg-ink' : 'bg-brand'}`}
+      <ResultHero
+        kind={!rival ? (score >= 4 ? 'win' : 'solo') : score > rival.score ? 'win' : score < rival.score ? 'loss' : 'draw'}
+        label="Résultat du défi"
+        eyebrow={`${isCreator ? 'Ton défi' : `Défi de ${view.creatorName}`} · ${subject.shortName}`}
+        title={title}
       >
-        <div className="text-sm text-white/70">
-          {isCreator ? 'Ton défi' : `Défi de ${view.creatorName}`} · {subject.shortName}
-        </div>
-        <h1 className="font-display text-6xl font-extrabold leading-none nb-pop">{title}</h1>
-        <p className="text-white/85 max-w-xs mx-auto">{line}</p>
-      </section>
+        <p className="opacity-90 max-w-xs mx-auto">{line}</p>
+      </ResultHero>
 
       {!isCreator && (
         <button type="button" onClick={onLaunchMine} className="nb-btn nb-btn-lemon w-full">

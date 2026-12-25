@@ -216,7 +216,7 @@ export const LeaderboardPage: React.FC = () => {
         </div>
       ) : rows.length <= 1 ? (
         <div className="nb-card p-6 flex flex-col items-center text-center gap-3">
-          <Delaty size={110} />
+          <Delaty size={140} pose="defie" />
           <p className="font-display font-extrabold text-xl">
             {tab === 'friends' ? 'Pas encore d’amis ici' : 'Ton groupe se remplit'}
           </p>

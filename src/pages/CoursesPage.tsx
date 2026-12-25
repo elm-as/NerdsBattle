@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ChevronDown, Clock, Search, Swords, X } from 'lucide-react';
+import { ChevronDown, Clock, RotateCcw, Search, Swords, X } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
 import { getSubjectsForLevel } from '../data/curriculum';
 import { AcademicLevelRules } from '../logic/elo';
 import { MathText } from '../components/MathText';
 import { Delaty } from '../components/Delaty';
+import { SubjectTiles } from '../components/SubjectTiles';
+import { filterCoursesForClassAndSubject, useCatalog } from '../data/syllabusRepository';
 import { haptic } from '../lib/haptics';
 
 const CLASSES = [
@@ -23,15 +25,16 @@ function normalize(text: string): string {
 export const CoursesPage: React.FC = () => {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const { profile, getCoursesByClassAndSubject, isLoadingCourses } = useAppState();
+  const { profile } = useAppState();
 
   const myLevel = profile?.levelId ?? 'terminale-c';
   const levelId = params.get('level') ?? myLevel;
   const isMyClass = levelId === myLevel;
 
+  const catalog = useCatalog(levelId);
   const subjects = useMemo(
-    () => getSubjectsForLevel(levelId).filter((s) => getCoursesByClassAndSubject(levelId, s.id).length > 0),
-    [levelId, getCoursesByClassAndSubject]
+    () => getSubjectsForLevel(levelId).filter((s) => filterCoursesForClassAndSubject(catalog.courses, levelId, s.id).length > 0),
+    [levelId, catalog.courses]
   );
   const [subjectId, setSubjectId] = useState<string | null>(null);
   const activeSubject = subjects.find((s) => s.id === subjectId) ?? subjects[0] ?? null;
@@ -42,17 +45,17 @@ export const CoursesPage: React.FC = () => {
     if (q) {
       // La recherche porte sur toutes les matières de la classe.
       return subjects.flatMap((s) =>
-        getCoursesByClassAndSubject(levelId, s.id)
+        filterCoursesForClassAndSubject(catalog.courses, levelId, s.id)
           .filter((c) => normalize(`${c.title} ${c.summary}`).includes(q))
           .map((c) => ({ course: c, subject: s.shortName }))
       );
     }
     if (!activeSubject) return [];
-    return getCoursesByClassAndSubject(levelId, activeSubject.id).map((c) => ({
+    return filterCoursesForClassAndSubject(catalog.courses, levelId, activeSubject.id).map((c) => ({
       course: c,
       subject: activeSubject.shortName,
     }));
-  }, [query, subjects, activeSubject, levelId, getCoursesByClassAndSubject]);
+  }, [query, subjects, activeSubject, levelId, catalog.courses]);
 
   const changeLevel = (next: string) => {
     haptic('light');
@@ -111,31 +114,19 @@ export const CoursesPage: React.FC = () => {
       </label>
 
       {!query && subjects.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto -mx-4 px-4 nb-noscroll" role="radiogroup" aria-label="Matière">
-          {subjects.map((s) => {
-            const on = s.id === activeSubject?.id;
-            return (
-              <button
-                key={s.id}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                onClick={() => {
-                  haptic('light');
-                  setSubjectId(s.id);
-                }}
-                className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap cursor-pointer transition-colors ${
-                  on ? 'bg-ink text-white' : 'bg-white text-ink'
-                }`}
-              >
-                {s.shortName}
-              </button>
-            );
-          })}
-        </div>
+        <SubjectTiles subjects={subjects} activeId={activeSubject?.id} onSelect={setSubjectId} label="Matière" />
       )}
 
-      {isLoadingCourses && courses.length === 0 ? (
+      {catalog.failed ? (
+        <div className="nb-card p-6 flex flex-col items-center text-center gap-3">
+          <Delaty size={120} pose="cherche" />
+          <p className="font-display font-extrabold text-xl">Les cours n’arrivent pas</p>
+          <p className="text-sm text-muted max-w-xs">Vérifie ton réseau, puis réessaie.</p>
+          <button type="button" onClick={catalog.reload} className="nb-btn nb-btn-primary w-full">
+            <RotateCcw className="w-4 h-4" /> Réessayer
+          </button>
+        </div>
+      ) : catalog.loading ? (
         <ul className="space-y-2" aria-label="Chargement des cours">
           {[0, 1, 2].map((i) => (
             <li key={i} className="h-[84px] rounded-[20px] bg-white animate-pulse" />
@@ -143,7 +134,7 @@ export const CoursesPage: React.FC = () => {
         </ul>
       ) : courses.length === 0 ? (
         <div className="nb-card p-6 flex flex-col items-center text-center gap-2">
-          <Delaty size={110} />
+          <Delaty size={120} pose="cherche" />
           <p className="font-bold">{query ? 'Aucun chapitre trouvé' : 'Pas encore de cours ici'}</p>
           <p className="text-sm text-muted max-w-xs">
             {query
@@ -153,6 +144,11 @@ export const CoursesPage: React.FC = () => {
         </div>
       ) : (
         <ul className="space-y-2">
+          {!query && activeSubject && (
+            <li className="px-1 pt-1 text-sm text-muted">
+              {activeSubject.name} · {courses.length} chapitre{courses.length > 1 ? 's' : ''}
+            </li>
+          )}
           {courses.map(({ course, subject }, i) => (
             <li key={course.slug} className="nb-card flex items-center gap-3 pr-2">
               <Link

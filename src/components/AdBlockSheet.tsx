@@ -37,7 +37,7 @@ export const AdBlockSheet: React.FC<{
     <BottomSheet isOpen={isOpen} onClose={onLater} title="Un petit coup de main ?">
       <div className="space-y-4 text-center">
         <div className="mx-auto w-fit">
-          <Delaty size={88} />
+          <Delaty size={120} />
         </div>
         <p className="text-muted">
           On dirait qu’un bloqueur de pub est actif. NerdsBattle est gratuit grâce à quelques pubs entre les duels :

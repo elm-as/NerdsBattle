@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigationType } from 'react-router-dom';
 import { BookOpen, Home, Trophy, User } from 'lucide-react';
 import { haptic } from '../lib/haptics';
 import { OfflineScreen } from './OfflineScreen';
@@ -28,31 +28,25 @@ function useOnline(): [boolean, () => void] {
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const location = useLocation();
-  const navigate = useNavigate();
   const [online, recheck] = useOnline();
-  const [dismissedOffline, setDismissedOffline] = useState(false);
   const inBattle = location.pathname.startsWith('/battle');
   // Pas de barre d'onglets pendant un duel, un défi ni pendant la configuration du compte.
   const hideNav = inBattle || location.pathname.startsWith('/defi/') || location.pathname.startsWith('/onboarding') || location.pathname.startsWith('/sign-in') || location.pathname.startsWith('/retour-app');
 
+  // Nouvel écran : on repart du haut. Avec « retour », le navigateur remet la position d'avant.
+  const navigationType = useNavigationType();
   useEffect(() => {
-    if (online) setDismissedOffline(false);
-  }, [online]);
+    if (navigationType !== 'POP') window.scrollTo(0, 0);
+  }, [location.pathname, navigationType]);
 
-  const showOffline = !online && !dismissedOffline && !inBattle;
+  const showOffline = !online && !inBattle && !hideNav;
 
   return (
     <div className="w-full min-h-dvh bg-shell flex justify-center">
       <div className="w-full max-w-[600px] lg:max-w-4xl min-h-dvh bg-paper flex flex-col relative">
         <main className={`flex-1 w-full px-4 sm:px-6 pt-6 ${hideNav ? 'pb-8' : 'pb-28'}`}>
           {showOffline ? (
-            <OfflineScreen
-              onRetry={recheck}
-              onTrainOffline={() => {
-                setDismissedOffline(true);
-                navigate('/battle?mode=solo');
-              }}
-            />
+            <OfflineScreen onRetry={recheck} />
           ) : (
             <div key={location.pathname} className="nb-rise">
               {children}

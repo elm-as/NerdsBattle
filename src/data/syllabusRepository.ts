@@ -1,331 +1,175 @@
+/**
+ * Cours du programme : le catalogue d'une classe (titres et résumés), puis chaque leçon à son
+ * ouverture. Les questions ne passent jamais par ici : le serveur les garde (voir quizRepository).
+ */
+import { useCallback, useEffect, useState } from 'react';
+import { getSupabase } from '../lib/supabaseClient';
 import { AcademicLevelRules } from '../logic/elo';
-import {
-  CourseSummary,
-  findSubjectById,
-  OFFICIAL_COURSES,
-  QuizQuestion,
-  selectQuestionsForBattle,
-} from './curriculum';
+import { type Course, type CourseSummary, findSubjectById } from './curriculum';
 
-let cachedDatabaseCourses: CourseSummary[] | null = null;
-let pendingFetchPromise: Promise<CourseSummary[]> | null = null;
+const CATALOG_COLUMNS = 'id,subject_id,level_id,slug,title,summary,estimated_minutes';
+const catalogs = new Map<string, CourseSummary[]>();
+const pending = new Map<string, Promise<CourseSummary[] | null>>();
+const lessons = new Map<string, Course>();
 
-function getSupabaseConfig(): { url: string; anonKey: string } | null {
-  const env = (import.meta as unknown as { env?: Record<string, string> }).env;
-  const url = env?.VITE_SUPABASE_URL?.trim();
-  const anonKey = env?.VITE_SUPABASE_ANON_KEY?.trim();
+type Row = Record<string, unknown>;
 
-  if (
-    !url ||
-    !anonKey ||
-    url.includes('your-project.supabase.co') ||
-    anonKey === 'your-anon-key'
-  ) {
-    return null;
-  }
+/** En base, un cours porte le niveau sans la série : « terminale », pas « terminale-c ». */
+const baseLevelOf = (levelId?: string | null) => AcademicLevelRules.resolveBaseLevel(levelId) ?? 'terminale';
 
-  return {
-    url: url.replace(/\/+$/, ''),
-    anonKey,
-  };
-}
-
-function parseStringArray(val: unknown): string[] {
-  if (Array.isArray(val)) {
-    return val.map((item) => String(item ?? '').trim()).filter(Boolean);
-  }
-  if (typeof val === 'string' && val.trim().length > 0) {
-    try {
-      const parsed = JSON.parse(val);
-      if (Array.isArray(parsed)) {
-        return parsed.map((item) => String(item ?? '').trim()).filter(Boolean);
-      }
-    } catch {
-      return val
-        .split(/\r?\n/)
-        .map((s) => s.replace(/^[-*•]\s*/, '').trim())
-        .filter(Boolean);
-    }
-  }
-  return [];
-}
-
-function parseEmbeddedQuestions(
-  rawQuestions: unknown,
-  subjectId: string,
-  courseTitle: string,
-  courseId: string
-): QuizQuestion[] {
-  if (!Array.isArray(rawQuestions)) return [];
-  const list: QuizQuestion[] = [];
-
-  rawQuestions.forEach((item, idx) => {
-    if (!item || typeof item !== 'object') return;
-    const q = item as Record<string, unknown>;
-    const prompt = String(q.prompt ?? q.question ?? '').trim();
-    const options = parseStringArray(q.options ?? q.choices);
-    if (!prompt || options.length < 2) return;
-
-    const rawAnswer = Number(
-      q.answer ?? q.correctIndex ?? q.correct_index ?? 0
-    );
-    const correctIndex =
-      Number.isFinite(rawAnswer) &&
-      rawAnswer >= 0 &&
-      rawAnswer < options.length
-        ? rawAnswer
-        : 0;
-
-    const explanation = String(
-      q.explanation ?? q.explication ?? 'Question issue du programme officiel.'
-    ).trim();
-
-    list.push({
-      id: `${courseId}-${String(q.id ?? idx)}`,
-      subject: subjectId,
-      prompt,
-      options,
-      correctIndex,
-      explanation,
-      chapterRef: courseTitle,
-      courseSlug: courseId,
-    });
-  });
-
-  return list;
-}
-
-function unescapeDatabaseNewlines(str: string): string {
-  return str.replace(
+/** Retours à la ligne enregistrés en toutes lettres (« \n »), sans toucher aux commandes LaTeX. */
+function unescapeNewlines(text: string): string {
+  return text.replace(
     /\\n(?!(?:eq|e|u|abla|otin|atural|eg|mid|parallel|less|gtr|leq|geq|subseteq|supseteq)\b)/g,
     '\n'
   );
 }
 
-function mapRowToCourseSummary(
-  row: Record<string, unknown>,
-  idx: number
-): CourseSummary | null {
-  const rawTitle = String(
-    row.title ?? row.titre ?? row.name ?? row.nom ?? ''
-  ).trim();
-  const rawLesson = unescapeDatabaseNewlines(
-    String(
-      row.lesson ??
-        row.content ??
-        row.body ??
-        row.markdown ??
-        row.cours ??
-        row.description ??
-        ''
-    ).trim()
-  );
-
-  if (!rawTitle && !rawLesson) return null;
-
-  const uniqueId = String(
-    row.id ??
-      row.slug ??
-      `${rawTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${idx}`
-  ).trim();
-  const shortSlug = String(row.slug ?? uniqueId).trim();
-
-  const rawSubject = String(
-    row.subject_id ?? row.subjectId ?? row.subject ?? row.matiere ?? 'maths'
-  );
-  const subjectId = AcademicLevelRules.normalizeSubjectId(rawSubject);
-
-  const rawLevel = String(
-    row.level_id ??
-      row.levelId ??
-      row.level ??
-      row.classe ??
-      row.niveau ??
-      'terminale'
-  );
-  const levelId = AcademicLevelRules.resolveBaseLevel(rawLevel) || 'terminale';
-
-  const summary = unescapeDatabaseNewlines(
-    String(
-      row.summary ??
-        row.resume ??
-        row.subtitle ??
-        rawLesson
-          .split(/\r?\n/)
-          .find((l) => l.trim() && !l.trim().startsWith('#')) ??
-        rawTitle
-    ).trim()
-  );
-
-  const keyPoints = parseStringArray(
-    row.key_points ?? row.keyPoints ?? row.points_cles ?? row.formules
-  );
-  const examPitfalls = parseStringArray(
-    row.exam_pitfalls ?? row.examPitfalls ?? row.pieges
-  );
-
-  const estimatedMinutes = Number(
-    row.estimated_minutes ?? row.estimatedMinutes ?? row.duration ?? 10
-  );
-
-  const questions = parseEmbeddedQuestions(
-    row.questions,
-    subjectId,
-    rawTitle || `Chapitre ${idx + 1}`,
-    uniqueId
-  );
-
+export function parseCourseSummary(row: Row): CourseSummary {
+  const minutes = Number(row.estimated_minutes);
   return {
-    slug: uniqueId,
-    rawSlug: shortSlug,
-    title: rawTitle || `Chapitre ${idx + 1}`,
-    subjectId,
-    levelId,
-    summary,
-    lesson: rawLesson || summary,
-    keyPoints,
-    examPitfalls,
-    estimatedMinutes:
-      Number.isFinite(estimatedMinutes) && estimatedMinutes > 0
-        ? estimatedMinutes
-        : 10,
-    questions,
+    slug: String(row.id),
+    rawSlug: String(row.slug ?? row.id),
+    title: String(row.title ?? '').trim(),
+    subjectId: AcademicLevelRules.normalizeSubjectId(String(row.subject_id ?? '')),
+    levelId: baseLevelOf(String(row.level_id ?? '')),
+    summary: unescapeNewlines(String(row.summary ?? '')).trim(),
+    estimatedMinutes: minutes > 0 ? minutes : 10,
   };
 }
 
-export function getInitialCachedCourses(): CourseSummary[] {
-  return cachedDatabaseCourses ?? OFFICIAL_COURSES;
+// Le catalogue de la classe est gardé sur le téléphone : la liste s'affiche tout de suite, même
+// avec un réseau lent, puis elle est rafraîchie.
+const storageKey = (level: string) => `nerdsbattle_catalogue_${level}`;
+
+function readStored(level: string): CourseSummary[] | null {
+  try {
+    const list = JSON.parse(localStorage.getItem(storageKey(level)) ?? 'null');
+    return Array.isArray(list) && list.length > 0 ? list : null;
+  } catch {
+    return null;
+  }
 }
 
-export async function fetchDatabaseCourses(): Promise<CourseSummary[]> {
-  if (cachedDatabaseCourses && cachedDatabaseCourses.length > 0) {
-    return cachedDatabaseCourses;
+function store(level: string, list: CourseSummary[]) {
+  try {
+    localStorage.setItem(storageKey(level), JSON.stringify(list));
+  } catch {
+    // stockage plein ou refusé : la liste sera rechargée la prochaine fois
   }
-  if (pendingFetchPromise) {
-    return pendingFetchPromise;
+}
+
+async function requestCatalog(level: string): Promise<CourseSummary[] | null> {
+  const sb = getSupabase();
+  if (!sb) return null;
+  const { data, error } = await sb
+    .from('courses')
+    .select(CATALOG_COLUMNS)
+    .eq('level_id', level)
+    .order('title')
+    .limit(1000);
+  if (error) {
+    console.warn('[cours] catalogue indisponible :', error.message);
+    return null;
   }
+  const list = (data as Row[]).map(parseCourseSummary);
+  catalogs.set(level, list);
+  if (list.length > 0) store(level, list);
+  return list;
+}
 
-  const cfg = getSupabaseConfig();
-  if (!cfg) {
-    return OFFICIAL_COURSES;
-  }
+function fetchCatalog(level: string): Promise<CourseSummary[] | null> {
+  const running = pending.get(level);
+  if (running) return running;
+  const request = requestCatalog(level).finally(() => pending.delete(level));
+  pending.set(level, request);
+  return request;
+}
 
-  pendingFetchPromise = (async () => {
-    try {
-      const response = await fetch(
-        `${cfg.url}/rest/v1/courses?select=*&order=title.asc&limit=2000`,
-        {
-          headers: {
-            apikey: cfg.anonKey,
-            Authorization: `Bearer ${cfg.anonKey}`,
-            Accept: 'application/json',
-          },
-        }
-      );
+export interface Catalog {
+  courses: CourseSummary[];
+  /** Rien à montrer pour l'instant : premier chargement de cette classe. */
+  loading: boolean;
+  /** Rien à montrer et le serveur ne répond pas. */
+  failed: boolean;
+  reload: () => void;
+}
 
-      if (response.ok) {
-        const rows = await response.json();
-        if (Array.isArray(rows) && rows.length > 0) {
-          const mapped = rows
-            .map((r, i) =>
-              r && typeof r === 'object'
-                ? mapRowToCourseSummary(r as Record<string, unknown>, i)
-                : null
-            )
-            .filter((c): c is CourseSummary => c !== null);
+/** Catalogue de la classe. Chargé une fois par visite, seulement sur les écrans qui l'affichent. */
+export function useCatalog(levelId?: string | null): Catalog {
+  const level = baseLevelOf(levelId);
+  const [state, setState] = useState<{ level: string; list: CourseSummary[] | null; failed: boolean }>(() => ({
+    level,
+    list: catalogs.get(level) ?? readStored(level),
+    failed: false,
+  }));
 
-          if (mapped.length > 0) {
-            cachedDatabaseCourses = mapped;
-            return mapped;
-          }
-        }
-      }
-    } catch {
-      // Fallback to official curriculum
-    } finally {
-      pendingFetchPromise = null;
+  const load = useCallback(() => {
+    let active = true;
+    const known = catalogs.get(level) ?? readStored(level);
+    setState({ level, list: known, failed: false });
+    if (!catalogs.has(level)) {
+      void fetchCatalog(level).then((list) => {
+        if (active) setState({ level, list: list ?? known, failed: list === null && known === null });
+      });
     }
-    return OFFICIAL_COURSES;
-  })();
+    return () => {
+      active = false;
+    };
+  }, [level]);
 
-  return pendingFetchPromise;
+  useEffect(() => load(), [load]);
+
+  const list = state.level === level ? state.list : null;
+  return { courses: list ?? [], loading: list === null && !state.failed, failed: state.failed, reload: load };
 }
 
+/** Leçon complète. `null` : cours introuvable ; `'network'` : serveur injoignable. */
+export async function fetchCourse(slug: string, levelId?: string | null): Promise<Course | null | 'network'> {
+  const known = lessons.get(slug);
+  if (known) return known;
+  const sb = getSupabase();
+  if (!sb) return 'network';
+  const read = async (column: 'id' | 'slug') => {
+    const { data, error } = await sb.from('courses').select(`${CATALOG_COLUMNS},lesson`).eq(column, slug).limit(10);
+    if (error) throw error;
+    return data as unknown as Row[];
+  };
+  try {
+    // Les anciens liens utilisent le nom court, partagé par plusieurs classes.
+    let rows = await read('id');
+    if (rows.length === 0) rows = await read('slug');
+    const level = baseLevelOf(levelId);
+    const row = rows.find((r) => r.level_id === level) ?? rows[0];
+    if (!row) return null;
+    const summary = parseCourseSummary(row);
+    const course = { ...summary, lesson: unescapeNewlines(String(row.lesson ?? '')).trim() || summary.summary };
+    lessons.set(slug, course);
+    return course;
+  } catch (e) {
+    console.warn('[cours] leçon indisponible :', (e as Error).message);
+    return 'network';
+  }
+}
+
+/** Cours d'une classe et d'une matière, en respectant les matières de la série. */
 export function filterCoursesForClassAndSubject(
   courses: CourseSummary[],
   levelId?: string | null,
   subjectId?: string | null
 ): CourseSummary[] {
-  const source = courses.length > 0 ? courses : OFFICIAL_COURSES;
   const baseLevel = AcademicLevelRules.resolveBaseLevel(levelId);
-  const normSub =
-    subjectId && subjectId !== 'tous'
-      ? AcademicLevelRules.normalizeSubjectId(subjectId)
-      : null;
-
-  const bySubject = normSub
-    ? source.filter((c) => c.subjectId === normSub)
-    : source;
-
-  if (!baseLevel || baseLevel === 'tous') {
-    return bySubject;
-  }
-
-  // Strict per-level isolation: every level ONLY ever gets courses belonging to that exact level
-  // and valid for that level/series. Never leak or rewrite courses from another class.
-  return bySubject.filter((c) => {
-    if (AcademicLevelRules.resolveBaseLevel(c.levelId) !== baseLevel) {
-      return false;
-    }
-    const subj = findSubjectById(c.subjectId);
-    return AcademicLevelRules.isSubjectAvailableForLevel(
-      c.subjectId,
-      levelId || baseLevel,
-      subj.seriesAvailability
-    );
-  });
-}
-
-export function selectDatabaseQuestions(params: {
-  courses: CourseSummary[];
-  subjectId: string;
-  levelId?: string | null;
-  courseSlug?: string | null;
-  count?: number;
-}): QuizQuestion[] {
-  const { courses, subjectId, levelId, courseSlug, count = 5 } = params;
-
-  // 1. If a specific courseSlug is requested, prioritize its embedded questions
-  if (courseSlug) {
-    const targetCourse = courses.find(
-      (c) => c.slug === courseSlug || c.rawSlug === courseSlug
-    );
-    if (targetCourse?.questions && targetCourse.questions.length > 0) {
-      const shuffled = [...targetCourse.questions].sort(
-        () => Math.random() - 0.5
-      );
-      return shuffled.slice(0, count);
-    }
-  }
-
-  // 2. Gather embedded questions from all courses for this class + subject
-  const matchingCourses = filterCoursesForClassAndSubject(
-    courses,
-    levelId,
-    subjectId
+  const subject = subjectId && subjectId !== 'tous' ? AcademicLevelRules.normalizeSubjectId(subjectId) : null;
+  return courses.filter(
+    (c) =>
+      (!subject || c.subjectId === subject) &&
+      (!baseLevel ||
+        baseLevel === 'tous' ||
+        (AcademicLevelRules.resolveBaseLevel(c.levelId) === baseLevel &&
+          AcademicLevelRules.isSubjectAvailableForLevel(
+            c.subjectId,
+            levelId || baseLevel,
+            findSubjectById(c.subjectId).seriesAvailability
+          )))
   );
-  const pool: QuizQuestion[] = [];
-  for (const c of matchingCourses) {
-    if (c.questions && c.questions.length > 0) {
-      pool.push(...c.questions);
-    }
-  }
-
-  if (pool.length >= count) {
-    const shuffled = [...pool].sort(() => Math.random() - 0.5);
-    return shuffled.slice(0, count);
-  }
-
-  // 3. Fallback to official curriculum questions
-  return selectQuestionsForBattle(subjectId, count);
 }

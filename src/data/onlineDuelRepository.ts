@@ -109,11 +109,19 @@ export async function submitAnswer(
 ): Promise<AnswerVerdict | null> {
   const sb = getSupabase();
   if (!sb) return null;
-  const { data, error } = await sb.rpc('submit_battle_answer', {
-    p_room_id: roomId,
-    p_question_index: questionIndex,
-    p_selected_index: selectedIndex,
-  });
+  const send = () =>
+    sb.rpc('submit_battle_answer', {
+      p_room_id: roomId,
+      p_question_index: questionIndex,
+      p_selected_index: selectedIndex,
+    });
+  let { data, error } = await send();
+  // Réseau mobile : une coupure courte ne doit pas coûter la question.
+  for (const pause of [800, 2000]) {
+    if (!error) break;
+    await new Promise((r) => setTimeout(r, pause));
+    ({ data, error } = await send());
+  }
   if (error || !data || typeof data !== 'object') {
     console.warn('[duel] validation serveur indisponible :', error?.message);
     return null;
@@ -213,7 +221,6 @@ export async function fetchOwnElo(userId: string): Promise<number | null> {
 export interface DuelChannelHandlers {
   onOpponentPresent: (opponent: OnlineOpponent) => void;
   onOpponentAnswer: (questionIndex: number, correct: boolean) => void;
-  onOpponentFinished: () => void;
   onOpponentLeft: () => void;
 }
 
@@ -255,10 +262,6 @@ export class DuelChannel {
       if (p?.id === this.self.id) return;
       this.handlers.onOpponentAnswer(toInt(p?.questionIndex, -1), Boolean(p?.correct));
     });
-    ch.on('broadcast', { event: 'finished' }, ({ payload }) => {
-      if ((payload as { id?: string })?.id === this.self.id) return;
-      this.handlers.onOpponentFinished();
-    });
     ch.on('broadcast', { event: 'leave' }, ({ payload }) => {
       if ((payload as { id?: string })?.id === this.self.id) return;
       this.handlers.onOpponentLeft();
@@ -291,6 +294,7 @@ export class DuelChannel {
     this.send('answer', { questionIndex, correct });
   }
 
+  /** Encore attendu par les versions de l'app d'avant décembre 2026. */
   announceFinished() {
     this.send('finished', {});
   }

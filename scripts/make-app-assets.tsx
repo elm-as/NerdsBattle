@@ -3,14 +3,14 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import sharp from 'sharp';
-import { Delaty } from '../src/components/Delaty';
+import { DelatySvg } from './delaty-svg';
 
 const LEMON = '#FFD23F';
 const PAPER = '#F3F2F8';
 
 function inner(size: number): string {
   // Le SVG de Delaty sans sa balise racine, pour l'insérer à une position choisie.
-  return renderToStaticMarkup(<Delaty size={size} />)
+  return renderToStaticMarkup(<DelatySvg size={size} />)
     .replace(/^<svg[^>]*>/, '')
     .replace(/<\/svg>$/, '');
 }

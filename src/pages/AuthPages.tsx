@@ -1,4 +1,5 @@
 import { Delaty } from '../components/Delaty';
+import { SubjectArt } from '../components/SubjectArt';
 import { haptic } from '../lib/haptics';
 import { STREAK_GOALS, StreakGoal, readStreakGoal, saveStreakGoal } from '../logic/streakGoal';
 import { saveServerStreakGoal } from '../data/authRepository';
@@ -139,7 +140,7 @@ export const SignInPage: React.FC = () => {
   return (
     <div className="max-w-md mx-auto min-h-[85dvh] flex flex-col justify-center gap-6 py-4">
       <div className="text-center space-y-3">
-        <div className="mx-auto w-fit nb-float"><Delaty size={104} /></div>
+        <div className="mx-auto w-fit nb-float"><Delaty size={148} /></div>
         <div className="font-display font-extrabold text-brand tracking-tight">NerdsBattle</div>
         <h1 className="font-display font-extrabold text-3xl leading-tight">{titles[mode]}</h1>
         <p className="text-muted max-w-xs mx-auto">
@@ -340,7 +341,7 @@ export const OnboardingPage: React.FC = () => {
         {step === 0 && (
           <>
             <div className="flex items-center gap-4">
-              <Delaty size={84} />
+              <Delaty size={112} className="shrink-0 -my-2" />
               <p className="font-semibold text-muted">Salut, moi c’est Delaty. On règle ton espace en 4 étapes.</p>
             </div>
             <h1 className="font-display font-extrabold text-3xl leading-tight">Tu es en quelle classe ?</h1>
@@ -382,7 +383,10 @@ export const OnboardingPage: React.FC = () => {
                 const on = selectedSubjects.includes(sub.id);
                 return (
                   <button key={sub.id} type="button" aria-pressed={on} onClick={() => toggleSubject(sub.id)} className={pill(on)}>
-                    {sub.name}
+                    <span className="flex items-center gap-3">
+                      <SubjectArt subjectId={sub.id} size={38} />
+                      {sub.name}
+                    </span>
                     {on && <Check className="w-5 h-5 text-brand" />}
                   </button>
                 );

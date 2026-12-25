@@ -178,6 +178,7 @@
 @keyframes nbRise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes nbPop { 0% { opacity: 0; transform: scale(.6); } 70% { opacity: 1; transform: scale(1.06); } 100% { transform: scale(1); } }
 @keyframes nbFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes nbWiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-9deg) scale(1.05); } 45% { transform: rotate(8deg) scale(1.05); } 70% { transform: rotate(-4deg); } }
 @keyframes nbSpin { to { transform: rotate(360deg); } }
 @keyframes nbSheet { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes nbFade { from { opacity: 0; } to { opacity: 1; } }
@@ -186,6 +187,7 @@
   .nb-rise { animation: nbRise 380ms cubic-bezier(.2,.8,.2,1) backwards; }
   .nb-pop { animation: nbPop 520ms cubic-bezier(.2,1.4,.4,1) both; }
   .nb-float { animation: nbFloat 2.4s ease-in-out infinite; }
+  .nb-wiggle { animation: nbWiggle 520ms ease-out; }
   .nb-spin { animation: nbSpin 12s linear infinite; }
   .nb-sheet { animation: nbSheet 320ms cubic-bezier(.2,.9,.2,1) both; }
   .nb-fade { animation: nbFade 200ms ease both; }

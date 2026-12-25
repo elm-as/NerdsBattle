@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Clock, Swords } from 'lucide-react';
-import { findSubjectById } from '../data/curriculum';
+import { ArrowLeft, Clock, RotateCcw, Swords } from 'lucide-react';
+import { findSubjectById, type Course } from '../data/curriculum';
+import { fetchCourse } from '../data/syllabusRepository';
 import { useAppState } from '../context/AppStateContext';
 import { AcademicLevelRules } from '../logic/elo';
 import { MathText } from '../components/MathText';
 import { Delaty } from '../components/Delaty';
+import { SubjectArt } from '../components/SubjectArt';
 import { haptic } from '../lib/haptics';
 
 /** Avancement de lecture, de 0 à 1, d'après le défilement de la page. */
@@ -32,31 +34,50 @@ function useReadingProgress(): number {
 export const CourseDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
-  const { courses, isLoadingCourses, profile } = useAppState();
+  const { profile } = useAppState();
   const progress = useReadingProgress();
-  const userBaseLevel = AcademicLevelRules.resolveBaseLevel(profile?.levelId ?? 'terminale-c');
+  const levelId = profile?.levelId;
+  const [state, setState] = useState<Course | null | 'network' | 'loading'>('loading');
+  const [attempt, setAttempt] = useState(0);
 
-  const course =
-    courses.find((c) => c.slug === slug) ??
-    courses.find(
-      (c) => c.rawSlug === slug && AcademicLevelRules.resolveBaseLevel(c.levelId) === userBaseLevel
-    ) ??
-    courses.find((c) => c.rawSlug === slug);
+  // La leçon n'est téléchargée qu'ici, à l'ouverture du cours.
+  useEffect(() => {
+    let active = true;
+    setState('loading');
+    void fetchCourse(slug ?? '', levelId).then((res) => active && setState(res));
+    return () => {
+      active = false;
+    };
+  }, [slug, levelId, attempt]);
 
-  if (!course && isLoadingCourses) {
+  if (state === 'loading') {
     return (
       <div className="space-y-3" aria-label="Chargement du cours">
-        <div className="h-8 w-24 rounded-full bg-white animate-pulse" />
-        <div className="h-40 rounded-[28px] bg-white animate-pulse" />
+        <div className="h-10 w-24 rounded-full bg-white animate-pulse" />
+        <div className="h-32 rounded-[28px] bg-white animate-pulse" />
         <div className="h-64 rounded-[28px] bg-white animate-pulse" />
       </div>
     );
   }
 
+  if (state === 'network') {
+    return (
+      <div className="nb-card p-6 mt-8 flex flex-col items-center text-center gap-3">
+        <Delaty size={130} pose="cherche" />
+        <h1 className="font-display font-extrabold text-2xl">Ce cours n’arrive pas</h1>
+        <p className="text-sm text-muted max-w-xs">Vérifie ton réseau, puis réessaie.</p>
+        <button type="button" onClick={() => setAttempt((n) => n + 1)} className="nb-btn nb-btn-primary w-full">
+          <RotateCcw className="w-4 h-4" /> Réessayer
+        </button>
+      </div>
+    );
+  }
+
+  const course = state;
   if (!course) {
     return (
       <div className="nb-card p-6 mt-8 flex flex-col items-center text-center gap-3">
-        <Delaty size={120} />
+        <Delaty size={130} pose="cherche" />
         <h1 className="font-display font-extrabold text-2xl">Cours introuvable</h1>
         <p className="text-sm text-muted max-w-xs">
           Ce lien ne mène plus à un cours. Il a peut-être été renommé.
@@ -94,59 +115,31 @@ export const CourseDetailPage: React.FC = () => {
         </span>
       </div>
 
-      <header className="space-y-2 px-1">
-        <div className="text-sm font-semibold text-brand">
-          {subject.shortName} · {AcademicLevelRules.formatLevelName(course.levelId)}
+      <header className="flex items-center gap-3 rounded-[28px] bg-brand-soft p-5">
+        <div className="flex-1 min-w-0 space-y-1.5">
+          <div className="text-sm font-semibold text-brand-dark">
+            {subject.shortName} · {AcademicLevelRules.formatLevelName(course.levelId)}
+          </div>
+          <h1 className="font-display font-extrabold text-[25px] leading-tight text-balance">
+            <MathText text={course.title} />
+          </h1>
         </div>
-        <h1 className="font-display font-extrabold text-[28px] leading-tight">
-          <MathText text={course.title} />
-        </h1>
+        <SubjectArt subjectId={course.subjectId} size={84} className="shrink-0 -mr-1" />
       </header>
 
       <article className="nb-card p-5 sm:p-7 leading-relaxed text-[16px]">
         <MathText text={course.lesson} block />
       </article>
 
-      {course.keyPoints.length > 0 && (
-        <section className="rounded-[28px] bg-brand-soft p-5 space-y-3" aria-label="À retenir">
-          <h2 className="font-display font-extrabold text-xl text-brand-dark">À retenir</h2>
-          <ol className="space-y-2.5">
-            {course.keyPoints.map((point, i) => (
-              <li key={i} className="flex gap-3">
-                <span className="w-6 h-6 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
-                  {i + 1}
-                </span>
-                <div className="flex-1 min-w-0">
-                  <MathText text={point} />
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-
-      {course.examPitfalls.length > 0 && (
-        <section className="rounded-[28px] bg-coral-soft p-5 space-y-3" aria-label="Pièges">
-          <h2 className="font-display font-extrabold text-xl text-coral-ink">Pièges du jour J</h2>
-          <ul className="space-y-2.5 text-coral-ink">
-            {course.examPitfalls.map((pitfall, i) => (
-              <li key={i} className="flex gap-3">
-                <span className="w-6 h-6 rounded-full bg-coral text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
-                  !
-                </span>
-                <div className="flex-1 min-w-0">
-                  <MathText text={pitfall} />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <div className="rounded-[28px] bg-ink text-white p-5 space-y-3">
-        <div className="font-display font-extrabold text-xl">Tu as fini ta lecture ?</div>
-        <p className="text-sm text-ink-muted">5 questions sur ce chapitre, sans risque pour ton Elo.</p>
-        <button type="button" onClick={startQuiz} className="nb-btn nb-btn-lemon w-full">
+      <div className="rounded-[28px] bg-lemon p-5 space-y-4">
+        <div className="flex items-center gap-3">
+          <div className="flex-1 space-y-1">
+            <div className="font-display font-extrabold text-[22px] leading-tight">Tu as fini ta lecture ?</div>
+            <p className="text-sm">5 questions sur ce chapitre, sans risque pour ton Elo.</p>
+          </div>
+          <Delaty size={104} pose="lit" className="shrink-0 -my-2" />
+        </div>
+        <button type="button" onClick={startQuiz} className="nb-btn nb-btn-ink w-full">
           <Swords className="w-5 h-5" /> Me tester
         </button>
       </div>

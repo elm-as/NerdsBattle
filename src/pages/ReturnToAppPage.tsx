@@ -12,7 +12,7 @@ export const ReturnToAppPage: React.FC = () => {
 
   return (
     <div className="min-h-[80dvh] flex flex-col items-center justify-center text-center gap-5 px-6">
-      <div className="nb-float"><Delaty size={120} /></div>
+      <div className="nb-float"><Delaty size={170} pose="gagne" /></div>
       <div className="space-y-2">
         <h1 className="font-display font-extrabold text-3xl">Paiement terminé</h1>
         <p className="text-muted max-w-xs">Retourne dans l’app NerdsBattle : ton pass s’active dans quelques secondes.</p>

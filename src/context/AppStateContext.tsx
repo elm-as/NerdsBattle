@@ -7,15 +7,9 @@ import {
   AcademicLevelRules,
 } from '../logic/elo';
 import {
-  CourseSummary,
   LeaderboardEntry,
-  OFFICIAL_COURSES,
   SchoolLeaderboardEntry,
 } from '../data/curriculum';
-import {
-  fetchDatabaseCourses,
-  filterCoursesForClassAndSubject,
-} from '../data/syllabusRepository';
 import {
   fetchSupabaseProfilesAndLeaderboard,
   generateScalablePlayerTag,
@@ -55,7 +49,6 @@ import {
   CapsuleReward,
   claimServerDailyChest,
   rollCapsuleReward,
-  submitTrainingResult,
 } from '../data/progressRepository';
 import {
   AuthResult,
@@ -113,18 +106,6 @@ export interface FriendModel {
   friendshipId?: string;
 }
 
-export interface LevelUpgradeRequest {
-  id: string;
-  userId: string;
-  currentLevel: string;
-  targetLevel: string;
-  documentName: string;
-  schoolName: string;
-  annualAverage: number;
-  status: 'pending' | 'approved';
-  submittedAt: string;
-}
-
 export interface DuelHistoryRecord {
   id: string;
   dateLabel: string;
@@ -162,16 +143,9 @@ interface AppStateContextValue {
   friendRequestsReceived: FriendModel[];
   blockedUsers: FriendModel[];
   recentDuels: DuelHistoryRecord[];
-  pendingUpgrade: LevelUpgradeRequest | null;
   topPlayers: LeaderboardEntry[];
   topSchools: SchoolLeaderboardEntry[];
-  courses: CourseSummary[];
-  isLoadingCourses: boolean;
   isLoadingLeaderboard: boolean;
-  getCoursesByClassAndSubject: (
-    levelId?: string | null,
-    subjectId?: string | null
-  ) => CourseSummary[];
   selectedSubjectId: string;
   setSelectedSubjectId: (id: string) => void;
   /** Identifiant Supabase du compte connecté ; `null` en mode invité / démo. */
@@ -212,6 +186,8 @@ interface AppStateContextValue {
     telemetry?: AnswerTelemetrySample[];
     /** Résultat calculé par le serveur (duel en ligne) : fait foi pour l'Elo. */
     serverElo?: { eloDelta: number; newElo: number };
+    /** XP déjà créditée par le serveur pour un entraînement. */
+    serverXp?: number | null;
   }) => {
     eloDelta: number;
     xpGained: number;
@@ -238,12 +214,6 @@ interface AppStateContextValue {
   unblockUser: (userId: string) => Promise<boolean>;
   /** Relit amis et demandes depuis le serveur. */
   refreshFriends: () => Promise<void>;
-  submitLevelUpgrade: (params: {
-    targetLevel: string;
-    documentName: string;
-    schoolName: string;
-    annualAverage: number;
-  }) => void;
 }
 
 const INITIAL_STUDENT_PROFILE: PlayerProfile = {
@@ -331,9 +301,6 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return d;
     });
   });
-  const [pendingUpgrade, setPendingUpgrade] = useState<LevelUpgradeRequest | null>(
-    saved?.pendingUpgrade ?? null
-  );
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>(
     saved?.selectedSubjectId ?? 'maths'
   );
@@ -358,8 +325,6 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       dateKey: today,
     });
   });
-  const [courses, setCourses] = useState<CourseSummary[]>(OFFICIAL_COURSES);
-  const [isLoadingCourses, setIsLoadingCourses] = useState<boolean>(true);
   const [dbPlayers, setDbPlayers] = useState<LeaderboardEntry[]>([]);
   const [isLoadingLeaderboard, setIsLoadingLeaderboard] = useState<boolean>(true);
   const [dbSchools, setDbSchools] = useState<SchoolLeaderboardEntry[]>([]);
@@ -509,19 +474,6 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   useEffect(() => {
     let active = true;
-    fetchDatabaseCourses()
-      .then((dbCourses) => {
-        if (active && dbCourses.length > 0) {
-          setCourses(dbCourses);
-        }
-      })
-      .catch(() => {
-        // Keep official curriculum fallback
-      })
-      .finally(() => {
-        if (active) setIsLoadingCourses(false);
-      });
-
     fetchSupabaseProfilesAndLeaderboard()
       .then(({ players, schools }) => {
         if (!active) return;
@@ -540,12 +492,6 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     };
   }, []);
 
-  const getCoursesByClassAndSubject = React.useCallback(
-    (levelId?: string | null, subjectId?: string | null) =>
-      filterCoursesForClassAndSubject(courses, levelId, subjectId),
-    [courses]
-  );
-
   useEffect(() => {
     try {
       localStorage.setItem(
@@ -561,7 +507,6 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           friendRequestsReceived,
           blockedUsers,
           recentDuels,
-          pendingUpgrade,
           selectedSubjectId,
           dailyMissions,
         })
@@ -579,7 +524,6 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     friendRequestsReceived,
     blockedUsers,
     recentDuels,
-    pendingUpgrade,
     selectedSubjectId,
     dailyMissions,
   ]);
@@ -732,6 +676,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     violations?: AntiCheatViolation[];
     telemetry?: AnswerTelemetrySample[];
     serverElo?: { eloDelta: number; newElo: number };
+    /** XP déjà créditée par le serveur pour un entraînement. */
+    serverXp?: number | null;
   }) => {
     const {
       subjectId,
@@ -745,6 +691,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       violations = [],
       telemetry = [],
       serverElo,
+      serverXp,
     } = params;
 
     const rawOutcome =
@@ -790,7 +737,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const xpGained =
       integrityReport.status === 'disqualified'
         ? 0
-        : EloCalculator.calculateXpGained(playerScore, outcome);
+        : serverXp ?? EloCalculator.calculateXpGained(playerScore, mode === BattleMode.solo ? BattleOutcome.draw : outcome);
 
     if (profile) {
       const updatedElo = serverElo
@@ -856,24 +803,9 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setRecentDuels((prev) => [newRecord, ...prev.slice(0, 19)]);
 
     if (accountId) {
-      if (serverElo) {
-        // Duel classé clos par le serveur : missions et XP viennent de lui.
-        void refreshDailyMissions();
-        void refreshProfile();
-      } else if (integrityReport.status !== 'disqualified') {
-        // Entraînement : le serveur enregistre l'XP dans ses limites et renvoie le total.
-        void submitTrainingResult({
-          courseId: `${mode}_drill`,
-          subjectId,
-          correct: playerScore,
-          total: totalQuestions,
-        }).then((reward) => {
-          const total = reward?.newTotalXp;
-          if (total != null) {
-            setProfile((prev) => (prev ? { ...prev, totalXp: total } : prev));
-          }
-        });
-      }
+      // Missions et XP viennent du serveur, qui a corrigé la partie.
+      if (serverElo) void refreshDailyMissions();
+      void refreshProfile();
     } else if (integrityReport.status !== 'disqualified') {
       const precisionPercent = Math.round(
         (playerScore / Math.max(1, totalQuestions)) * 100
@@ -1126,26 +1058,6 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setBlockedUsers((prev) => prev.filter((b) => b.id !== userId))
     );
 
-  const submitLevelUpgrade = (params: {
-    targetLevel: string;
-    documentName: string;
-    schoolName: string;
-    annualAverage: number;
-  }) => {
-    if (!profile) return;
-    setPendingUpgrade({
-      id: `REQ-${1000 + Math.floor(Math.random() * 9000)}`,
-      userId: profile.id,
-      currentLevel: profile.levelId,
-      targetLevel: params.targetLevel,
-      documentName: params.documentName,
-      schoolName: params.schoolName || profile.schoolName,
-      annualAverage: params.annualAverage,
-      status: 'pending',
-      submittedAt: new Date().toISOString(),
-    });
-  };
-
   // Merge live Supabase players + active player (never inject room codes or generic duel labels)
   const topPlayers: LeaderboardEntry[] = React.useMemo(() => {
     const map = new Map<string, LeaderboardEntry>();
@@ -1228,13 +1140,9 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         friendRequestsReceived,
         blockedUsers,
         recentDuels,
-        pendingUpgrade,
         topPlayers,
         topSchools,
-        courses,
-        isLoadingCourses,
         isLoadingLeaderboard,
-        getCoursesByClassAndSubject,
         selectedSubjectId,
         setSelectedSubjectId,
         accountId,
@@ -1268,7 +1176,6 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         removeFriend,
         blockUser,
         unblockUser,
-        submitLevelUpgrade,
       }}
     >
       {children}

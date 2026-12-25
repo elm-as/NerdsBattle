@@ -21,7 +21,7 @@ import {
   findSubjectById,
   QuizQuestion,
 } from '../data/curriculum';
-import { selectDatabaseQuestions } from '../data/syllabusRepository';
+import { answerQuiz, startQuiz, type QuizError } from '../data/quizRepository';
 import {
   createOrJoinRankedRoom,
   DuelChannel,
@@ -33,6 +33,7 @@ import {
   submitAnswer,
 } from '../data/onlineDuelRepository';
 import {
+  AcademicLevelRules,
   BattleMode,
   BattleOutcome,
   BattleStatus,
@@ -46,7 +47,6 @@ import {
   createViolationRecord,
   inspectAnswerTelemetry,
   MatchIntegrityReport,
-  scrambleQuestionForArena,
 } from '../logic/antiCheat';
 import { MathText } from '../components/MathText';
 import {
@@ -54,9 +54,11 @@ import {
   AnswerOptions,
   AnswerReview,
   DuelScoreboard,
+  ResultHero,
   QuestionTimer,
 } from '../components/BattleScreens';
 import { StudentAvatar } from '../components/StudentAvatar';
+import { SubjectArt } from '../components/SubjectArt';
 import { CapsuleGem } from '../components/CapsuleGem';
 import { haptic } from '../lib/haptics';
 import { adIsDue, adsLookBlocked, showInterstitialIfReady } from '../lib/ads';
@@ -66,12 +68,17 @@ import {
   RankUpCelebrationModal,
 } from '../components/RankCrest';
 
+const LOAD_ERRORS: Partial<Record<QuizError, { title: string; text: string }>> & Record<'network', { title: string; text: string }> = {
+  network: { title: 'Pas de réseau', text: 'Les questions viennent du serveur. Vérifie ta connexion, puis réessaie.' },
+  no_questions: { title: 'Pas encore de questions', text: 'Ce chapitre n’a pas encore de quiz. Essaie une autre matière.' },
+  too_many: { title: 'Petite pause', text: 'Beaucoup de parties en peu de temps. Réessaie dans quelques minutes.' },
+};
+
 export const BattlePage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const {
     profile,
-    courses,
     recordBattleResult,
     accountId,
     isOnlineAccount,
@@ -85,7 +92,6 @@ export const BattlePage: React.FC = () => {
   const modeParam = searchParams.get('mode') || 'ranked';
   const subjectParam = searchParams.get('subject') || 'maths';
   const courseParam = searchParams.get('course');
-  const autostart = searchParams.get('autostart') === '1';
 
   const mode: BattleMode =
     modeParam === 'solo' ? BattleMode.solo : BattleMode.ranked;
@@ -95,20 +101,15 @@ export const BattlePage: React.FC = () => {
   const playerName = profile?.name ?? 'Élève';
   const playerLevelId = profile?.levelId ?? 'terminale-c';
 
-  const [matchSeed, setMatchSeed] = useState<string>(() => `seed-${Date.now()}`);
-  const [status, setStatus] = useState<BattleStatus>(
-    autostart ? BattleStatus.active : BattleStatus.matching
-  );
-  const [questions, setQuestions] = useState<QuizQuestion[]>(() => {
-    const raw = selectDatabaseQuestions({
-      courses,
-      subjectId: subject.id,
-      levelId: playerLevelId,
-      courseSlug: courseParam,
-      count: 5,
-    });
-    return raw.map((q) => scrambleQuestionForArena(q, `seed-init-${subject.id}`));
-  });
+  const [status, setStatus] = useState<BattleStatus>(BattleStatus.matching);
+  const [questions, setQuestions] = useState<QuizQuestion[]>([]);
+  /** Entraînement et duel contre Delaty : partie tirée et corrigée par le serveur. */
+  const quizSessionRef = useRef<string | null>(null);
+  const quizRequestRef = useRef(0);
+  const quizXpRef = useRef<number | null>(null);
+  const [loadError, setLoadError] = useState<QuizError | null>(null);
+  /** Réponse choisie mais pas arrivée au serveur : à renvoyer telle quelle. */
+  const [unsent, setUnsent] = useState<{ optionIndex: number; sample: AnswerTelemetrySample } | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [playerScore, setPlayerScore] = useState(0);
   const [opponentScore, setOpponentScore] = useState(0);
@@ -146,8 +147,6 @@ export const BattlePage: React.FC = () => {
   const onlineRoomRef = useRef<{ roomId: string; role: 'host' | 'guest'; settled: boolean } | null>(null);
   const channelRef = useRef<DuelChannel | null>(null);
   const opponentAnswersRef = useRef<Map<number, boolean>>(new Map());
-  const opponentFinishedRef = useRef(false);
-  const matchStartedAtRef = useRef(0);
   const currentIndexRef = useRef(0);
   const playerScoreRef = useRef(0);
   const opponentScoreRef = useRef(0);
@@ -162,8 +161,6 @@ export const BattlePage: React.FC = () => {
   const hasRecordedRef = useRef(false);
   const playerEloRef = useRef(playerElo);
   playerEloRef.current = playerElo;
-  const coursesRef = useRef(courses);
-  coursesRef.current = courses;
   const levelRef = useRef(playerLevelId);
   levelRef.current = playerLevelId;
   const profileRef = useRef(profile);
@@ -205,6 +202,7 @@ export const BattlePage: React.FC = () => {
         violations: params.allViolations,
         telemetry: params.allTelemetry,
         serverElo: params.serverElo,
+        serverXp: quizXpRef.current,
       });
       const nextElo = params.serverElo
         ? params.serverElo.newElo
@@ -292,24 +290,38 @@ export const BattlePage: React.FC = () => {
     setOpponentElo(oppElo);
   }, []);
 
+  /** Demande une partie au serveur, puis lance le chrono quand les questions sont là. */
+  const loadQuiz = useCallback(async () => {
+    const request = ++quizRequestRef.current;
+    setLoadError(null);
+    const [res] = await Promise.all([
+      startQuiz({ subjectId: subject.id, levelId: levelRef.current, courseId: courseParam }),
+      new Promise((r) => setTimeout(r, 600)),
+    ]);
+    if (request !== quizRequestRef.current) return;
+    if (!res.ok || res.data.questions.length === 0) {
+      setLoadError(res.ok ? 'no_questions' : res.error);
+      return;
+    }
+    quizSessionRef.current = res.data.sessionId;
+    setQuestions(res.data.questions);
+    resetQuestionClocks();
+    setStatus(BattleStatus.active);
+  }, [subject.id, courseParam, resetQuestionClocks]);
+
   const initMatch = useCallback(() => {
     hasRecordedRef.current = false;
+    quizRequestRef.current += 1;
+    quizSessionRef.current = null;
+    quizXpRef.current = null;
+    setLoadError(null);
+    setUnsent(null);
     channelRef.current?.leave(false);
     channelRef.current = null;
     onlineRoomRef.current = null;
-    const newSeed = `seed-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    setMatchSeed(newSeed);
     const baseElo = playerEloRef.current;
-    const rawQuestions = selectDatabaseQuestions({
-      courses: coursesRef.current,
-      subjectId: subject.id,
-      levelId: levelRef.current,
-      courseSlug: courseParam,
-      count: 5,
-    });
-    const scrambled = rawQuestions.map((q) => scrambleQuestionForArena(q, newSeed));
-
-    setQuestions(scrambled);
+    setQuestions([]);
+    setStatus(BattleStatus.matching);
     setCurrentIndex(0);
     setPlayerScore(0);
     setOpponentScore(0);
@@ -326,7 +338,6 @@ export const BattlePage: React.FC = () => {
     setShowRankUpModal(false);
     resetQuestionClocks();
     opponentAnswersRef.current = new Map();
-    opponentFinishedRef.current = false;
     setAwaitingOpponent(false);
     setVerdictPending(false);
     setMatchNotice(null);
@@ -336,35 +347,23 @@ export const BattlePage: React.FC = () => {
       setOpponentName('Entraînement Solo');
       setOpponentSchool('Programme Officiel');
       setOpponentElo(baseElo);
-      setStatus(BattleStatus.active);
+      void loadQuiz();
       return;
     }
 
     // Compte réel en mode classé : vrai adversaire via le serveur (repli bot si personne).
-    if (mode === BattleMode.ranked && isOnlineAccountRef.current && !autostart) {
+    if (mode === BattleMode.ranked && isOnlineAccountRef.current) {
       setOpponentName('Recherche…');
       setOpponentSchool('');
       setOpponentElo(baseElo);
       setOnlinePhase('searching');
-      setStatus(BattleStatus.matching);
       return;
     }
 
     assignRankedBotOpponent();
 
-    if (autostart) {
-      setStatus(BattleStatus.active);
-    } else {
-      setStatus(BattleStatus.matching);
-    }
-  }, [
-    subject.id,
-    mode,
-    autostart,
-    courseParam,
-    resetQuestionClocks,
-    assignRankedBotOpponent,
-  ]);
+    void loadQuiz();
+  }, [mode, resetQuestionClocks, assignRankedBotOpponent, loadQuiz]);
 
   // Pub éventuelle seulement quand l'élève quitte le résultat, jamais pendant une question.
   const [isShowingAd, setIsShowingAd] = useState(false);
@@ -395,37 +394,10 @@ export const BattlePage: React.FC = () => {
 
   useEffect(() => {
     initMatch();
+    return () => {
+      quizRequestRef.current += 1; // écran quitté : la réponse du serveur ne sert plus
+    };
   }, [initMatch]);
-
-  // Refresh question pool when real Supabase courses finish loading before Q1 is answered
-  useEffect(() => {
-    if (
-      courses.length > 50 &&
-      currentIndex === 0 &&
-      selectedAnswer === null &&
-      onlinePhase === 'offline'
-    ) {
-      const raw = selectDatabaseQuestions({
-        courses,
-        subjectId: subject.id,
-        levelId: playerLevelId,
-        courseSlug: courseParam,
-        count: 5,
-      });
-      setQuestions(raw.map((q) => scrambleQuestionForArena(q, matchSeed)));
-    }
-  }, [courses, subject.id, playerLevelId, courseParam, currentIndex, selectedAnswer, matchSeed, onlinePhase]);
-
-  // Matchmaking transition
-  useEffect(() => {
-    if (status !== BattleStatus.matching || onlinePhase !== 'offline') return;
-    const delay = mode === BattleMode.solo ? 250 : 750;
-    const timer = setTimeout(() => {
-      resetQuestionClocks();
-      setStatus(BattleStatus.active);
-    }, delay);
-    return () => clearTimeout(timer);
-  }, [status, mode, resetQuestionClocks, onlinePhase]);
 
   // Anti-Cheat Guard 1: Tab Switching, Window Blur & DevTools Keyboard Shortcuts
   useEffect(() => {
@@ -528,6 +500,37 @@ export const BattlePage: React.FC = () => {
     [mode, finalizeMatchRecord, questions.length, leaveOnlineRoom]
   );
 
+  /** Entraînement et duel contre Delaty : le serveur corrige, puis on révèle. */
+  const sendQuizAnswer = useCallback(
+    (optionIndex: number, sample: AnswerTelemetrySample) => {
+      const session = quizSessionRef.current;
+      const question = questions[currentIndex];
+      if (!session || !question) return;
+      setVerdictPending(true);
+      setUnsent(null);
+      void answerQuiz(session, currentIndex, optionIndex).then((res) => {
+        if (quizSessionRef.current !== session) return; // partie quittée entre-temps
+        setVerdictPending(false);
+        if (!res.ok) {
+          setUnsent({ optionIndex, sample });
+          return;
+        }
+        const { isCorrect, selectedIndex, correctIndex, explanation, xpGained } = res.data;
+        quizXpRef.current = xpGained;
+        const revealed = { ...question, correctIndex, explanation };
+        setQuestions((prev) => prev.map((q, i) => (i === currentIndex ? revealed : q)));
+        haptic(isCorrect ? 'medium' : 'light');
+        commitAnswer({
+          optionIndex: selectedIndex,
+          isCorrect,
+          question: revealed,
+          sample: { ...sample, chosenIndex: selectedIndex, correct: isCorrect },
+        });
+      });
+    },
+    [questions, currentIndex, commitAnswer]
+  );
+
   const handleSelectAnswer = useCallback(
     (optionIndex: number, isTrustedEvent: boolean = true) => {
       haptic('light');
@@ -535,6 +538,7 @@ export const BattlePage: React.FC = () => {
         status !== BattleStatus.active ||
         isCurrentAnswered ||
         verdictPending ||
+        unsent ||
         awaitingOpponent ||
         !currentQuestion
       ) {
@@ -561,10 +565,14 @@ export const BattlePage: React.FC = () => {
         void submitAnswer(room.roomId, questionIndex, optionIndex).then((verdict) => {
           setVerdictPending(false);
           if (onlineRoomRef.current?.roomId !== room.roomId) return; // duel quitté entre-temps
-          const isCorrect = verdict?.isCorrect ?? false;
+          // Déjà enregistrée : la première tentative était arrivée, le score le confirme.
+          const myScore = verdict && (room.role === 'host' ? verdict.hostScore : verdict.guestScore);
+          const isCorrect = verdict?.duplicate
+            ? Number(myScore) > playerScoreRef.current
+            : verdict?.isCorrect ?? false;
           const revealed: QuizQuestion = {
             ...currentQuestion,
-            correctIndex: verdict ? verdict.correctIndex : -1,
+            correctIndex: verdict?.duplicate && isCorrect ? optionIndex : verdict ? verdict.correctIndex : -1,
             explanation: verdict
               ? verdict.explanation
               : 'Correction indisponible : la connexion au serveur a été perdue.',
@@ -576,13 +584,14 @@ export const BattlePage: React.FC = () => {
         return;
       }
 
-      const isCorrect = optionIndex === currentQuestion.correctIndex;
-      commitAnswer({ optionIndex, isCorrect, question: currentQuestion, sample: makeSample(isCorrect) });
+      sendQuizAnswer(optionIndex, makeSample(false));
     },
     [
       status,
       isCurrentAnswered,
       verdictPending,
+      unsent,
+      sendQuizAnswer,
       awaitingOpponent,
       currentQuestion,
       currentIndex,
@@ -593,7 +602,7 @@ export const BattlePage: React.FC = () => {
 
   // Compte à rebours de 15 secondes par question (en pause pendant la validation serveur)
   useEffect(() => {
-    if (status !== BattleStatus.active || isCurrentAnswered || verdictPending || awaitingOpponent) return;
+    if (status !== BattleStatus.active || isCurrentAnswered || verdictPending || unsent || awaitingOpponent) return;
     if (secondsLeft <= 0) {
       handleSelectAnswer(-1, true);
       return;
@@ -602,7 +611,7 @@ export const BattlePage: React.FC = () => {
       setSecondsLeft((s) => s - 1);
     }, 1000);
     return () => clearTimeout(timer);
-  }, [status, isCurrentAnswered, verdictPending, awaitingOpponent, secondsLeft, handleSelectAnswer]);
+  }, [status, isCurrentAnswered, verdictPending, unsent, awaitingOpponent, secondsLeft, handleSelectAnswer]);
 
   /** Fin d'un duel en ligne : scores et Elo font foi côté serveur. */
   const settleOnlineMatch = useCallback(async () => {
@@ -639,19 +648,6 @@ export const BattlePage: React.FC = () => {
   }, [accountId, finalizeMatchRecord, refreshProfile]);
   const settleRef = useRef(settleOnlineMatch);
   settleRef.current = settleOnlineMatch;
-  const awaitingRef = useRef(awaitingOpponent);
-  awaitingRef.current = awaitingOpponent;
-
-  // Fin de partie en ligne : on attend que l'adversaire termine, au plus le temps maximal
-  // qu'il lui faut encore (15 s de réponse et 10 s de lecture par question).
-  useEffect(() => {
-    if (!awaitingOpponent) return;
-    const worstCaseEnd = matchStartedAtRef.current + questions.length * 25_000;
-    const waitMs = Math.min(150_000, Math.max(25_000, worstCaseEnd - Date.now()));
-    const timer = setTimeout(() => void settleRef.current(), waitMs);
-    return () => clearTimeout(timer);
-  }, [awaitingOpponent, questions.length]);
-
   // Recherche d'un vrai adversaire (compte en ligne, mode classé)
   useEffect(() => {
     if (onlinePhase !== 'searching') return;
@@ -664,7 +660,8 @@ export const BattlePage: React.FC = () => {
       assignRankedBotOpponent();
       setOpponentSchool('Entraînement hors classement');
       setMatchNotice(notice);
-      setOnlinePhase('offline'); // la transition habituelle lance le duel contre le bot
+      setOnlinePhase('offline');
+      void loadQuiz();
     };
 
     // Court délai annulé par le nettoyage : évite une salle en double avec React StrictMode.
@@ -678,16 +675,15 @@ export const BattlePage: React.FC = () => {
         if (room) void forfeitMatch(room.roomId);
         fallbackToBot(
           room
-            ? 'Pas encore de questions en ligne pour cette matière : duel d’entraînement contre un bot.'
-            : 'Serveur de duel indisponible : duel d’entraînement contre un bot.'
+            ? 'Pas encore de duel classé dans cette matière. Delaty joue avec toi, sans Elo.'
+            : 'Les duels classés ne répondent pas. Delaty joue avec toi, sans Elo.'
         );
         return;
       }
 
       onlineRoomRef.current = { roomId: room.roomId, role: room.role, settled: false };
       opponentAnswersRef.current = new Map();
-      opponentFinishedRef.current = false;
-      setQuestions(room.questions);
+        setQuestions(room.questions);
 
       const startAgainst = (opp: OnlineOpponent) => {
         if (started) return;
@@ -698,7 +694,6 @@ export const BattlePage: React.FC = () => {
         setOpponentElo(opp.elo);
         setOpponentSchool(`Ligue ${EloCalculator.formatFullRank(opp.elo)}`);
         setMatchNotice(null);
-        matchStartedAtRef.current = Date.now();
         setOnlinePhase('online');
         resetQuestionClocks();
         setStatus(BattleStatus.active);
@@ -719,12 +714,7 @@ export const BattlePage: React.FC = () => {
             if (correct) setOpponentScore((s) => s + 1);
             if (questionIndex === currentIndexRef.current) setOpponentAnsweredCurrent(true);
           },
-          onOpponentFinished: () => {
-            opponentFinishedRef.current = true;
-            if (awaitingRef.current) void settleRef.current();
-          },
           onOpponentLeft: () => {
-            opponentFinishedRef.current = true;
             setLatestAlert('Ton adversaire a quitté le duel.');
             void settleRef.current();
           },
@@ -738,7 +728,7 @@ export const BattlePage: React.FC = () => {
         return;
       }
 
-      setMatchNotice('Salle ouverte : en attente d’un élève de ton niveau…');
+      setMatchNotice('On attend un élève de ta classe…');
       // Secours au temps réel : relecture de la salle toutes les 2 s.
       hostPollTimer = setInterval(() => {
         void fetchRoomGuest(room.roomId).then((guest) => {
@@ -759,7 +749,7 @@ export const BattlePage: React.FC = () => {
         channelRef.current = null;
         onlineRoomRef.current = null;
         void forfeitMatch(room.roomId); // annule la salle restée en attente
-        fallbackToBot('Aucun élève disponible pour le moment : duel d’entraînement contre un bot (hors classement).');
+        fallbackToBot('Personne de ta classe n’est libre. Delaty joue avec toi, sans Elo.');
       }, 15000);
     }, 60);
 
@@ -771,7 +761,7 @@ export const BattlePage: React.FC = () => {
         if (hostPollTimer) clearInterval(hostPollTimer);
       }
     };
-  }, [onlinePhase, subject.id, accountId, assignRankedBotOpponent, resetQuestionClocks]);
+  }, [onlinePhase, subject.id, accountId, assignRankedBotOpponent, resetQuestionClocks, loadQuiz]);
 
   // Quitter la page pendant un duel en ligne non terminé = forfait (salle en attente : annulée).
   useEffect(
@@ -805,7 +795,8 @@ export const BattlePage: React.FC = () => {
       if (isOnlineMatch) {
         channelRef.current?.announceFinished();
         setAwaitingOpponent(true);
-        if (opponentFinishedRef.current) void settleRef.current();
+        // Le serveur dit quand l'adversaire a fini : pas besoin du temps réel pour conclure.
+        void settleRef.current();
         return;
       }
       finalizeMatchRecord({
@@ -857,28 +848,51 @@ export const BattlePage: React.FC = () => {
   const totalStrikes = violations.reduce((sum, v) => sum + v.strikeWeight, 0);
   const liveIntegrityPercent = Math.max(0, 100 - totalStrikes * 28);
 
+  if (status === BattleStatus.matching && loadError) {
+    const copy = LOAD_ERRORS[loadError] ?? LOAD_ERRORS.network;
+    return (
+      <div className="min-h-[80vh] flex flex-col items-center justify-center text-center px-6 gap-5">
+        <Delaty size={170} pose="cherche" />
+        <div className="space-y-2">
+          <h1 className="font-display font-extrabold text-3xl leading-tight">{copy.title}</h1>
+          <p className="text-muted max-w-xs mx-auto">{copy.text}</p>
+        </div>
+        <div className="w-full max-w-xs space-y-2.5">
+          <button type="button" onClick={() => void loadQuiz()} className="nb-btn nb-btn-primary w-full">
+            <RotateCcw className="w-4 h-4" /> Réessayer
+          </button>
+          <button type="button" onClick={() => navigate('/')} className="nb-btn nb-btn-ghost w-full">Accueil</button>
+        </div>
+      </div>
+    );
+  }
+
   if (status === BattleStatus.matching) {
+    const searching = onlinePhase === 'searching';
     return (
       <div className="min-h-[80vh] flex flex-col items-center justify-center text-center px-6 gap-8">
-        <div className="relative w-48 h-48 flex items-center justify-center">
-          <span className="absolute inset-0 rounded-full bg-brand-soft animate-ping opacity-60" />
-          <span className="absolute inset-6 rounded-full bg-brand-soft" />
-          <div className="relative nb-float"><Delaty size={112} /></div>
+        <div className="relative w-56 h-56 flex items-center justify-center">
+          {searching && <span className="absolute inset-0 rounded-full bg-lemon animate-ping opacity-40" />}
+          <span className="absolute inset-5 rounded-full bg-lemon" />
+          <div className="relative nb-float"><Delaty size={184} pose={searching ? 'cherche' : mode === BattleMode.solo ? 'lit' : 'defie'} /></div>
         </div>
-        <div className="space-y-2">
-          <span className="inline-block px-3 py-1 rounded-full bg-white text-brand text-xs font-bold">
-            {subject.shortName} · 5 questions
+        <div className="space-y-3">
+          <span className="inline-flex items-center gap-2 pl-2 pr-4 h-11 rounded-full bg-white font-bold">
+            <SubjectArt subjectId={subject.id} size={32} /> {subject.shortName}
           </span>
-          <h1 className="font-display text-3xl font-extrabold leading-tight">
-            Delaty te cherche
-            <br />
-            un adversaire
+          <h1 className="font-display text-3xl font-extrabold leading-tight text-balance">
+            {searching
+              ? 'Delaty te cherche un adversaire'
+              : mode === BattleMode.solo
+              ? 'Delaty prépare tes questions'
+              : 'Delaty relève le défi'}
           </h1>
-          <p className="text-sm text-muted tabular-nums">
-            Autour de {playerElo} Elo
-            {onlinePhase === 'searching' ? ', réponses vérifiées par le serveur' : ''}
-          </p>
-          {matchNotice && <p className="text-sm font-semibold text-ink pt-1">{matchNotice}</p>}
+          {searching && (
+            <p className="text-sm text-muted">
+              {AcademicLevelRules.formatLevelName(playerLevelId)}, au plus près de {playerElo} Elo
+            </p>
+          )}
+          {matchNotice && <p role="status" className="text-sm font-semibold text-ink max-w-xs mx-auto">{matchNotice}</p>}
         </div>
         <button type="button" onClick={() => navigate('/')} className="nb-btn nb-btn-ghost px-8">
           Annuler
@@ -918,7 +932,7 @@ export const BattlePage: React.FC = () => {
     const isDisqualified = integrityReport?.status === 'disqualified';
     const heroLine =
       mode === BattleMode.solo
-        ? `${playerScore} bonne${playerScore > 1 ? 's' : ''} réponse${playerScore > 1 ? 's' : ''} sur ${questions.length}`
+        ? `${playerScore} bonne${playerScore > 1 ? 's' : ''} réponse${playerScore > 1 ? 's' : ''} sur ${questions.length}.`
         : isDisqualified
         ? 'Trop d’alertes anti-triche : le duel est perdu.'
         : outcome === BattleOutcome.victory
@@ -936,15 +950,18 @@ export const BattlePage: React.FC = () => {
         : playedOnline
         ? 'Duel classé en ligne'
         : isTrainingForAccount
-        ? 'Contre un bot · sans Elo'
+        ? 'Contre Delaty, sans Elo'
         : 'Duel classé';
 
     const capsuleReady = retention.duelsToday >= 3 && !retention.chestClaimedToday;
-    const heroBg = isDisqualified || outcome === BattleOutcome.defeat
-      ? 'bg-ink'
-      : outcome === BattleOutcome.victory
-      ? 'bg-brand'
-      : 'bg-ink';
+    const resultKind =
+      mode === BattleMode.solo
+        ? playerScore >= 4 ? 'win' : 'solo'
+        : isDisqualified || outcome === BattleOutcome.defeat
+        ? 'loss'
+        : outcome === BattleOutcome.victory
+        ? 'win'
+        : 'draw';
     const bigTitle = isDisqualified
       ? 'Disqualifié'
       : mode === BattleMode.solo
@@ -960,33 +977,31 @@ export const BattlePage: React.FC = () => {
 
     return (
       <div className="max-w-xl mx-auto space-y-4 pb-4 nb-rise">
-        <section
-          aria-label="Résultat du duel"
-          className={`rounded-[32px] ${heroBg} text-white px-6 pt-8 pb-6 text-center space-y-4`}
+        <ResultHero
+          kind={resultKind}
+          label="Résultat du duel"
+          eyebrow={`${mode === BattleMode.solo ? matchKindLabel : `Contre ${opponentName}`} · ${subject.shortName}`}
+          title={bigTitle}
         >
-          <div className="text-sm text-white/70">
-            {mode === BattleMode.solo ? matchKindLabel : `Contre ${opponentName}`} · {subject.shortName}
-          </div>
-          <h1 className="font-display text-6xl font-extrabold leading-none nb-pop">{bigTitle}</h1>
           {mode !== BattleMode.solo && (
-            <div className="font-mono text-xl">{playerScore} – {opponentScore}</div>
+            <div className="font-mono text-xl">{playerScore} à {opponentScore}</div>
           )}
-          <button
-            type="button"
-            onClick={() => setShowRankUpModal(true)}
-            aria-label="Voir l’évolution de ton rang"
-            className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-white text-ink font-mono text-lg cursor-pointer active:scale-95 transition-transform"
-          >
-            {prevElo} → <b className={eloDelta < 0 ? 'text-coral-ink' : 'text-brand'}>{newElo}</b>
-          </button>
-          <p className="text-base text-white/85 max-w-xs mx-auto leading-relaxed">
+          {eloDelta !== 0 && (
+            <button
+              type="button"
+              onClick={() => setShowRankUpModal(true)}
+              aria-label="Voir l’évolution de ton rang"
+              className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-white text-ink font-mono text-lg cursor-pointer active:scale-95 transition-transform"
+            >
+              {prevElo} → <b className={eloDelta < 0 ? 'text-coral-ink' : 'text-brand'}>{newElo}</b>
+            </button>
+          )}
+          <p className="text-base opacity-90 max-w-xs mx-auto leading-relaxed">
             {heroLine}
             {avgSeconds && !isDisqualified && ` ${avgSeconds} s par réponse en moyenne.`}
           </p>
-          {isTrainingForAccount && (
-            <p className="text-xs text-white/60">{matchKindLabel}</p>
-          )}
-        </section>
+          {isTrainingForAccount && <p className="text-sm opacity-75">{matchKindLabel}</p>}
+        </ResultHero>
 
         <RankUpCelebrationModal
           isOpen={showRankUpModal}
@@ -1164,7 +1179,7 @@ export const BattlePage: React.FC = () => {
           <QuestionTimer
             secondsLeft={secondsLeft}
             total={15}
-            frozen={isCurrentAnswered || verdictPending || awaitingOpponent}
+            frozen={isCurrentAnswered || verdictPending || unsent !== null || awaitingOpponent}
           />
         </div>
 
@@ -1177,7 +1192,7 @@ export const BattlePage: React.FC = () => {
           <AnswerOptions
             question={currentQuestion}
             selected={selectedAnswer}
-            pending={verdictPending}
+            pending={verdictPending || unsent !== null}
             onSelect={handleSelectAnswer}
           />
         </div>
@@ -1185,7 +1200,16 @@ export const BattlePage: React.FC = () => {
         {verdictPending && (
           <div className="px-4 sm:px-6 pb-5 flex items-center gap-2 text-sm font-semibold text-muted">
             <Loader2 className="w-4 h-4 animate-spin text-brand" aria-hidden />
-            Vérification de ta réponse par le serveur…
+            Vérification de ta réponse…
+          </div>
+        )}
+
+        {unsent && (
+          <div role="alert" className="px-4 sm:px-6 pb-5 space-y-3">
+            <p className="text-sm font-semibold text-coral-ink">Ta réponse n’est pas partie. Vérifie ton réseau : le chrono est arrêté.</p>
+            <button type="button" onClick={() => sendQuizAnswer(unsent.optionIndex, unsent.sample)} className="nb-btn nb-btn-ink w-full">
+              <RotateCcw className="w-4 h-4" /> Renvoyer ma réponse
+            </button>
           </div>
         )}
 
@@ -1227,7 +1251,7 @@ export const BattlePage: React.FC = () => {
           <ul className="space-y-2">
             {[
               ['Tu restes sur l’écran', 'Changer d’onglet pendant une question compte comme une alerte.'],
-              ['Réponses mélangées', 'Chaque joueur voit les réponses dans un ordre différent.'],
+              ['Réponses mélangées', 'Les choix changent de place à chaque partie, et la bonne réponse reste sur le serveur jusqu’à la tienne.'],
               ['Rythme naturel', 'Les réponses trop rapides ou automatiques sont repérées.'],
             ].map(([title, desc]) => (
               <li key={title} className="flex gap-3 p-3.5 rounded-2xl bg-paper">

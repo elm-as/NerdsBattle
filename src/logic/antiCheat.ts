@@ -1,4 +1,3 @@
-import { QuizQuestion } from '../data/curriculum';
 import { BattleMode, BattleOutcome, MAX_DELTA, MIN_LOSS_DELTA } from './elo';
 
 export enum AntiCheatViolationType {
@@ -115,7 +114,7 @@ const VIOLATION_META: Record<
 };
 
 /**
- * Deterministic 32-bit FNV-1a hash used for option scrambling and cryptographic-grade match audit tokens.
+ * Deterministic 32-bit FNV-1a hash used for match audit tokens.
  */
 export function computeFnv1aHex(input: string): string {
   let hash = 0x811c9dc5;
@@ -124,42 +123,6 @@ export function computeFnv1aHex(input: string): string {
     hash = Math.imul(hash, 0x01000193);
   }
   return (hash >>> 0).toString(16).toUpperCase().padStart(8, '0');
-}
-
-/**
- * Scrambles a question's options deterministically per match seed so static answer keys
- * or DOM option-index scrapers cannot predict the correct option position.
- */
-export function scrambleQuestionForArena(
-  question: QuizQuestion,
-  matchSeed: string
-): QuizQuestion {
-  if (!question.options || question.options.length <= 1) {
-    return question;
-  }
-
-  const indexed = question.options.map((text, originalIdx) => ({
-    text,
-    originalIdx,
-    weight: parseInt(
-      computeFnv1aHex(`${matchSeed}:${question.id}:${originalIdx}`),
-      16
-    ),
-  }));
-
-  indexed.sort((a, b) => a.weight - b.weight);
-
-  const newOptions = indexed.map((item) => item.text);
-  const newCorrectIndex = Math.max(
-    0,
-    indexed.findIndex((item) => item.originalIdx === question.correctIndex)
-  );
-
-  return {
-    ...question,
-    options: newOptions,
-    correctIndex: newCorrectIndex,
-  };
 }
 
 export function createViolationRecord(
