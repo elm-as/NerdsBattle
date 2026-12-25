@@ -15,6 +15,8 @@ Ce dossier versionne les migrations SQL de sécurité, anti-triche, matchmaking 
 | `007_close_flutter_functions.sql` | fonctions de l'ancienne app Flutter fermées à l'API |
 | `015_challenge_links.sql` | défi par lien, jouable sans compte ; suivi hebdomadaire dans la vue `challenge_funnel` |
 | `016_lock_game_rooms.sql` | salles de duel en lecture seule pour l'app : un joueur ne peut plus écrire son score |
+| `017_server_quiz_and_fair_matchmaking.sql` | quiz corrigés par le serveur, choix mélangés, duel classé entre élèves de la même classe et série, au plus près de l'Elo |
+| `018_close_course_answers.sql` | bonnes réponses illisibles par l'API ; à appliquer après la mise en ligne du site qui utilise la 017 |
 
 Depuis 004, une nouvelle fonction n'est plus appelable par l'app par défaut : chaque migration doit faire `GRANT EXECUTE ... TO authenticated` pour les fonctions que l'app utilise.
 
