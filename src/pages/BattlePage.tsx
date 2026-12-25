@@ -51,6 +51,7 @@ import {
 import { MathText } from '../components/MathText';
 import {
   AnswerFeedback,
+  AnswerOptions,
   AnswerReview,
   DuelScoreboard,
   QuestionTimer,
@@ -84,16 +85,10 @@ export const BattlePage: React.FC = () => {
   const modeParam = searchParams.get('mode') || 'ranked';
   const subjectParam = searchParams.get('subject') || 'maths';
   const courseParam = searchParams.get('course');
-  const roomParam = searchParams.get('room');
-  const friendParam = searchParams.get('friend');
   const autostart = searchParams.get('autostart') === '1';
 
   const mode: BattleMode =
-    modeParam === 'solo'
-      ? BattleMode.solo
-      : modeParam === 'friend'
-      ? BattleMode.friend
-      : BattleMode.ranked;
+    modeParam === 'solo' ? BattleMode.solo : BattleMode.ranked;
 
   const subject = findSubjectById(subjectParam);
   const playerElo = profile?.elo ?? EloCalculator.initialElo;
@@ -143,7 +138,7 @@ export const BattlePage: React.FC = () => {
   const [showQuitConfirm, setShowQuitConfirm] = useState(false);
 
   // Duel classé en ligne : le serveur est l'arbitre.
-  // searching : recherche d'une salle ; online : duel réel ; offline : bot / solo / ami
+  // searching : recherche d'une salle ; online : duel réel ; offline : bot / solo
   const [onlinePhase, setOnlinePhase] = useState<'offline' | 'searching' | 'online'>('offline');
   const [matchNotice, setMatchNotice] = useState<string | null>(null);
   const [verdictPending, setVerdictPending] = useState(false);
@@ -355,14 +350,7 @@ export const BattlePage: React.FC = () => {
       return;
     }
 
-    if (mode === BattleMode.friend) {
-      const gap = Math.floor(Math.random() * 120) - 60;
-      setOpponentName(friendParam?.trim() || 'Camarade invité');
-      setOpponentSchool(roomParam ? `Salon ${roomParam}` : 'Salon privé');
-      setOpponentElo(Math.max(EloCalculator.minElo, baseElo + gap));
-    } else {
-      assignRankedBotOpponent();
-    }
+    assignRankedBotOpponent();
 
     if (autostart) {
       setStatus(BattleStatus.active);
@@ -372,8 +360,6 @@ export const BattlePage: React.FC = () => {
   }, [
     subject.id,
     mode,
-    roomParam,
-    friendParam,
     autostart,
     courseParam,
     resetQuestionClocks,
@@ -950,9 +936,7 @@ export const BattlePage: React.FC = () => {
         : playedOnline
         ? 'Duel classé en ligne'
         : isTrainingForAccount
-        ? mode === BattleMode.friend
-          ? 'Duel entre amis · sans Elo'
-          : 'Contre un bot · sans Elo'
+        ? 'Contre un bot · sans Elo'
         : 'Duel classé';
 
     const capsuleReady = retention.duelsToday >= 3 && !retention.chestClaimedToday;
@@ -1190,53 +1174,12 @@ export const BattlePage: React.FC = () => {
             <MathText text={currentQuestion.prompt} />
           </div>
 
-          <div className="space-y-2.5">
-            {currentQuestion.options.map((optionText, idx) => {
-              const letter = String.fromCharCode(65 + idx);
-              const isSelected = selectedAnswer === idx;
-              const isRightOption = currentQuestion.correctIndex === idx;
-
-              let cardClasses =
-                'bg-paper border-paper text-ink hover:border-brand/30 active:scale-[0.98]';
-              if (isCurrentAnswered) {
-                if (isRightOption) {
-                  cardClasses =
-                    'bg-ok/10 border-ok text-ok font-semibold nb-pop';
-                } else if (isSelected) {
-                  cardClasses =
-                    'bg-coral/15 border-coral-ink text-coral-ink';
-                } else {
-                  cardClasses =
-                    'bg-paper border-paper text-muted opacity-70';
-                }
-              }
-
-              return (
-                <button
-                  key={`${currentQuestion.id}-${idx}`}
-                  type="button"
-                  data-testid={`battle-option-${idx}`}
-                  disabled={isCurrentAnswered || verdictPending}
-                  aria-busy={verdictPending && selectedAnswer === null ? true : undefined}
-                  onClick={(e) => handleSelectAnswer(idx, e.nativeEvent.isTrusted)}
-                  className={`w-full min-h-[60px] flex items-center gap-3.5 px-4 py-3 rounded-[18px] border-2 text-left text-base font-medium transition-all cursor-pointer disabled:cursor-default ${cardClasses}`}
-                >
-                  <span className="w-8 h-8 rounded-full bg-white font-display text-sm font-extrabold text-muted flex items-center justify-center shrink-0">
-                    {letter}
-                  </span>
-                  <span className="flex-1">
-                    <MathText text={optionText} />
-                  </span>
-                  {isCurrentAnswered && isRightOption && (
-                    <CheckCircle2 className="w-5 h-5 text-ok shrink-0" />
-                  )}
-                  {isCurrentAnswered && isSelected && !isRightOption && (
-                    <XCircle className="w-5 h-5 text-coral-ink shrink-0" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
+          <AnswerOptions
+            question={currentQuestion}
+            selected={selectedAnswer}
+            pending={verdictPending}
+            onSelect={handleSelectAnswer}
+          />
         </div>
 
         {verdictPending && (

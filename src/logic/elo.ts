@@ -457,11 +457,16 @@ export function resolveRouteRedirect(params: {
     return slug.length === 0 ? '/courses' : `/courses/${slug}`;
   }
 
+  // Lien reçu d'un ami : on joue tout de suite, sans compte ni configuration.
+  if (pathname.startsWith('/defi/')) return null;
+
   if (isAuthenticated) {
     if (!isProfileCompleted) {
       if (pathname === '/onboarding') return null;
+      // Compte existant sur un nouveau téléphone, ou inscription : pas de détour par la configuration.
+      if (pathname === '/sign-in' && isGuest) return null;
       const candidateNext =
-        nextParam ?? (pathname !== '/' && pathname !== '/sign-in' ? fullUri : null);
+        nextParam ?? (fullUri !== '/' && pathname !== '/sign-in' ? fullUri : null);
       if (candidateNext && candidateNext.length > 0) {
         return `/onboarding?next=${encodeURIComponent(candidateNext)}`;
       }

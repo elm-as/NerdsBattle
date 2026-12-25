@@ -20,7 +20,7 @@ NerdsBattle te met face à un élève de ton niveau : 5 questions de ton program
 • Adversaires choisis selon ton Elo : tu affrontes des élèves de ton niveau, pas des champions imbattables.
 • 5 questions, 15 secondes chacune : une partie dure deux minutes.
 • Entraînement solo sans risque pour ton Elo.
-• Défie un ami avec un code de salon.
+• Défie un ami par lien : il joue les mêmes questions quand il veut, sans créer de compte.
 
 📚 TON PROGRAMME, PAS UN AUTRE
 • Plus de 900 fiches de cours et 10 000 questions, de la 6e à la Terminale (séries A, C et D).

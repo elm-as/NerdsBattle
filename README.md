@@ -7,7 +7,7 @@ Application web éducative et compétitive (inspirée de l'architecture tactique
 - **Arène Tactique (Style Chess.com)** :
   - **Duel Classé 1v1** : Matchmaking temps réel par classe et matière, pendule numérique (`JetBrains Mono tabular-nums`) et calcul Elo officiel (`K = 32`).
   - **Entraînement Solo** : Série rapide de 5 questions officielles avec explications détaillées et formules mathématiques **KaTeX**.
-  - **Défi Entre Amis** : Création et partage de codes de salon privé à 6 caractères.
+  - **Défi Entre Amis** : Défi par lien (`/defi/CODE`) : l'élève joue 5 questions, ses amis jouent les mêmes quand ils veulent, sans compte.
   - **Problème Tactique du Jour** : Exercice interactif directement jouable depuis le tableau de bord.
 - **Bibliothèque de Fiches de Cours (`/courses`)** :
   - Synthèses officielles du programme (Mathématiques, Physique-Chimie, SVT, Français, Philosophie, Histoire-Géo, Anglais).

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 
 export const CONTACT_EMAIL = 'elmastresoroulobo@gmail.com';
-const UPDATED_AT = '15 décembre 2026';
+const UPDATED_AT = '25 décembre 2026';
 
 export const Section: React.FC<{ id?: string; title: string; children: React.ReactNode }> = ({ id, title, children }) => (
   <section id={id} className="space-y-2.5 scroll-mt-6">
@@ -50,7 +50,8 @@ export const PrivacyPage: React.FC = () => (
     </Section>
 
     <Section title="Les données que l’on collecte">
-      <p><b>Sans compte (mode invité)</b>, tout reste sur ton téléphone : rien n’est envoyé à nos serveurs, sauf le chargement des cours et du classement.</p>
+      <p><b>Sans compte (mode invité)</b>, tout reste sur ton téléphone : rien n’est envoyé à nos serveurs, sauf le chargement des cours et du classement, et les défis reçus par lien.</p>
+      <p><b>Si tu relèves un défi par lien sans compte</b>, on enregistre le prénom que tu écris, tes réponses et ton score. Toute personne qui a le lien voit ce prénom et ce score. Le prénom est effacé automatiquement au plus tôt 60 jours après ta partie. Tu peux écrire un pseudo.</p>
       <p><b>Avec un compte</b>, on enregistre :</p>
       <List
         items={[

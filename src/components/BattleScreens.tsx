@@ -172,6 +172,56 @@ export function QuestionTimer({
   );
 }
 
+export function AnswerOptions({
+  question,
+  selected,
+  pending,
+  onSelect,
+}: {
+  question: QuizQuestion;
+  /** `null` tant que l'élève n'a pas répondu, -1 si le temps est écoulé. */
+  selected: number | null;
+  pending: boolean;
+  onSelect: (index: number, isTrustedEvent: boolean) => void;
+}) {
+  const answered = selected !== null;
+  return (
+    <div className="space-y-2.5">
+      {question.options.map((text, idx) => {
+        const isSelected = selected === idx;
+        const isRight = question.correctIndex === idx;
+        const tone = !answered
+          ? 'bg-paper border-paper text-ink hover:border-brand/30 active:scale-[0.98]'
+          : isRight
+          ? 'bg-ok/10 border-ok text-ok font-semibold nb-pop'
+          : isSelected
+          ? 'bg-coral/15 border-coral-ink text-coral-ink'
+          : 'bg-paper border-paper text-muted opacity-70';
+        return (
+          <button
+            key={`${question.id}-${idx}`}
+            type="button"
+            data-testid={`battle-option-${idx}`}
+            disabled={answered || pending}
+            aria-busy={pending && !answered ? true : undefined}
+            onClick={(e) => onSelect(idx, e.nativeEvent.isTrusted)}
+            className={`w-full min-h-[60px] flex items-center gap-3.5 px-4 py-3 rounded-[18px] border-2 text-left text-base font-medium transition-all cursor-pointer disabled:cursor-default ${tone}`}
+          >
+            <span className="w-8 h-8 rounded-full bg-white font-display text-sm font-extrabold text-muted flex items-center justify-center shrink-0">
+              {String.fromCharCode(65 + idx)}
+            </span>
+            <span className="flex-1">
+              <MathText text={text} />
+            </span>
+            {answered && isRight && <CheckCircle2 className="w-5 h-5 text-ok shrink-0" />}
+            {answered && isSelected && !isRight && <XCircle className="w-5 h-5 text-coral-ink shrink-0" />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function AnswerFeedback({
   question,
   chosenIndex,

@@ -12,6 +12,7 @@ import { getSupabase, hasPendingAuthRedirect } from './lib/supabaseClient';
 import { AppShell } from './components/AppShell';
 import { HomePage } from './pages/HomePage';
 import { BattlePage } from './pages/BattlePage';
+import { ChallengePage } from './pages/ChallengePage';
 import { CoursesPage } from './pages/CoursesPage';
 import { CourseDetailPage } from './pages/CourseDetailPage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
@@ -57,6 +58,7 @@ export const App: React.FC = () => {
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/battle" element={<BattlePage />} />
+              <Route path="/defi/:code" element={<ChallengePage />} />
               <Route path="/courses" element={<CoursesPage />} />
               <Route path="/courses/:slug" element={<CourseDetailPage />} />
               <Route path="/leaderboard" element={<LeaderboardPage />} />

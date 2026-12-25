@@ -32,7 +32,6 @@ export const SignInPage: React.FC = () => {
     sendPasswordReset,
     updatePassword,
     isOnlineAccount,
-    profile,
   } = useAppState();
 
   const modeParam = searchParams.get('mode');
@@ -74,11 +73,15 @@ export const SignInPage: React.FC = () => {
     }
 
     setBusy(true);
+    // Connecté : App.tsx redirige dès que le profil du compte est chargé. Partir avant ferait
+    // passer l'élève par la configuration et perdrait sa destination.
+    let leaving = false;
     try {
       if (mode === 'signin') {
         const res = await signInWithEmail(email, password);
         if (!res.ok) return setError(res.error);
-        navigate(nextPath, { replace: true });
+        leaving = true;
+        if (modeParam === 'reset') navigate(`/sign-in?next=${encodeURIComponent(nextPath)}`, { replace: true });
       } else if (mode === 'signup') {
         const res = await signUpWithEmail(name, email, password);
         if (!res.ok) return setError(res.error);
@@ -90,9 +93,7 @@ export const SignInPage: React.FC = () => {
           setPassword('');
           return;
         }
-        // Profil déjà rempli en invité : il part dans le compte, inutile de tout redemander.
-        if (profile?.isProfileCompleted) navigate(nextPath, { replace: true });
-        else navigate(`/onboarding?next=${encodeURIComponent(nextPath)}`, { replace: true });
+        leaving = true;
       } else if (mode === 'forgot') {
         const res = await sendPasswordReset(email);
         if (!res.ok) return setError(res.error);
@@ -104,7 +105,9 @@ export const SignInPage: React.FC = () => {
         navigate(nextPath, { replace: true });
       }
     } finally {
-      setBusy(false);
+      // En partance, le bouton reste occupé ; il se libère si le profil n'arrive pas.
+      if (leaving) setTimeout(() => setBusy(false), 8000);
+      else setBusy(false);
     }
   };
 
@@ -453,6 +456,15 @@ export const OnboardingPage: React.FC = () => {
         {step < TOTAL - 1 ? 'Continuer' : 'C’est parti'}
         <ArrowRight className="w-5 h-5" />
       </button>
+      {step === 0 && !isOnlineAccount && (
+        <button
+          type="button"
+          onClick={() => navigate(`/sign-in?next=${encodeURIComponent(nextPath)}`)}
+          className="h-11 -mt-3 font-bold text-brand cursor-pointer"
+        >
+          J’ai déjà un compte
+        </button>
+      )}
     </div>
   );
 };

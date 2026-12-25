@@ -13,6 +13,8 @@ Ce dossier versionne les migrations SQL de sécurité, anti-triche, matchmaking 
 | `005_search_path_and_leaderboard_view.sql` | chemin de recherche fixe sur toutes les fonctions, vue `leaderboard` lue avec les droits du lecteur |
 | `006_solo_xp_and_daily_chest.sql` | XP d'entraînement plafonnée (20 parties par jour, 20 s entre deux), coffre du jour à 75 XP fixes après 3 parties |
 | `007_close_flutter_functions.sql` | fonctions de l'ancienne app Flutter fermées à l'API |
+| `015_challenge_links.sql` | défi par lien, jouable sans compte ; suivi hebdomadaire dans la vue `challenge_funnel` |
+| `016_lock_game_rooms.sql` | salles de duel en lecture seule pour l'app : un joueur ne peut plus écrire son score |
 
 Depuis 004, une nouvelle fonction n'est plus appelable par l'app par défaut : chaque migration doit faire `GRANT EXECUTE ... TO authenticated` pour les fonctions que l'app utilise.
 

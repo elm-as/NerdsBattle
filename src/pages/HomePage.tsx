@@ -68,6 +68,12 @@ export const HomePage: React.FC = () => {
       params.delete('capsule');
       setParams(params, { replace: true });
     }
+    // Arrivée après un défi ou la création du compte : on propose de lancer le sien.
+    if (params.get('defi') === '1') {
+      setFriendOpen(true);
+      params.delete('defi');
+      setParams(params, { replace: true });
+    }
   }, [params, setParams]);
 
   const levelId = profile?.levelId ?? 'terminale-c';

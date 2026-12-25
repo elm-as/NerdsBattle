@@ -5,10 +5,12 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Check, Copy, Share2, X } from 'lucide-react';
+import { Check, Loader2, X } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
 import { findSubjectById } from '../data/curriculum';
 import { saveServerStreakGoal } from '../data/authRepository';
+import { createChallenge, type ChallengeError } from '../data/challengeRepository';
+import { parseChallengeCode } from '../logic/challenge';
 import { haptic } from '../lib/haptics';
 import {
   STREAK_GOALS,
@@ -86,6 +88,13 @@ export const BottomSheet: React.FC<{
 // Défier un ami
 // ---------------------------------------------------------------------------
 
+const CREATE_ERRORS: Partial<Record<ChallengeError, string>> = {
+  no_questions: 'Pas encore assez de questions dans cette matière. Choisis-en une autre.',
+  too_many: 'Tu as déjà lancé 30 défis aujourd’hui. Reviens demain.',
+  login_required: 'Ta session a expiré. Reconnecte-toi, puis relance ton défi.',
+  banned: 'Ton compte est suspendu : tu ne peux pas lancer de défi.',
+};
+
 export const FriendRoomModal: React.FC<{
   isOpen: boolean;
   onClose: () => void;
@@ -93,70 +102,69 @@ export const FriendRoomModal: React.FC<{
   friendName?: string;
 }> = ({ isOpen, onClose, subjectId, friendName }) => {
   const navigate = useNavigate();
-  const [code] = useState(() => `NB-${1000 + Math.floor(Math.random() * 9000)}`);
+  const { isOnlineAccount, profile } = useAppState();
   const [joinCode, setJoinCode] = useState('');
-  const [copied, setCopied] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const subject = findSubjectById(subjectId);
 
-  const copy = () => {
-    navigator.clipboard?.writeText(code).catch(() => {});
-    haptic('light');
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const share = async () => {
-    const text = `Viens me défier sur NerdsBattle avec le code ${code}`;
-    if (navigator.share) {
-      await navigator.share({ text }).catch(() => {});
-    } else {
-      copy();
-    }
-  };
-
-  const start = () => {
+  const create = async () => {
     haptic('medium');
+    if (!isOnlineAccount) {
+      onClose();
+      navigate(`/sign-in?mode=signup&next=${encodeURIComponent('/?defi=1')}`);
+      return;
+    }
+    setBusy(true);
+    setCreateError(null);
+    const res = await createChallenge(subject.id, profile?.levelId ?? 'terminale-c');
+    setBusy(false);
+    if (!res.ok) {
+      setCreateError(CREATE_ERRORS[res.error] ?? 'Connexion perdue. Vérifie ton réseau, puis réessaie.');
+      return;
+    }
     onClose();
-    const friendQuery = friendName ? `&friend=${encodeURIComponent(friendName)}` : '';
-    navigate(`/battle?mode=friend&room=${code}&subject=${subject.id}${friendQuery}`);
+    navigate(`/defi/${res.data}`, { state: { autoplay: true } });
   };
 
   const join = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleaned = joinCode.trim().toUpperCase();
-    if (cleaned.length < 3) {
-      setJoinError('Le code ressemble à NB-4821. Demande-le à ton ami.');
+    const code = parseChallengeCode(joinCode);
+    if (!code) {
+      setJoinError('Un code compte 6 lettres et chiffres, par exemple AWK472. Tu peux aussi coller le lien.');
       return;
     }
     haptic('medium');
     onClose();
-    navigate(`/battle?mode=friend&room=${encodeURIComponent(cleaned)}&subject=${subject.id}`);
+    navigate(`/defi/${code}`);
   };
 
   return (
-    <BottomSheet isOpen={isOpen} onClose={onClose} title="Défier un ami">
+    <BottomSheet isOpen={isOpen} onClose={onClose} title={friendName ? `Défier ${friendName}` : 'Défier un ami'}>
       <div className="space-y-4">
-        <div className="rounded-3xl bg-paper p-5 text-center space-y-2">
-          <div className="text-sm text-muted">Ton code de salon</div>
-          <div className="font-mono text-4xl tracking-[0.2em]">{code}</div>
-          <div className="text-sm text-muted">{subject.shortName} · 5 questions</div>
-        </div>
-        <div className="grid grid-cols-2 gap-2.5">
-          <button type="button" onClick={copy} className="nb-btn bg-paper text-ink">
-            {copied ? <Check className="w-4 h-4 text-ok" /> : <Copy className="w-4 h-4" />}
-            {copied ? 'Copié' : 'Copier'}
-          </button>
-          <button type="button" onClick={share} className="nb-btn nb-btn-ghost border border-line">
-            <Share2 className="w-4 h-4" /> Partager
-          </button>
-        </div>
-        <button type="button" onClick={start} className="nb-btn nb-btn-primary w-full">
-          Ouvrir le salon
+        <ol className="rounded-3xl bg-paper p-5 space-y-3">
+          {[
+            `Tu réponds à 5 questions de ${subject.shortName}.`,
+            'Tu envoies le lien sur WhatsApp.',
+            'Ton ami joue les mêmes, quand il veut et sans compte.',
+          ].map((step, i) => (
+            <li key={step} className="flex gap-3">
+              <span className="w-6 h-6 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center shrink-0">
+                {i + 1}
+              </span>
+              {step}
+            </li>
+          ))}
+        </ol>
+        <button type="button" onClick={() => void create()} disabled={busy} className="nb-btn nb-btn-primary w-full">
+          {busy && <Loader2 className="w-5 h-5 animate-spin" />}
+          {isOnlineAccount ? 'Jouer mes 5 questions' : 'Créer mon compte pour défier'}
         </button>
+        {createError && <p role="alert" className="text-sm text-coral-ink">{createError}</p>}
 
         <div className="flex items-center gap-3 text-sm text-muted">
-          <span className="flex-1 h-px bg-line" /> ou rejoindre <span className="flex-1 h-px bg-line" />
+          <span className="flex-1 h-px bg-line" /> ou relever un défi <span className="flex-1 h-px bg-line" />
         </div>
         <form onSubmit={join} className="space-y-1.5">
           <div className="flex gap-2.5">
@@ -166,13 +174,13 @@ export const FriendRoomModal: React.FC<{
                 setJoinCode(e.target.value);
                 setJoinError(null);
               }}
-              placeholder="Code de ton ami"
-              aria-label="Code de ton ami"
+              placeholder="Code ou lien"
+              aria-label="Code ou lien du défi"
               className="flex-1 min-w-0 h-14 rounded-[18px] border-2 border-line px-4 font-mono text-base outline-none focus:border-brand"
             />
-            <button type="submit" className="nb-btn nb-btn-ink">Entrer</button>
+            <button type="submit" className="nb-btn nb-btn-ink">Jouer</button>
           </div>
-          {joinError && <p className="text-sm text-coral-ink">{joinError}</p>}
+          {joinError && <p role="alert" className="text-sm text-coral-ink">{joinError}</p>}
         </form>
       </div>
     </BottomSheet>
