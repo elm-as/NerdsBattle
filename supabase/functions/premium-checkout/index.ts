@@ -16,6 +16,16 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 }
 
+/** Origine d'une adresse web, ou `null` si ce n'en est pas une. */
+function originOf(address: string): string | null {
+  try {
+    const parsed = new URL(address);
+    return /^https?:$/.test(parsed.protocol) ? parsed.origin : null;
+  } catch {
+    return null;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'Méthode non autorisée' }, 405);
@@ -50,9 +60,18 @@ Deno.serve(async (req) => {
     const { data: after } = await admin.from('profiles').select('is_premium').eq('id', user.id).maybeSingle();
     return json({ isPremium: after?.is_premium === true });
   }
+  // Même origine exacte que l'app : « https://notre-site.app.pirate.com » commence pareil mais n'est pas nous.
   const allowed = (Deno.env.get('APP_URL') ?? '').replace(/\/$/, '');
-  if (allowed && !returnUrl.startsWith(allowed)) returnUrl = `${allowed}/profile`;
-  if (!/^https?:\/\//.test(returnUrl)) return json({ error: 'URL de retour invalide.' }, 400);
+  if (allowed && originOf(returnUrl) !== originOf(allowed)) returnUrl = `${allowed}/profile`;
+  if (!originOf(returnUrl)) return json({ error: 'URL de retour invalide.' }, 400);
+
+  // Personne n'a besoin de plus de 10 essais par heure : au-delà, on protège le compte SasPay.
+  const { count } = await admin
+    .from('premium_orders')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', user.id)
+    .gte('created_at', new Date(Date.now() - 3_600_000).toISOString());
+  if ((count ?? 0) >= 10) return json({ error: 'Trop d’essais. Réessaie dans une heure.' }, 429);
 
   const { data: order, error: orderError } = await admin
     .from('premium_orders')
