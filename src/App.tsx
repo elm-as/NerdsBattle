@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { lazy, Suspense, useEffect } from 'react';
 import {
   BrowserRouter,
   Routes,
@@ -10,18 +10,40 @@ import { AppStateProvider, useAppState } from './context/AppStateContext';
 import { resolveRouteRedirect } from './logic/elo';
 import { getSupabase, hasPendingAuthRedirect } from './lib/supabaseClient';
 import { AppShell } from './components/AppShell';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { HomePage } from './pages/HomePage';
-import { BattlePage } from './pages/BattlePage';
-import { ChallengePage } from './pages/ChallengePage';
-import { CoursesPage } from './pages/CoursesPage';
-import { CourseDetailPage } from './pages/CourseDetailPage';
-import { LeaderboardPage } from './pages/LeaderboardPage';
-import { ProfilePage } from './pages/ProfilePage';
-import { SignInPage, OnboardingPage } from './pages/AuthPages';
-import { ReturnToAppPage } from './pages/ReturnToAppPage';
-import { PrivacyPage } from './pages/PrivacyPage';
-import { TermsPage } from './pages/TermsPage';
 import { NativeBridge } from './components/NativeBridge';
+
+// L'accueil arrive tout de suite ; les autres écrans (et les formules KaTeX) suivent.
+const BattlePage = lazy(() => import('./pages/BattlePage').then((m) => ({ default: m.BattlePage })));
+const ChallengePage = lazy(() => import('./pages/ChallengePage').then((m) => ({ default: m.ChallengePage })));
+const CoursesPage = lazy(() => import('./pages/CoursesPage').then((m) => ({ default: m.CoursesPage })));
+const CourseDetailPage = lazy(() => import('./pages/CourseDetailPage').then((m) => ({ default: m.CourseDetailPage })));
+const LeaderboardPage = lazy(() => import('./pages/LeaderboardPage').then((m) => ({ default: m.LeaderboardPage })));
+const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
+const SignInPage = lazy(() => import('./pages/AuthPages').then((m) => ({ default: m.SignInPage })));
+const OnboardingPage = lazy(() => import('./pages/AuthPages').then((m) => ({ default: m.OnboardingPage })));
+const ReturnToAppPage = lazy(() => import('./pages/ReturnToAppPage').then((m) => ({ default: m.ReturnToAppPage })));
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage })));
+const TermsPage = lazy(() => import('./pages/TermsPage').then((m) => ({ default: m.TermsPage })));
+
+/** Écrans principaux chargés à l'avance : l'élève peut perdre le réseau entre deux écrans. */
+function preloadMainPages() {
+  void import('./pages/BattlePage').catch(() => {});
+  void import('./pages/CoursesPage').catch(() => {});
+  void import('./pages/CourseDetailPage').catch(() => {});
+  void import('./pages/LeaderboardPage').catch(() => {});
+  void import('./pages/ProfilePage').catch(() => {});
+  void import('./pages/AuthPages').catch(() => {});
+}
+
+const PageLoading: React.FC = () => (
+  <div className="space-y-3" role="status" aria-label="Chargement">
+    <div className="h-10 w-40 rounded-full bg-white animate-pulse" />
+    <div className="h-56 rounded-[28px] bg-white animate-pulse" />
+    <div className="h-24 rounded-[24px] bg-white animate-pulse" />
+  </div>
+);
 
 const RouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const location = useLocation();
@@ -33,6 +55,11 @@ const RouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     if (!authReady || hasPendingAuthRedirect()) return;
     // Page de passage vers l'app native : aucune redirection.
     if (location.pathname === '/retour-app' || location.pathname === '/confidentialite' || location.pathname === '/conditions') return;
+    // Déconnecté : l'accueil n'a rien à montrer, on propose de se connecter ou de jouer sans compte.
+    if (!isAuthenticated && location.pathname === '/') {
+      navigate('/sign-in', { replace: true });
+      return;
+    }
     const redirectTarget = resolveRouteRedirect({
       isAuthenticated,
       isProfileCompleted: Boolean(profile?.isProfileCompleted),
@@ -49,12 +76,18 @@ const RouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 };
 
 export const App: React.FC = () => {
+  useEffect(() => {
+    const timer = setTimeout(preloadMainPages, 2500);
+    return () => clearTimeout(timer);
+  }, []);
   return (
+    <ErrorBoundary>
     <AppStateProvider>
       <BrowserRouter>
         <NativeBridge />
         <RouteGuard>
           <AppShell>
+            <Suspense fallback={<PageLoading />}>
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/battle" element={<BattlePage />} />
@@ -70,10 +103,12 @@ export const App: React.FC = () => {
               <Route path="/retour-app" element={<ReturnToAppPage />} />
               <Route path="*" element={<HomePage />} />
             </Routes>
+            </Suspense>
           </AppShell>
         </RouteGuard>
       </BrowserRouter>
     </AppStateProvider>
+    </ErrorBoundary>
   );
 };
 

@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useState, useEffect, useRef } from 'react';
-import type { Session } from '@supabase/supabase-js';
+import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js';
 import {
   BattleMode,
   BattleOutcome,
@@ -42,12 +42,22 @@ import {
   claimServerDailyMission,
   getTodayDateKey,
 } from '../data/dailyMissionsRepository';
-import { readStreakGoal, saveStreakGoal } from '../logic/streakGoal';
+import { clearStreakGoal, readStreakGoal, saveStreakGoal } from '../logic/streakGoal';
+import {
+  dayKey,
+  emptyRetention,
+  mergeServerHistory,
+  recordPlayedGame,
+  restoreRetention,
+  rolloverRetention,
+  type RetentionState,
+} from '../logic/retention';
 import { isNativeApp, PUBLIC_WEB_URL } from '../lib/native';
 import { getSupabase } from '../lib/supabaseClient';
 import {
   CapsuleReward,
   claimServerDailyChest,
+  fetchPlayedDates,
   rollCapsuleReward,
 } from '../data/progressRepository';
 import {
@@ -84,12 +94,13 @@ export interface PlayerProfile {
   trustScore?: number;
   avatarUrl?: string;
   pseudoLockedUntil?: number;
-  isPublicProfile?: boolean;
   isProfileCompleted: boolean;
   /** Objectif de série choisi (jours par semaine), enregistré sur le compte. */
   streakGoal?: 3 | 5 | 7;
   /** Pass sans publicité payé (lu depuis le serveur). */
   isPremium?: boolean;
+  /** Dernier jour où la capsule a été ouverte sur ce compte. */
+  lastChestDay?: string;
 }
 
 export interface FriendModel {
@@ -123,13 +134,6 @@ export interface DuelHistoryRecord {
   auditSignature?: string;
 }
 
-export interface RetentionState {
-  streakDays: number;
-  duelsToday: number;
-  chestClaimedToday: boolean;
-  streakFreezeAvailable: boolean;
-}
-
 interface AppStateContextValue {
   isAuthenticated: boolean;
   profile: PlayerProfile | null;
@@ -146,6 +150,8 @@ interface AppStateContextValue {
   topPlayers: LeaderboardEntry[];
   topSchools: SchoolLeaderboardEntry[];
   isLoadingLeaderboard: boolean;
+  /** Demande le classement au serveur (au plus une fois par minute). */
+  loadLeaderboard: () => void;
   selectedSubjectId: string;
   setSelectedSubjectId: (id: string) => void;
   /** Identifiant Supabase du compte connecté ; `null` en mode invité / démo. */
@@ -172,7 +178,6 @@ interface AppStateContextValue {
   updateProfileName: (newName: string, lockedUntilMs?: number) => void;
   /** Avatar prédéfini ou photo (data URL, envoyée dans le stockage pour un compte). */
   updateProfileAvatar: (avatarUrl: string) => Promise<boolean>;
-  toggleProfilePrivacy: () => void;
   recordBattleResult: (params: {
     subjectId: string;
     mode: BattleMode;
@@ -229,9 +234,15 @@ const INITIAL_STUDENT_PROFILE: PlayerProfile = {
   losses: 0,
   winStreak: 0,
   totalXp: 0,
-  isPublicProfile: true,
   isProfileCompleted: true,
 };
+
+/** Nouvel invité : il choisit sa classe avant de jouer. */
+const newGuestProfile = (): PlayerProfile => ({
+  ...INITIAL_STUDENT_PROFILE,
+  playerTag: generateScalablePlayerTag(),
+  isProfileCompleted: false,
+});
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -258,17 +269,16 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     typeof saved?.isAuthenticated === 'boolean' ? saved.isAuthenticated : true
   );
   const [profile, setProfile] = useState<PlayerProfile | null>(
-    saved?.profile !== undefined ? saved.profile : { ...INITIAL_STUDENT_PROFILE, isProfileCompleted: false }
+    saved?.profile !== undefined ? saved.profile : newGuestProfile()
   );
   const profileRef = useRef(profile);
   profileRef.current = profile;
-  const [retention, setRetention] = useState<RetentionState>(
-    saved?.retention ?? {
-      streakDays: 0,
-      duelsToday: 0,
-      chestClaimedToday: false,
-      streakFreezeAvailable: false,
-    }
+  const [retention, setRetention] = useState<RetentionState>(() =>
+    restoreRetention(
+      saved?.retention,
+      Array.isArray(saved?.recentDuels) ? saved.recentDuels.map((d: DuelHistoryRecord) => String(d?.id)) : [],
+      dayKey()
+    )
   );
   const [isPremium, setIsPremium] = useState<boolean>(
     typeof saved?.isPremium === 'boolean' ? saved.isPremium : false
@@ -331,18 +341,66 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [accountId, setAccountId] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState<boolean>(() => getSupabase() === null);
 
+  /** Oublie tout ce qui appartient à l'élève : un téléphone est souvent partagé. */
+  const forgetStudent = useCallback(() => {
+    setAccountId(null);
+    setIsAuthenticated(false);
+    setProfile(null);
+    setRetention(emptyRetention(dayKey()));
+    setRecentDuels([]);
+    setIsPremium(false);
+    setSelectedSubjectId('maths');
+    clearStreakGoal();
+  }, []);
+
+  // Minuit, ou retour dans l'app le lendemain : la journée repart à zéro.
+  useEffect(() => {
+    const roll = () => setRetention((prev) => rolloverRetention(prev, dayKey()));
+    const timer = setInterval(roll, 60_000);
+    document.addEventListener('visibilitychange', roll);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', roll);
+    };
+  }, []);
+
+  /** Compte : jours joués relus sur le serveur, donc les mêmes sur tous les téléphones. */
+  const syncRetention = useCallback(async (userId: string, lastChestDay?: string) => {
+    const playedAt = await fetchPlayedDates(userId);
+    if (!playedAt || profileRef.current?.id !== userId) return;
+    setRetention((prev) => mergeServerHistory(prev, { playedAt, lastChestDay }, dayKey()));
+  }, []);
+
   // Session Supabase : restauration au démarrage puis suivi des connexions / déconnexions.
   useEffect(() => {
     const sb = getSupabase();
     if (!sb) return;
     let active = true;
+    /** Compte dont le profil a bien été lu sur le serveur. */
+    let loadedUserId: string | null = null;
+    let pending: Session | null = null;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
-    // Un profil de compte (UUID) sans session valide redevient le profil invité local.
+    // Un profil de compte (UUID) sans session valide : l'élève doit se reconnecter.
     const dropOrphanAccountProfile = () => {
-      setProfile((prev) => (prev && UUID_PATTERN.test(prev.id) ? INITIAL_STUDENT_PROFILE : prev));
+      loadedUserId = null;
+      pending = null;
+      clearTimeout(retryTimer);
+      if (profileRef.current && UUID_PATTERN.test(profileRef.current.id)) forgetStudent();
     };
 
-    const applySession = async (session: Session | null) => {
+    /** Serveur injoignable : on garde le dernier profil connu de ce compte. */
+    const keepCachedProfile = (userId?: string) => {
+      const cached = profileRef.current;
+      if (!cached || !UUID_PATTERN.test(cached.id) || (userId && cached.id !== userId)) return;
+      setAccountId(cached.id);
+      setIsAuthenticated(true);
+      setAuthReady(true);
+    };
+
+    const applySession = async (session: Session | null, attempt = 0) => {
+      clearTimeout(retryTimer);
+      pending = null;
       if (!session?.user) {
         if (active) {
           dropOrphanAccountProfile();
@@ -350,8 +408,17 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }
         return;
       }
-      let serverProfile = await loadOrCreateProfile(session.user);
+      const loaded = await loadOrCreateProfile(session.user);
       if (!active) return;
+      if (!loaded) {
+        if (loadedUserId === session.user.id) return;
+        keepCachedProfile(session.user.id);
+        pending = session;
+        retryTimer = setTimeout(() => void applySession(session, attempt + 1), Math.min(60_000, 2000 * 2 ** attempt));
+        return;
+      }
+      loadedUserId = session.user.id;
+      let serverProfile = loaded;
       // Compte tout neuf créé depuis le profil invité : on envoie dans la base
       // ce que l'élève a renseigné à l'accueil (classe, matières, lycée, rythme).
       const guest = profileRef.current;
@@ -384,6 +451,12 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       // Le compte fait foi pour l'objectif de série.
       if (serverProfile.streakGoal) saveStreakGoal(serverProfile.streakGoal);
       setIsPremium(serverProfile.isPremium === true);
+      const previous = profileRef.current;
+      // Un autre compte était resté sur ce téléphone : rien de lui ne passe au nouveau.
+      if (previous && UUID_PATTERN.test(previous.id) && previous.id !== serverProfile.id) {
+        setRetention(emptyRetention(dayKey()));
+        setRecentDuels([]);
+      }
       setAccountId(session.user.id);
       setIsAuthenticated(true);
       setProfile((prev) => ({
@@ -393,31 +466,41 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           ? {
               trustScore: prev.trustScore,
               pseudoLockedUntil: prev.pseudoLockedUntil,
-              isPublicProfile: prev.isPublicProfile,
               avatarUrl: serverProfile.avatarUrl ?? prev.avatarUrl,
             }
           : {}),
       }));
       setAuthReady(true);
+      const { id, lastChestDay } = serverProfile;
+      setTimeout(() => void syncRetention(id, lastChestDay), 0);
     };
 
-    sb.auth.getSession().then(({ data }) => applySession(data.session));
+    sb.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      // Jeton expiré et réseau coupé : la session existe toujours, elle sera rafraîchie plus tard.
+      if (!data.session && error && isAuthRetryableFetchError(error)) keepCachedProfile();
+      else void applySession(data.session);
+    });
+    const onOnline = () => pending && void applySession(pending);
+    window.addEventListener('online', onOnline);
     const { data: sub } = sb.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
-        setAccountId(null);
         dropOrphanAccountProfile();
         return;
       }
-      if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+      const refreshedLate = event === 'TOKEN_REFRESHED' && session?.user.id !== loadedUserId;
+      if (event === 'SIGNED_IN' || event === 'USER_UPDATED' || refreshedLate) {
         // Hors du callback : appeler Supabase ici bloquerait le verrou d'auth.
         setTimeout(() => applySession(session), 0);
       }
     });
     return () => {
       active = false;
+      clearTimeout(retryTimer);
+      window.removeEventListener('online', onOnline);
       sub.subscription.unsubscribe();
     };
-  }, []);
+  }, [forgetStudent, syncRetention]);
 
   const refreshProfile = React.useCallback(async () => {
     const sb = getSupabase();
@@ -425,6 +508,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const { data } = await sb.auth.getUser();
     if (!data.user) return;
     const serverProfile = await loadOrCreateProfile(data.user);
+    if (!serverProfile) return; // hors ligne : on garde ce qui est affiché
+    void syncRetention(serverProfile.id, serverProfile.lastChestDay);
     setProfile((prev) =>
       prev && prev.id === serverProfile.id
         ? {
@@ -437,7 +522,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           }
         : serverProfile
     );
-  }, []);
+  }, [syncRetention]);
 
   // Compte en ligne : missions tirées et suivies par le serveur.
   const refreshDailyMissions = useCallback(async () => {
@@ -472,24 +557,16 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
   }, [accountId, profile?.id, profile?.levelId, refreshDailyMissions]);
 
-  useEffect(() => {
-    let active = true;
-    fetchSupabaseProfilesAndLeaderboard()
-      .then(({ players, schools }) => {
-        if (!active) return;
-        if (players.length > 0) setDbPlayers(players);
-        if (schools.length > 0) setDbSchools(schools);
-      })
-      .catch(() => {
-        // Keep local state if offline
-      })
-      .finally(() => {
-        if (active) setIsLoadingLeaderboard(false);
-      });
-
-    return () => {
-      active = false;
-    };
+  const leaderboardAskedAt = useRef(0);
+  const loadLeaderboard = useCallback(() => {
+    if (Date.now() - leaderboardAskedAt.current < 60_000) return;
+    leaderboardAskedAt.current = Date.now();
+    void fetchSupabaseProfilesAndLeaderboard().then(({ players, schools }) => {
+      if (players.length > 0) setDbPlayers(players);
+      else leaderboardAskedAt.current = 0; // réseau coupé : on pourra redemander tout de suite
+      if (schools.length > 0) setDbSchools(schools);
+      setIsLoadingLeaderboard(false);
+    });
   }, []);
 
   useEffect(() => {
@@ -572,7 +649,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const signInDemoStudent = () => {
     setIsAuthenticated(true);
-    setProfile((prev) => prev ?? INITIAL_STUDENT_PROFILE);
+    setProfile((prev) => prev ?? newGuestProfile());
   };
 
   const signOut = async () => {
@@ -583,9 +660,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         // Session déjà expirée : on nettoie quand même l'état local.
       }
     }
-    setAccountId(null);
-    setIsAuthenticated(false);
-    setProfile(null);
+    forgetStudent();
   };
 
   const completeOnboarding = (data: {
@@ -611,7 +686,6 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       winStreak: profile?.winStreak ?? 0,
       totalXp: profile?.totalXp ?? 0,
       avatarUrl: profile?.avatarUrl,
-      isPublicProfile: profile?.isPublicProfile ?? true,
       isProfileCompleted: true,
     });
     if (accountId) {
@@ -654,14 +728,6 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return ok !== false;
     }
     return true;
-  };
-
-  const toggleProfilePrivacy = () => {
-    if (!profile) return;
-    setProfile({
-      ...profile,
-      isPublicProfile: !(profile.isPublicProfile ?? true),
-    });
   };
 
   const recordBattleResult = (params: {
@@ -711,9 +777,10 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             outcome: rawOutcome,
           });
 
-    const recentOpponentNames = recentDuels
-      .filter((d) => d.mode !== BattleMode.solo)
-      .map((d) => d.opponentName);
+    // Compte en ligne : le serveur est seul juge de l'Elo, l'app n'accuse personne à sa place.
+    const recentOpponentNames = accountId
+      ? []
+      : recentDuels.filter((d) => d.mode !== BattleMode.solo).map((d) => d.opponentName);
 
     const integrityReport = evaluateMatchIntegrity({
       playerId: profile?.id ?? 'student-local',
@@ -772,11 +839,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       });
     }
 
-    setRetention((prev) => ({
-      ...prev,
-      duelsToday: prev.duelsToday + 1,
-      streakDays: Math.max(1, prev.streakDays),
-    }));
+    setRetention((prev) => recordPlayedGame(prev, dayKey()));
 
     setDuelsSinceLastAd((prev) => (isPremium ? 0 : prev + 1));
 
@@ -869,19 +932,12 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const claimDailyChest = async (): Promise<CapsuleReward | null> => {
     if (retention.duelsToday < 3 || retention.chestClaimedToday) return null;
-    setRetention((prev) => ({
-      ...prev,
-      chestClaimedToday: true,
-      streakFreezeAvailable: true,
-    }));
     if (accountId) {
       // Compte en ligne : le serveur tire la récompense et fait foi.
       const claim = await claimServerDailyChest();
       if (!claim || claim.status !== 'claimed') {
-        if (claim?.status === 'not_enough_games' || !claim) {
-          // Parties pas encore toutes enregistrées côté serveur : la capsule reste disponible.
-          setRetention((prev) => ({ ...prev, chestClaimedToday: false }));
-        }
+        // Réseau coupé ou parties pas encore enregistrées : la capsule reste disponible.
+        if (claim?.status === 'already_claimed') setRetention((prev) => ({ ...prev, chestClaimedToday: true }));
         if (claim?.newTotalXp != null) {
           const total = claim.newTotalXp;
           setProfile((prev) => (prev ? { ...prev, totalXp: total } : prev));
@@ -892,10 +948,12 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const total = claim.newTotalXp;
         setProfile((prev) => (prev ? { ...prev, totalXp: total } : prev));
       }
+      setRetention((prev) => ({ ...prev, chestClaimedToday: true, streakFreezeAvailable: true }));
       return { xp: claim.xpAwarded, rarity: claim.rarity };
     }
     // Invité : même tirage, en local.
     const reward = rollCapsuleReward();
+    setRetention((prev) => ({ ...prev, chestClaimedToday: true, streakFreezeAvailable: true }));
     setProfile((prev) => (prev ? { ...prev, totalXp: prev.totalXp + reward.xp } : prev));
     return reward;
   };
@@ -1107,9 +1165,11 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const pts = profile.wins * 3 + profile.losses;
       const existing = map.get(profile.schoolName);
       if (existing) {
-        existing.points += pts;
-        // Les élèves venus du serveur ne comptent pas encore ce profil local.
-        if (!isOnlineAccount) existing.activeStudentsCount += 1;
+        // Compte en ligne : le serveur a déjà compté ses points. Invité : on ajoute les siens.
+        if (!isOnlineAccount) {
+          existing.points += pts;
+          existing.activeStudentsCount += 1;
+        }
       } else {
         map.set(profile.schoolName, {
           id: 'school-user',
@@ -1143,6 +1203,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         topPlayers,
         topSchools,
         isLoadingLeaderboard,
+        loadLeaderboard,
         selectedSubjectId,
         setSelectedSubjectId,
         accountId,
@@ -1159,7 +1220,6 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         completeOnboarding,
         updateProfileName,
         updateProfileAvatar,
-        toggleProfilePrivacy,
         recordBattleResult,
         claimDailyChest,
         dailyMissions,

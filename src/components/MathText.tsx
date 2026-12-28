@@ -614,7 +614,11 @@ const DisplayFormula: React.FC<{ latex: string }> = ({ latex }) => {
   }
   return (
     <span
-      className="block my-2.5 py-3 px-4 rounded-xl bg-paper border border-line overflow-x-auto text-center"
+      // Une longue formule défile sur le côté : au doigt, ou aux flèches une fois le focus dessus.
+      tabIndex={0}
+      role="group"
+      aria-label="Formule"
+      className="block my-2.5 py-3 px-4 rounded-xl bg-paper border border-line overflow-x-auto overflow-y-hidden text-center"
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
@@ -797,7 +801,7 @@ export const MathText: React.FC<MathTextProps> = ({
     // 3. Titres # à ######
     const heading = matchHeading(trimmed);
     if (heading) {
-      const Tag = (`h${Math.min(6, heading.level + 1)}`) as 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+      const Tag = (`h${Math.min(6, Math.max(2, heading.level))}`) as 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
       elements.push(
         <Tag key={`h-${i}`} className={HEADING_STYLES[heading.level]}>
           {heading.level === 3 && <span className="w-1.5 h-1.5 rounded-full bg-brand shrink-0" />}

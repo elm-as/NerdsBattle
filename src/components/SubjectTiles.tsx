@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import type { SubjectModel } from '../data/curriculum';
 import { haptic } from '../lib/haptics';
+import { handleArrowKeys } from '../lib/roving';
 import { SubjectArt } from './SubjectArt';
 
 /** Choix de la matière : une étagère d'objets à faire défiler du pouce. */
@@ -19,9 +20,10 @@ export const SubjectTiles: React.FC<{
   }, [activeId, subjects.length]);
 
   return (
-    <div className="relative flex gap-2.5 overflow-x-auto -mx-4 px-4 sm:-mx-6 sm:px-6 py-1 nb-noscroll" role="radiogroup" aria-label={label}>
-      {subjects.map((s) => {
+    <div className="relative flex gap-2.5 overflow-x-auto -mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-1 lg:flex-wrap py-1 nb-noscroll" role="radiogroup" aria-label={label} onKeyDown={handleArrowKeys}>
+      {subjects.map((s, i) => {
         const on = s.id === activeId;
+        const reachable = on || (i === 0 && !subjects.some((x) => x.id === activeId));
         return (
           <button
             key={s.id}
@@ -29,6 +31,7 @@ export const SubjectTiles: React.FC<{
             type="button"
             role="radio"
             aria-checked={on}
+            tabIndex={reachable ? 0 : -1}
             onClick={() => {
               haptic('light');
               onSelect(s.id);

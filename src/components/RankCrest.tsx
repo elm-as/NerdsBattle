@@ -1,7 +1,8 @@
 import { createPortal } from 'react-dom';
+import { useDialog } from './useDialog';
 import { haptic } from '../lib/haptics';
 import React, { useEffect } from 'react';
-import { Sparkles, ArrowUpRight, X } from 'lucide-react';
+import { ArrowUpRight, X } from 'lucide-react';
 import { EloCalculator, EloTier } from '../logic/elo';
 
 export interface RankCrestProps {
@@ -554,6 +555,7 @@ export const RankUpCelebrationModal: React.FC<RankUpCelebrationModalProps> = ({
   useEffect(() => {
     if (isOpen) haptic('strong');
   }, [isOpen]);
+  const panelRef = useDialog<HTMLDivElement>(isOpen, onClose);
   if (!isOpen) return null;
 
   const targetTier = tierOverride ?? EloCalculator.resolveTier(newElo);
@@ -567,11 +569,15 @@ export const RankUpCelebrationModal: React.FC<RankUpCelebrationModalProps> = ({
   return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4 nb-fade"
-      role="dialog"
-      aria-modal="true"
-      aria-label={promotion.promoted ? 'Nouveau rang' : 'Progression Elo'}
     >
-      <div className="relative w-full max-w-sm bg-brand text-white rounded-[32px] px-6 pt-8 pb-6 text-center space-y-5 overflow-hidden nb-pop">
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={promotion.promoted ? 'Nouveau rang' : 'Progression Elo'}
+        tabIndex={-1}
+        className="relative w-full max-w-sm max-h-full bg-brand text-white rounded-[32px] px-6 pt-8 pb-6 text-center space-y-5 overflow-x-hidden overflow-y-auto outline-none nb-pop"
+      >
         <div
           aria-hidden
           className="absolute inset-0 opacity-30 pointer-events-none"
@@ -585,7 +591,7 @@ export const RankUpCelebrationModal: React.FC<RankUpCelebrationModalProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Fermer"
-          className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 flex items-center justify-center cursor-pointer"
+          className="absolute z-10 top-4 right-4 w-11 h-11 rounded-full bg-white/15 flex items-center justify-center cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>

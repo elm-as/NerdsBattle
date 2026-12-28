@@ -6,6 +6,7 @@ import {
   BattleOutcome,
   AcademicLevelRules,
   resolveRouteRedirect,
+  safeNextPath,
 } from './elo';
 import {
   dispatchFriendRequest,
@@ -324,6 +325,42 @@ test('NerdsShield Anti-Cheat enforces strike escalation & anti-boosting', () => 
   assert.equal(boostedReport.repeatOpponentMultiplier, 0);
 });
 
+test('rejouer contre Delaty n’est jamais une triche', () => {
+  const report = evaluateMatchIntegrity({
+    playerId: 'p1',
+    mode: BattleMode.ranked,
+    rawOutcome: BattleOutcome.victory,
+    rawEloDelta: 20,
+    violations: [],
+    telemetry: [],
+    opponentName: 'Delaty',
+    recentOpponentNames: ['Delaty', 'Delaty', 'Delaty', 'Delaty'],
+  });
+  assert.equal(report.status, 'verified');
+  assert.equal(report.adjustedEloDelta, 20);
+  assert.equal(report.violations.length, 0);
+});
+
+test('un téléphone verrouillé pendant une question ne passe pas pour un chrono trafiqué', () => {
+  const sample = {
+    questionId: 'q', questionIndex: 0, chosenIndex: 1, correct: true,
+    responseTimeMs: 4000, wallClockDeltaMs: 64000, isTrustedEvent: true,
+  };
+  assert.equal(inspectAnswerTelemetry(sample, true).length, 0);
+  assert.equal(inspectAnswerTelemetry(sample)[0].type, AntiCheatViolationType.clockTamper);
+});
+
+test('safeNextPath garde l’élève dans l’app', () => {
+  assert.equal(safeNextPath('/profile?tab=friends'), '/profile?tab=friends');
+  for (const bad of ['//example.com/x', '/\\example.com', 'https://example.com', 'javascript:alert(1)', '', null]) {
+    assert.equal(safeNextPath(bad), '/');
+  }
+  const target = resolveRouteRedirect({
+    isAuthenticated: true, isProfileCompleted: true, pathname: '/sign-in', search: '?next=%2F%2Fexample.com',
+  });
+  assert.equal(target, '/');
+});
+
 test('validatePseudoChange enforces 30-day cooldown lock, reserved keywords, and uniqueness', () => {
   const now = 1_700_000_000_000;
 
@@ -402,8 +439,6 @@ test('buildDashboardSeries computes Elo evolution points and 7-day streak bars f
     retention: {
       streakDays: 3,
       duelsToday: 2,
-      chestClaimedToday: false,
-      streakFreezeAvailable: false,
     },
     todayDayOfWeek: 4,
   });
@@ -422,8 +457,6 @@ test('buildDashboardSeries computes Elo evolution points and 7-day streak bars f
     retention: {
       streakDays: 0,
       duelsToday: 0,
-      chestClaimedToday: false,
-      streakFreezeAvailable: false,
     },
     todayDayOfWeek: 4,
   });

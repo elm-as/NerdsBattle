@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Check, Link2, MessageCircle, Share2 } from 'lucide-react';
 import { haptic } from '../lib/haptics';
 import { isNativeApp } from '../lib/native';

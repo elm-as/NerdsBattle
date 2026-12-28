@@ -12,7 +12,8 @@ import { SubjectArt } from '../components/SubjectArt';
 import { SubjectTiles } from '../components/SubjectTiles';
 import { filterCoursesForClassAndSubject, useCatalog } from '../data/syllabusRepository';
 import { haptic } from '../lib/haptics';
-import { daysPlayedThisWeek, goalAtRisk, readStreakGoal } from '../logic/streakGoal';
+import { goalAtRisk, readStreakGoal } from '../logic/streakGoal';
+import { daysPlayedThisWeek } from '../logic/retention';
 
 const DAILY_TARGET = 3;
 
@@ -81,11 +82,11 @@ export const HomePage: React.FC = () => {
   );
   const active = subjects.find((s) => s.id === selectedSubjectId) ?? subjects[0] ?? findSubjectById(selectedSubjectId);
 
-  const { duelsToday, chestClaimedToday, streakDays, streakFreezeAvailable } = retention;
+  const { duelsToday, chestClaimedToday, streakFreezeAvailable } = retention;
   const dayDone = duelsToday >= DAILY_TARGET;
   const capsuleReady = dayDone && !chestClaimedToday;
   const [pokes, setPokes] = useState(0);
-  const played = daysPlayedThisWeek(streakDays, duelsToday);
+  const played = daysPlayedThisWeek(retention.playedDays, retention.dateKey);
   const atRisk = goalAtRisk(goal, played, duelsToday > 0);
 
   // Matière la plus fragile d'après la précision des derniers duels.
@@ -115,14 +116,14 @@ export const HomePage: React.FC = () => {
     : `${DAILY_TARGET - duelsToday} duels et ta journée est faite`;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 lg:space-y-5">
       <header className="flex items-center gap-3">
         <StudentAvatar name={profile?.name ?? 'Élève'} avatarUrl={profile?.avatarUrl} size={44} />
         <div className="flex-1 min-w-0">
           <button
             type="button"
             onClick={() => setLevelOpen(true)}
-            className="inline-flex items-center gap-1 text-sm text-muted cursor-pointer"
+            className="inline-flex items-center gap-1 min-h-8 -mb-1 pr-2 text-sm text-muted cursor-pointer"
             title="Changer de classe"
           >
             {AcademicLevelRules.formatLevelName(levelId)}
@@ -134,14 +135,15 @@ export const HomePage: React.FC = () => {
           type="button"
           onClick={() => navigate('/profile')}
           aria-label={`Ton niveau : ${elo} Elo`}
-          className="h-10 px-3.5 rounded-full bg-white inline-flex items-center gap-1.5 font-mono text-sm cursor-pointer"
+          className="h-11 px-3.5 rounded-full bg-white inline-flex items-center gap-1.5 font-mono text-sm cursor-pointer"
         >
           <Shield className="w-4 h-4 text-brand" fill="currentColor" />
           {elo}
         </button>
       </header>
 
-      <section aria-label="Ta journée" className="relative rounded-[32px] bg-lemon p-5 pt-6 space-y-5 mt-9">
+      <div className="grid gap-3 lg:gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-stretch">
+      <section aria-label="Ta journée" className="relative rounded-[32px] bg-lemon p-5 pt-6 lg:p-7 space-y-5 mt-9">
         <button
           type="button"
           onClick={() => {
@@ -152,11 +154,11 @@ export const HomePage: React.FC = () => {
           className="absolute right-1 -top-10 cursor-pointer"
         >
           <span key={pokes} className={`block ${pokes > 0 ? 'nb-wiggle' : 'nb-rise'}`}>
-            <Delaty size={176} pose={dayDone ? 'gagne' : 'defie'} />
+            <Delaty size={176} pose={dayDone ? 'gagne' : 'defie'} className="w-[clamp(124px,42vw,176px)] h-auto" />
           </span>
         </button>
-        <div className="w-[54%] min-h-[104px] flex items-center">
-          <h2 className="font-display font-extrabold text-[25px] leading-[1.08] text-balance">{heroTitle}</h2>
+        <div className="w-[56%] min-h-[96px] flex items-center">
+          <h2 className="font-display font-extrabold text-[clamp(21px,6.6vw,25px)] lg:text-3xl leading-[1.08] text-balance">{heroTitle}</h2>
         </div>
 
         <DayTrack done={duelsToday} claimed={chestClaimedToday} />
@@ -184,8 +186,11 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      <SubjectTiles subjects={subjects} activeId={active.id} onSelect={setSelectedSubjectId} label="Matière du duel" />
+      <div className="lg:order-3 lg:col-span-2 min-w-0">
+        <SubjectTiles subjects={subjects} activeId={active.id} onSelect={setSelectedSubjectId} label="Matière du duel" />
+      </div>
 
+      <div className="grid gap-3 lg:mt-9 lg:grid-rows-[1fr_auto]">
       <div className="grid grid-cols-2 gap-3">
         <button type="button" onClick={() => setGoalOpen(true)} className="nb-card p-4 text-left space-y-2 cursor-pointer active:scale-[0.98] transition-transform">
           <Flame className="w-6 h-6 text-coral" fill="currentColor" />
@@ -213,9 +218,9 @@ export const HomePage: React.FC = () => {
       </div>
 
       {weakest ? (
-        <section aria-label="À travailler" className="nb-card p-4 flex items-center gap-3.5">
+        <section aria-label="À travailler" className="nb-card p-4 flex flex-wrap items-center gap-3.5">
           <SubjectArt subjectId={weakest.id} size={56} />
-          <div className="flex-1 min-w-0 space-y-1">
+          <div className="flex-1 min-w-[130px] space-y-1">
             <div className="text-xs font-semibold text-coral-ink">À travailler</div>
             <div className="font-bold">{findSubjectById(weakest.id).name}</div>
             <div className="text-[13px] text-muted">{weakest.pct} % de bonnes réponses sur tes derniers duels</div>
@@ -236,6 +241,9 @@ export const HomePage: React.FC = () => {
           </p>
         </section>
       )}
+
+      </div>
+      </div>
 
       <FriendRoomModal isOpen={friendOpen} onClose={() => setFriendOpen(false)} subjectId={active.id} />
       <RewardChestModal isOpen={capsuleOpen} onClose={() => setCapsuleOpen(false)} />

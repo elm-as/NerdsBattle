@@ -1,38 +1,11 @@
 import React, { useState } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import {
-  User,
-  Users,
-  GraduationCap,
-  ShieldCheck,
-  Search,
-  UserPlus,
-  UserMinus,
-  Ban,
-  Swords,
-  LogIn,
-  LogOut,
-  Lock,
-  Award,
-  Clock,
-  Trophy,
-  Flame,
-  Target,
-  Sparkles,
-  Eye,
-  EyeOff,
-  Camera,
-  GitBranch,
-  Check,
-  X,
-} from 'lucide-react';
+import { Search, UserPlus, UserMinus, Ban, Swords, Camera, Check, MoreHorizontal } from 'lucide-react';
 import { getSupabase } from '../lib/supabaseClient';
 import { deleteOwnAccount } from '../data/authRepository';
-import { BottomSheet } from '../components/Sheets';
-import { describeFriendAction } from '../data/friendsRepository';
+import { BottomSheet } from '../components/BottomSheet';
 import { useAppState, FriendModel } from '../context/AppStateContext';
 import { AcademicLevelRules, EloCalculator } from '../logic/elo';
-import { resolveCompetitiveLeagueGroup } from '../data/socialRepository';
 import { RankCrest } from '../components/RankCrest';
 import { Delaty } from '../components/Delaty';
 import {
@@ -48,6 +21,7 @@ import {
 } from '../components/Modals';
 import { buildDashboardSeries } from '../logic/progressSeries';
 import { readStreakGoal } from '../logic/streakGoal';
+import { handleArrowKeys } from '../lib/roving';
 
 export const ProfilePage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -60,13 +34,8 @@ export const ProfilePage: React.FC = () => {
     friendRequestsSent,
     friendRequestsReceived,
     blockedUsers,
-    topPlayers,
     selectedSubjectId,
-    updateProfileName,
     updateProfileAvatar,
-    toggleProfilePrivacy,
-    searchFriendByTag,
-    addFriend,
     acceptFriendRequest,
     declineFriendRequest,
     cancelFriendRequest,
@@ -95,6 +64,12 @@ export const ProfilePage: React.FC = () => {
   >(undefined);
   const [isFriendRoomOpen, setIsFriendRoomOpen] = useState(false);
   const [isGoalOpen, setIsGoalOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  /** Ami dont on ouvre les options (retirer, bloquer). */
+  const [managed, setManaged] = useState<FriendModel | null>(null);
+  const [friendError, setFriendError] = useState<string | null>(null);
 
   if (!profile) {
     return (
@@ -117,12 +92,8 @@ export const ProfilePage: React.FC = () => {
   const winRatio =
     totalGames > 0 ? Math.round((profile.wins / totalGames) * 100) : 0;
   const fullRank = EloCalculator.formatFullRank(profile.elo);
-  const leagueInfo = resolveCompetitiveLeagueGroup(profile.elo, 1);
   const formattedClass = AcademicLevelRules.formatLevelName(profile.levelId);
   const trustScore = profile.trustScore ?? 100;
-  const isPseudoLocked = Boolean(
-    profile.pseudoLockedUntil && profile.pseudoLockedUntil > Date.now()
-  );
 
   const filteredFriends = friends.filter((f) => {
     const q = friendFilterQuery.trim().toLowerCase();
@@ -140,12 +111,9 @@ export const ProfilePage: React.FC = () => {
 
   const handleSignOut = async () => {
     await signOut();
-    navigate('/');
+    navigate('/sign-in', { replace: true });
   };
 
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
   const handleDeleteAccount = async () => {
     if (!accountId) return;
     setIsDeleting(true);
@@ -158,42 +126,18 @@ export const ProfilePage: React.FC = () => {
     }
     setIsDeleteOpen(false);
     await signOut();
-    navigate('/', { replace: true });
+    navigate('/sign-in', { replace: true });
   };
 
-  const statCards = [
-    {
-      label: 'Victoires',
-      value: `${profile.wins}`,
-      sub: `${profile.losses} D`,
-      icon: Trophy,
-      iconStyle: 'bg-brand-soft text-brand',
-    },
-    {
-      label: 'Série',
-      value: `${retention.streakDays} j`,
-      sub: `Max ${Math.max(retention.streakDays, profile.winStreak)}`,
-      icon: Flame,
-      iconStyle: 'bg-lemon text-ink',
-    },
-    {
-      label: 'Ratio V/D',
-      value: `${winRatio}%`,
-      sub: `${totalGames} matchs`,
-      icon: Target,
-      iconStyle: 'bg-paper text-ok',
-    },
-    {
-      label: 'XP',
-      value: `${profile.totalXp}`,
-      sub: fullRank,
-      icon: Sparkles,
-      iconStyle: 'bg-coral/15 text-coral-ink',
-    },
-  ];
+  /** Action sur un ami : l'écran change tout de suite, et on prévient si le serveur refuse. */
+  const actOnFriend = async (action: Promise<boolean>) => {
+    setManaged(null);
+    setFriendError(null);
+    if (!(await action)) setFriendError('Ça n’a pas marché. Vérifie ton réseau, puis réessaie.');
+  };
 
   const rowCls =
-    'w-full h-14 px-5 flex items-center justify-between gap-3 font-semibold text-left cursor-pointer hover:bg-paper/60 transition-colors';
+    'w-full min-h-14 px-5 py-2 flex items-center justify-between gap-3 font-semibold text-left cursor-pointer hover:bg-paper/60 transition-colors';
 
   const series = buildDashboardSeries({
     currentElo: profile.elo,
@@ -211,29 +155,6 @@ export const ProfilePage: React.FC = () => {
       .map((p, i) => `${i ? 'L' : 'M'}${((i / (pts.length - 1)) * 320).toFixed(1)} ${(80 - ((p.elo - min) / span) * 70).toFixed(1)}`)
       .join(' ');
   })();
-
-  const badges = [
-    {
-      name: '1er Duel',
-      requirement: '1 victoire',
-      unlocked: profile.wins >= 1,
-    },
-    {
-      name: '500 XP',
-      requirement: `${profile.totalXp}/500`,
-      unlocked: profile.totalXp >= 500,
-    },
-    {
-      name: 'Régulier',
-      requirement: '3j série',
-      unlocked: retention.streakDays >= 3 || profile.winStreak >= 3,
-    },
-    {
-      name: 'Argent',
-      requirement: '1200 Elo',
-      unlocked: profile.elo >= 1200,
-    },
-  ];
 
   return (
     <div className="w-full space-y-4">
@@ -257,16 +178,17 @@ export const ProfilePage: React.FC = () => {
         </div>
       </header>
 
-      <div role="tablist" aria-label="Sections du profil" className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-line">
+      <div role="tablist" aria-label="Sections du profil" onKeyDown={handleArrowKeys} className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-line lg:max-w-md">
         {(['stats', 'friends'] as const).map((t) => (
           <button
             key={t}
             role="tab"
             type="button"
             aria-selected={activeTab === t}
+            tabIndex={activeTab === t ? 0 : -1}
             onClick={() => setActiveTab(t)}
-            className={`h-10 rounded-xl text-sm cursor-pointer inline-flex items-center justify-center gap-1.5 ${
-              activeTab === t ? 'bg-white font-bold text-ink' : 'font-semibold text-muted'
+            className={`h-11 rounded-xl text-sm cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+              activeTab === t ? 'bg-white font-bold text-ink' : 'font-semibold text-muted-dark'
             }`}
           >
             {t === 'stats' ? 'Progression' : `Amis (${friends.length})`}
@@ -280,9 +202,10 @@ export const ProfilePage: React.FC = () => {
       </div>
 
       {activeTab === 'stats' ? (
-        <div className="space-y-3">
+        <div className="grid gap-3 lg:gap-5 lg:grid-cols-2 lg:items-start">
+          <div className="space-y-3 min-w-0">
           <section aria-label="Ton Elo" className="nb-card p-5 space-y-3">
-            <div className="flex items-baseline justify-between">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
               <span className="font-display font-extrabold text-4xl">{profile.elo}</span>
               {series.hasRealRankedMatches && (
                 <span className={`text-sm font-semibold ${series.netEloChange >= 0 ? 'text-ok' : 'text-coral-ink'}`}>
@@ -313,10 +236,13 @@ export const ProfilePage: React.FC = () => {
               <div className="text-xs text-muted">duels joués</div>
             </div>
             <div className="nb-card px-2 py-3.5">
-              <div className="font-mono text-xl">{Math.max(retention.streakDays, profile.winStreak)}</div>
-              <div className="text-xs text-muted">meilleure série</div>
+              <div className="font-mono text-xl">{retention.streakDays}</div>
+              <div className="text-xs text-muted">{retention.streakDays > 1 ? 'jours de suite' : 'jour de suite'}</div>
             </div>
           </div>
+          </div>
+
+          <div className="space-y-3 min-w-0">
 
           <ul className="nb-card overflow-hidden divide-y divide-paper" aria-label="Réglages">
             <li>
@@ -332,11 +258,8 @@ export const ProfilePage: React.FC = () => {
                 onClick={() => setIsIdentityModalOpen(true)}
                 className={rowCls}
               >
-                Photo et visibilité
-                <span className="text-muted font-medium inline-flex items-center gap-1.5">
-                  {profile.isPublicProfile ?? true ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-                  {profile.isPublicProfile ?? true ? 'Public' : 'Privé'}
-                </span>
+                Photo de profil
+                <span className="text-muted font-medium">Modifier</span>
               </button>
             </li>
             <li>
@@ -390,6 +313,7 @@ export const ProfilePage: React.FC = () => {
             )}
           </ul>
           <p className="text-center text-xs text-muted">Indice de confiance anti-triche : {trustScore} %</p>
+          </div>
           <BottomSheet isOpen={isDeleteOpen} onClose={() => setIsDeleteOpen(false)} title="Supprimer ton compte ?">
             <div className="space-y-4 pt-1">
               <p className="text-[15px] text-ink leading-relaxed">
@@ -418,7 +342,7 @@ export const ProfilePage: React.FC = () => {
             <div className="h-40 rounded-3xl bg-white animate-pulse" />
           </div>
         ) : !isOnlineAccount ? (
-          <section className="bg-white rounded-3xl p-6 flex flex-col items-center text-center gap-3">
+          <section className="bg-white rounded-3xl p-6 flex flex-col items-center text-center gap-3 lg:max-w-2xl">
             <Delaty size={120} pose="defie" />
             <h2 className="font-display font-extrabold text-lg">Défie tes camarades</h2>
             <p className="text-sm text-muted max-w-xs">
@@ -431,7 +355,10 @@ export const ProfilePage: React.FC = () => {
             )}
           </section>
         ) : (
-        <div className="space-y-3.5">
+        <div className="space-y-3.5 lg:max-w-2xl">
+          {friendError && (
+            <p role="alert" className="p-3.5 rounded-2xl bg-coral-soft text-sm text-coral-ink font-medium">{friendError}</p>
+          )}
           {isOnlineAccount && (
           <button
             type="button"
@@ -454,32 +381,44 @@ export const ProfilePage: React.FC = () => {
               </h2>
               <ul className="space-y-2">
                 {friendRequestsReceived.map((req) => (
-                  <li key={req.id} className="p-3 rounded-2xl bg-paper flex items-center gap-3">
-                    <RankCrest elo={req.elo} size={40} showDivision={false} />
-                    <div className="min-w-0 flex-1">
-                      <div className="font-bold truncate">{req.name}</div>
-                      <div className="text-xs text-muted truncate">
-                        {req.elo} Elo · #{req.playerTag}
+                  <li key={req.id} className="p-3 rounded-2xl bg-paper space-y-3">
+                    <div className="flex items-center gap-3">
+                      <RankCrest elo={req.elo} size={40} showDivision={false} />
+                      <div className="min-w-0 flex-1">
+                        <div className="font-bold truncate">{req.name}</div>
+                        <div className="text-xs text-muted truncate">
+                          {req.elo} Elo · #{req.playerTag}
+                        </div>
                       </div>
+                      <button
+                        type="button"
+                        aria-label={`Options pour ${req.name}`}
+                        onClick={() => setManaged(req)}
+                        className="w-11 h-11 rounded-full bg-white text-muted-dark flex items-center justify-center shrink-0 cursor-pointer"
+                      >
+                        <MoreHorizontal className="w-5 h-5" />
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      aria-label={`Refuser ${req.name}`}
-                      data-testid={`decline-request-${req.playerTag}`}
-                      onClick={() => declineFriendRequest(req.id)}
-                      className="w-10 h-10 rounded-full bg-white text-muted flex items-center justify-center shrink-0 cursor-pointer"
-                    >
-                      <X className="w-4 h-4" strokeWidth={2.4} />
-                    </button>
-                    <button
-                      type="button"
-                      data-testid={`accept-request-${req.playerTag}`}
-                      onClick={() => acceptFriendRequest(req.id)}
-                      className="h-10 px-4 rounded-full bg-brand text-white text-sm font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer"
-                    >
-                      <Check className="w-4 h-4" strokeWidth={3} />
-                      Accepter
-                    </button>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        data-testid={`accept-request-${req.playerTag}`}
+                        onClick={() => void actOnFriend(acceptFriendRequest(req.id))}
+                        className="flex-1 h-11 px-3 rounded-full bg-brand text-white text-sm font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                      >
+                        <Check className="w-4 h-4" strokeWidth={3} aria-hidden />
+                        Accepter
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Refuser ${req.name}`}
+                        data-testid={`decline-request-${req.playerTag}`}
+                        onClick={() => void actOnFriend(declineFriendRequest(req.id))}
+                        className="h-11 px-3.5 rounded-full bg-white text-sm font-bold text-muted-dark cursor-pointer"
+                      >
+                        Refuser
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -525,7 +464,7 @@ export const ProfilePage: React.FC = () => {
                   <li
                     key={friend.id}
                     data-testid={`friend-row-${friend.playerTag}`}
-                    className="p-3 rounded-2xl bg-paper flex items-center gap-3"
+                    className="p-3 rounded-2xl bg-paper flex max-[260px]:flex-wrap items-center gap-3"
                   >
                     <div className="relative shrink-0">
                       <RankCrest elo={friend.elo} size={40} showDivision={false} />
@@ -544,19 +483,20 @@ export const ProfilePage: React.FC = () => {
                     </div>
                     <button
                       type="button"
-                      aria-label={`Retirer ${friend.name}`}
-                      onClick={() => removeFriend(friend.id)}
-                      className="w-10 h-10 rounded-full bg-white text-muted flex items-center justify-center shrink-0 cursor-pointer"
+                      aria-label={`Options pour ${friend.name}`}
+                      onClick={() => setManaged(friend)}
+                      className="w-11 h-11 rounded-full bg-white text-muted flex items-center justify-center shrink-0 cursor-pointer"
                     >
-                      <UserMinus className="w-4 h-4" />
+                      <MoreHorizontal className="w-5 h-5" />
                     </button>
                     <button
                       type="button"
+                      aria-label={`Défier ${friend.name}`}
                       onClick={() => handleChallengeFriend(friend)}
-                      className="h-10 px-4 rounded-full bg-brand text-white text-sm font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                      className="h-11 px-3.5 sm:px-4 rounded-full bg-brand text-white text-sm font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
                     >
                       <Swords className="w-4 h-4" />
-                      Duel
+                      <span className="max-[380px]:hidden">Duel</span>
                     </button>
                   </li>
                 ))}
@@ -585,7 +525,7 @@ export const ProfilePage: React.FC = () => {
                       type="button"
                       aria-label={`Annuler la demande à ${req.name}`}
                       onClick={() => cancelFriendRequest(req.id)}
-                      className="h-9 px-3.5 rounded-full bg-paper text-sm font-bold text-muted shrink-0 cursor-pointer"
+                      className="h-11 px-3.5 rounded-full bg-paper text-sm font-bold text-muted-dark shrink-0 cursor-pointer"
                     >
                       Annuler
                     </button>
@@ -608,7 +548,7 @@ export const ProfilePage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => unblockUser(b.id)}
-                    className="h-9 px-3.5 rounded-full bg-paper text-sm font-bold text-brand shrink-0 cursor-pointer"
+                    className="h-11 px-3.5 rounded-full bg-paper text-sm font-bold text-brand shrink-0 cursor-pointer"
                   >
                     Débloquer
                   </button>
@@ -620,16 +560,31 @@ export const ProfilePage: React.FC = () => {
         )
       )}
 
-      {/* Photo de Profil & Visibilité Modal */}
+      <BottomSheet isOpen={managed !== null} onClose={() => setManaged(null)} title={managed?.name ?? ''}>
+        {managed && (
+          <div className="space-y-2.5">
+            {friends.some((f) => f.id === managed.id) && (
+              <button type="button" onClick={() => void actOnFriend(removeFriend(managed.id))} className="nb-btn w-full bg-paper">
+                <UserMinus className="w-5 h-5" aria-hidden /> Retirer de mes amis
+              </button>
+            )}
+            <button type="button" onClick={() => void actOnFriend(blockUser(managed))} className="nb-btn w-full bg-coral-soft text-coral-ink">
+              <Ban className="w-5 h-5" aria-hidden /> Bloquer
+            </button>
+            <p className="text-sm text-muted text-center pt-1">
+              Un élève bloqué ne peut plus t’envoyer de demande. Il n’est pas prévenu, et tu peux le débloquer quand tu veux.
+            </p>
+          </div>
+        )}
+      </BottomSheet>
+
       <ProfileIdentityModal
         isOpen={isIdentityModalOpen}
         onClose={() => setIsIdentityModalOpen(false)}
         currentName={profile.name}
         playerTag={profile.playerTag}
         avatarUrl={profile.avatarUrl}
-        isPublicProfile={profile.isPublicProfile ?? true}
         onSelectAvatar={(newUrl) => updateProfileAvatar(newUrl)}
-        onTogglePrivacy={toggleProfilePrivacy}
       />
 
 

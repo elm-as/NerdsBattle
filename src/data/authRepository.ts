@@ -10,6 +10,7 @@ import type { User } from '@supabase/supabase-js';
 import { APP_SCHEME, isNativeApp, openExternal, publicOrigin } from '../lib/native';
 import { getSupabase } from '../lib/supabaseClient';
 import { generateScalablePlayerTag } from './socialRepository';
+import { safeNextPath } from '../logic/elo';
 import type { PlayerProfile } from '../context/AppStateContext';
 
 export const INITIAL_ELO = 400;
@@ -81,7 +82,7 @@ export async function signUpWithPassword(
 export async function signInWithGoogle(nextPath = '/'): Promise<AuthResult> {
   const sb = getSupabase();
   if (!sb) return notConfigured();
-  const safeNext = nextPath.startsWith('/') ? nextPath : '/';
+  const safeNext = safeNextPath(nextPath);
   if (isNativeApp) {
     // Google refuse les connexions dans une vue intégrée : on passe par le navigateur
     // du téléphone, qui rouvre l'app sur ce lien (voir NativeBridge).
@@ -156,11 +157,15 @@ export function mapProfileRow(row: Record<string, unknown>, user: User): PlayerP
     winStreak: num(row.win_streak, 0),
     totalXp: num(row.total_xp, 0),
     avatarUrl: typeof row.avatar_url === 'string' && row.avatar_url ? row.avatar_url : undefined,
-    isPublicProfile: true,
     isProfileCompleted: Boolean(levelId) && subjects.length > 0,
     streakGoal: readGoal(row.retention_data),
     isPremium: row.is_premium === true,
+    lastChestDay: readText((row.retention_data as Record<string, unknown> | null)?.lastChestDate),
   };
+}
+
+function readText(value: unknown): string | undefined {
+  return typeof value === 'string' && value ? value : undefined;
 }
 
 function readGoal(retention: unknown): 3 | 5 | 7 | undefined {
@@ -213,11 +218,12 @@ export async function saveServerStreakGoal(goal: 3 | 5 | 7): Promise<boolean> {
 /**
  * Lit le profil du compte connecté ; le crée s'il n'existe pas encore
  * (compte Google, ou base sans trigger de création). Seuls des champs non protégés sont insérés.
+ * `null` : serveur injoignable. Ne jamais le remplacer par un profil vide, l'élève croirait
+ * avoir perdu son Elo.
  */
-export async function loadOrCreateProfile(user: User): Promise<PlayerProfile> {
+export async function loadOrCreateProfile(user: User): Promise<PlayerProfile | null> {
   const sb = getSupabase();
-  const fallback = mapProfileRow({}, user);
-  if (!sb) return fallback;
+  if (!sb) return null;
 
   const read = async () => {
     // Le profil complet n'est lisible que par get_my_profile (migration 010).
@@ -240,10 +246,10 @@ export async function loadOrCreateProfile(user: User): Promise<PlayerProfile> {
       if (error) console.warn('[auth] création du profil impossible :', error.message);
       row = await read();
     }
-    return row ? mapProfileRow(row, user) : fallback;
+    return row ? mapProfileRow(row, user) : null;
   } catch (error) {
     console.warn('[auth] lecture du profil impossible :', (error as Error).message);
-    return fallback;
+    return null;
   }
 }
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { BackButton } from '../components/BackButton';
 
 export const CONTACT_EMAIL = 'elmastresoroulobo@gmail.com';
 const UPDATED_AT = '25 décembre 2026';
@@ -24,9 +24,7 @@ export const List: React.FC<{ items: React.ReactNode[] }> = ({ items }) => (
 export const PrivacyPage: React.FC = () => (
   <article className="max-w-2xl mx-auto space-y-7 pb-6">
     <div className="space-y-3">
-      <Link to="/profile" className="h-11 px-4 -ml-1 rounded-full bg-white inline-flex items-center gap-2 text-sm font-semibold">
-        <ArrowLeft className="w-4 h-4" aria-hidden /> Retour
-      </Link>
+      <BackButton />
       <h1 className="font-display font-extrabold text-3xl leading-tight">Politique de confidentialité</h1>
       <p className="text-sm text-muted">Dernière mise à jour : {UPDATED_AT}</p>
     </div>

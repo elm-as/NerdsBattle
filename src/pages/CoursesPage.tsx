@@ -1,3 +1,4 @@
+import 'katex/dist/katex.min.css';
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronDown, Clock, RotateCcw, Search, Swords, X } from 'lucide-react';
@@ -68,14 +69,14 @@ export const CoursesPage: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-end justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <h1 className="font-display font-extrabold text-3xl">Cours</h1>
-        <label className="relative">
+        <label className="relative min-w-0">
           <span className="sr-only">Classe</span>
           <select
             value={levelId}
             onChange={(e) => changeLevel(e.target.value)}
-            className="appearance-none h-10 pl-4 pr-9 rounded-full bg-white text-sm font-semibold cursor-pointer outline-none focus:ring-2 focus:ring-brand"
+            className="appearance-none w-full truncate h-11 pl-4 pr-9 rounded-full bg-white text-sm font-semibold cursor-pointer outline-none focus:ring-2 focus:ring-brand"
           >
             {[myLevel, ...CLASSES.filter((c) => c !== myLevel)].map((c) => (
               <option key={c} value={c}>
@@ -84,7 +85,7 @@ export const CoursesPage: React.FC = () => {
               </option>
             ))}
           </select>
-          <ChevronDown className="w-4 h-4 absolute right-3 top-3 pointer-events-none text-muted" />
+          <ChevronDown className="w-4 h-4 absolute right-3 top-3.5 pointer-events-none text-muted" />
         </label>
       </div>
 
@@ -104,7 +105,7 @@ export const CoursesPage: React.FC = () => {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Chercher un chapitre"
           aria-label="Chercher un chapitre"
-          className="flex-1 min-w-0 bg-transparent outline-none text-[15px]"
+          className="flex-1 min-w-0 h-full bg-transparent outline-none text-[15px]"
         />
         {query && (
           <button type="button" onClick={() => setQuery('')} aria-label="Effacer la recherche" className="w-8 h-8 -mr-2 flex items-center justify-center cursor-pointer">
@@ -115,6 +116,14 @@ export const CoursesPage: React.FC = () => {
 
       {!query && subjects.length > 0 && (
         <SubjectTiles subjects={subjects} activeId={activeSubject?.id} onSelect={setSubjectId} label="Matière" />
+      )}
+      {/* Même hauteur que les matières : la liste ne saute pas quand elles arrivent. */}
+      {catalog.loading && (
+        <div aria-hidden className="flex gap-2.5 py-1 overflow-hidden">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="shrink-0 w-[104px] h-[116px] rounded-[22px] bg-white animate-pulse" />
+          ))}
+        </div>
       )}
 
       {catalog.failed ? (
@@ -127,7 +136,7 @@ export const CoursesPage: React.FC = () => {
           </button>
         </div>
       ) : catalog.loading ? (
-        <ul className="space-y-2" aria-label="Chargement des cours">
+        <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2" aria-label="Chargement des cours">
           {[0, 1, 2].map((i) => (
             <li key={i} className="h-[84px] rounded-[20px] bg-white animate-pulse" />
           ))}
@@ -143,21 +152,21 @@ export const CoursesPage: React.FC = () => {
           </p>
         </div>
       ) : (
-        <ul className="space-y-2">
+        <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
           {!query && activeSubject && (
-            <li className="px-1 pt-1 text-sm text-muted">
+            <li className="lg:col-span-2 px-1 pt-1 text-sm text-muted">
               {activeSubject.name} · {courses.length} chapitre{courses.length > 1 ? 's' : ''}
             </li>
           )}
           {courses.map(({ course, subject }, i) => (
-            <li key={course.slug} className="nb-card flex items-center gap-3 pr-2">
+            <li key={course.slug} className="nb-card flex max-[260px]:flex-col max-[260px]:items-stretch max-[260px]:p-2 items-center gap-3 pr-2">
               <Link
                 to={`/courses/${course.slug}`}
                 className="flex-1 min-w-0 flex items-center gap-3.5 py-3.5 pl-4"
               >
                 <span className="w-7 font-mono text-sm text-muted shrink-0">{String(i + 1).padStart(2, '0')}</span>
                 <span className="min-w-0 space-y-1">
-                  <span className="block font-semibold leading-snug">
+                  <span className="block font-semibold leading-snug [overflow-wrap:anywhere]">
                     <MathText text={course.title} />
                   </span>
                   <span className="flex items-center gap-1.5 text-xs text-muted">

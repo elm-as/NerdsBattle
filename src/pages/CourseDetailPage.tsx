@@ -1,3 +1,4 @@
+import 'katex/dist/katex.min.css';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Clock, RotateCcw, Swords } from 'lucide-react';
@@ -49,6 +50,11 @@ export const CourseDetailPage: React.FC = () => {
       active = false;
     };
   }, [slug, levelId, attempt]);
+
+  const title = state && typeof state === 'object' ? state.title : null;
+  useEffect(() => {
+    if (title) document.title = `${title.replace(/\$/g, '')} · NerdsBattle`;
+  }, [title]);
 
   if (state === 'loading') {
     return (
@@ -106,7 +112,7 @@ export const CourseDetailPage: React.FC = () => {
       <div className="flex items-center justify-between">
         <Link
           to="/courses"
-          className="h-10 pl-3 pr-4 rounded-full bg-white inline-flex items-center gap-1.5 text-sm font-semibold"
+          className="h-11 pl-3 pr-4 rounded-full bg-white inline-flex items-center gap-1.5 text-sm font-semibold"
         >
           <ArrowLeft className="w-4 h-4" /> Cours
         </Link>
@@ -115,33 +121,35 @@ export const CourseDetailPage: React.FC = () => {
         </span>
       </div>
 
-      <header className="flex items-center gap-3 rounded-[28px] bg-brand-soft p-5">
-        <div className="flex-1 min-w-0 space-y-1.5">
+      <header className="flex max-[260px]:flex-col items-center gap-3 rounded-[28px] bg-brand-soft p-5">
+        <div className="flex-1 min-w-0 max-w-full space-y-1.5">
           <div className="text-sm font-semibold text-brand-dark">
             {subject.shortName} · {AcademicLevelRules.formatLevelName(course.levelId)}
           </div>
-          <h1 className="font-display font-extrabold text-[25px] leading-tight text-balance">
+          <h1 className="font-display font-extrabold text-[25px] leading-tight text-balance break-words">
             <MathText text={course.title} />
           </h1>
         </div>
         <SubjectArt subjectId={course.subjectId} size={84} className="shrink-0 -mr-1" />
       </header>
 
-      <article className="nb-card p-5 sm:p-7 leading-relaxed text-[16px]">
+      <div className="grid grid-cols-1 gap-4 items-start xl:grid-cols-[minmax(0,1fr)_300px]">
+      <article className="nb-card min-w-0 p-5 sm:p-7 leading-relaxed text-[16px] break-words">
         <MathText text={course.lesson} block />
       </article>
 
-      <div className="rounded-[28px] bg-lemon p-5 space-y-4">
+      <div className="rounded-[28px] bg-lemon p-5 space-y-4 xl:sticky xl:top-8">
         <div className="flex items-center gap-3">
           <div className="flex-1 space-y-1">
             <div className="font-display font-extrabold text-[22px] leading-tight">Tu as fini ta lecture ?</div>
             <p className="text-sm">5 questions sur ce chapitre, sans risque pour ton Elo.</p>
           </div>
-          <Delaty size={104} pose="lit" className="shrink-0 -my-2" />
+          <Delaty size={104} pose="lit" className="shrink-0 -my-2 max-[260px]:hidden" />
         </div>
         <button type="button" onClick={startQuiz} className="nb-btn nb-btn-ink w-full">
           <Swords className="w-5 h-5" /> Me tester
         </button>
+      </div>
       </div>
     </div>
   );

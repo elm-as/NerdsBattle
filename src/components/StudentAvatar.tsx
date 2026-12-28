@@ -4,12 +4,10 @@ import {
   Check,
   Trash2,
   Upload,
-  Eye,
-  EyeOff,
   AlertCircle,
   Loader2,
 } from 'lucide-react';
-import { BottomSheet } from './Sheets';
+import { BottomSheet } from './BottomSheet';
 
 export interface AcademicAvatarPreset {
   id: string;
@@ -470,9 +468,7 @@ export interface ProfileIdentityModalProps {
   currentName: string;
   playerTag: string;
   avatarUrl?: string;
-  isPublicProfile: boolean;
   onSelectAvatar: (newAvatarUrl: string) => Promise<boolean> | void;
-  onTogglePrivacy: () => void;
 }
 
 export const ProfileIdentityModal: React.FC<ProfileIdentityModalProps> = ({
@@ -481,9 +477,7 @@ export const ProfileIdentityModal: React.FC<ProfileIdentityModalProps> = ({
   currentName,
   playerTag,
   avatarUrl,
-  isPublicProfile,
   onSelectAvatar,
-  onTogglePrivacy,
 }) => {
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const [feedbackSuccess, setFeedbackSuccess] = useState<string | null>(null);
@@ -609,28 +603,9 @@ export const ProfileIdentityModal: React.FC<ProfileIdentityModalProps> = ({
           </div>
         </div>
 
-        <button
-          type="button"
-          role="switch"
-          aria-checked={isPublicProfile}
-          onClick={onTogglePrivacy}
-          className="w-full p-3.5 rounded-2xl bg-paper flex items-center justify-between gap-3 text-left cursor-pointer"
-        >
-          <span className="flex items-center gap-3 min-w-0">
-            <span className="w-10 h-10 rounded-full bg-white flex items-center justify-center shrink-0">
-              {isPublicProfile ? <Eye className="w-4 h-4 text-brand" /> : <EyeOff className="w-4 h-4 text-muted" />}
-            </span>
-            <span className="min-w-0">
-              <span className="block font-bold text-sm">Profil public</span>
-              <span className="block text-xs text-muted">
-                {isPublicProfile ? 'On peut te trouver par ton tag' : 'Personne ne peut te trouver'}
-              </span>
-            </span>
-          </span>
-          <span className={`w-12 h-7 rounded-full p-1 shrink-0 transition-colors ${isPublicProfile ? 'bg-brand' : 'bg-line'}`}>
-            <span className={`block w-5 h-5 rounded-full bg-white transition-transform ${isPublicProfile ? 'translate-x-5' : ''}`} />
-          </span>
-        </button>
+        <p className="p-3.5 rounded-2xl bg-paper text-sm text-muted-dark">
+          Les autres élèves peuvent voir ton pseudo, ta photo, ta classe, ton établissement et ton Elo. Jamais ton e-mail.
+        </p>
 
         {feedbackError && (
           <p className="text-sm text-coral-ink font-semibold flex items-center gap-1.5">

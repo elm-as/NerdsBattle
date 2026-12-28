@@ -8,6 +8,7 @@ import { StudentAvatar } from '../components/StudentAvatar';
 import { RankCrest } from '../components/RankCrest';
 import { Delaty } from '../components/Delaty';
 import { haptic } from '../lib/haptics';
+import { handleArrowKeys } from '../lib/roving';
 
 type Tab = 'group' | 'friends' | 'schools';
 const GROUP_SIZE = 12;
@@ -90,9 +91,11 @@ function Podium({ rows, score }: { rows: Row[]; score: (r: Row) => string }) {
 
 export const LeaderboardPage: React.FC = () => {
   const navigate = useNavigate();
-  const { profile, topPlayers, topSchools, friends, selectedSubjectId, isOnlineAccount, isLoadingLeaderboard } = useAppState();
+  const { profile, topPlayers, topSchools, friends, selectedSubjectId, isOnlineAccount, isLoadingLeaderboard, loadLeaderboard } = useAppState();
   const [tab, setTab] = useState<Tab>('group');
   const [weekly, setWeekly] = useState<WeeklyLeague | null>(null);
+
+  useEffect(() => loadLeaderboard(), [loadLeaderboard]);
 
   useEffect(() => {
     if (!isOnlineAccount) return;
@@ -177,7 +180,7 @@ export const LeaderboardPage: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display font-extrabold text-3xl">Ligue</h1>
         <div className="flex items-center gap-2 h-10 pl-1.5 pr-3.5 rounded-full bg-white">
           <RankCrest elo={myElo} size={28} showDivision={false} />
@@ -185,18 +188,19 @@ export const LeaderboardPage: React.FC = () => {
         </div>
       </div>
 
-      <div role="tablist" aria-label="Classements" className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-line">
+      <div role="tablist" aria-label="Classements" onKeyDown={handleArrowKeys} className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-line lg:max-w-md">
         {tabs.map((t) => (
           <button
             key={t.id}
             role="tab"
             type="button"
             aria-selected={tab === t.id}
+            tabIndex={tab === t.id ? 0 : -1}
             onClick={() => {
               haptic('light');
               setTab(t.id);
             }}
-            className={`h-10 rounded-xl text-sm cursor-pointer transition-colors ${
+            className={`h-11 rounded-xl text-sm cursor-pointer transition-colors ${
               tab === t.id ? 'bg-white font-bold text-ink' : 'font-semibold text-muted-dark'
             }`}
           >
@@ -234,9 +238,9 @@ export const LeaderboardPage: React.FC = () => {
           </button>
         </div>
       ) : (
-        <>
+        <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:gap-6 lg:items-start">
           {/* Ta place : la carte qui donne une raison de jouer maintenant */}
-          <section className="rounded-[28px] bg-ink text-white p-5 space-y-4" aria-label="Ta place">
+          <section className="rounded-[28px] bg-ink text-white p-5 space-y-4 lg:sticky lg:top-8" aria-label="Ta place">
             <div className="flex items-center justify-between gap-3">
               <span className="text-sm text-ink-muted">
                 {tab === 'group' ? (isWeekly ? 'Ligue de la semaine' : 'Ton groupe de niveau') : 'Entre amis'}
@@ -271,6 +275,7 @@ export const LeaderboardPage: React.FC = () => {
             </button>
           </section>
 
+          <div className="space-y-4 min-w-0">
           {rows.length >= 3 && <Podium rows={rows} score={scoreLabel} />}
 
           <ol className="space-y-1.5" start={rows.length >= 3 ? 4 : 1}>
@@ -291,7 +296,7 @@ export const LeaderboardPage: React.FC = () => {
                   <span className="flex-1 min-w-0">
                     <span className="block font-bold truncate">{r.isMe ? 'Toi' : r.name}</span>
                     {(r.sub || isNext) && (
-                      <span className={`block text-xs truncate ${r.isMe ? 'text-white/70' : isNext ? 'text-brand font-bold' : 'text-muted'}`}>
+                      <span className={`block text-xs truncate ${r.isMe ? 'text-white/90' : isNext ? 'text-brand font-bold' : 'text-muted'}`}>
                         {isNext ? `Ta prochaine cible · ${gap} Elo` : r.sub}
                       </span>
                     )}
@@ -309,7 +314,8 @@ export const LeaderboardPage: React.FC = () => {
                 : 'Les élèves les plus proches de ton niveau. Chaque victoire te fait monter.'}
             </p>
           )}
-        </>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -329,8 +335,8 @@ function SchoolBoard({
   const [draft, setDraft] = useState('');
   const myIdx = mySchool ? schools.findIndex((s) => s.name === mySchool) : -1;
   return (
-    <div className="space-y-3">
-      <section className="rounded-[28px] bg-ink text-white p-5 space-y-3" aria-label="Ton lycée">
+    <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:gap-6 lg:items-start">
+      <section className="rounded-[28px] bg-ink text-white p-5 space-y-3 lg:sticky lg:top-8" aria-label="Ton lycée">
         {myIdx >= 0 ? (
           <>
             <span className="text-sm text-ink-muted">Ton lycée</span>
@@ -385,7 +391,7 @@ function SchoolBoard({
                 placeholder="Ex. Lycée Classique d’Abidjan"
                 aria-label="Ton établissement"
                 list="known-schools"
-                className="w-full h-12 px-4 rounded-2xl bg-white/10 text-white placeholder:text-white/40 outline-none focus:ring-2 focus:ring-lemon"
+                className="w-full h-12 px-4 rounded-2xl bg-white/10 text-white placeholder:text-white/60 outline-none focus:ring-2 focus:ring-lemon"
               />
               <datalist id="known-schools">
                 {schools.map((s) => (
@@ -419,7 +425,7 @@ function SchoolBoard({
                 </span>
                 <span className="flex-1 min-w-0">
                   <span className="block font-bold truncate">{s.name}</span>
-                  <span className={`block text-xs ${mine ? 'text-white/70' : 'text-muted'}`}>
+                  <span className={`block text-xs ${mine ? 'text-white/90' : 'text-muted'}`}>
                     {mine ? 'Ton lycée · ' : ''}
                     {s.activeStudentsCount} {s.activeStudentsCount > 1 ? 'élèves' : 'élève'}
                   </span>

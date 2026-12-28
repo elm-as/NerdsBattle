@@ -6,7 +6,6 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, CheckCircle2, ChevronDown, MinusCircle, Wifi, X, XCircle } from 'lucide-react';
 import type { QuizQuestion } from '../data/curriculum';
-import { EloCalculator } from '../logic/elo';
 import { Delaty, type DelatyPose } from './Delaty';
 import { MathText } from './MathText';
 import { RankCrest } from './RankCrest';
@@ -31,30 +30,6 @@ export function usefulExplanation(text: string | undefined): string {
 // ---------------------------------------------------------------------------
 
 type DotState = 'right' | 'wrong' | 'current' | 'todo';
-
-function ProgressDots({ states, label }: { states: DotState[]; label: string }) {
-  return (
-    <ol className="flex items-center gap-1" aria-label={label}>
-      {states.map((state, i) => (
-        <li
-          key={i}
-          aria-label={`Question ${i + 1} : ${
-            state === 'right' ? 'juste' : state === 'wrong' ? 'fausse' : state === 'current' ? 'en cours' : 'à venir'
-          }`}
-          className={`h-1.5 rounded-full transition-all ${
-            state === 'right'
-              ? 'w-5 bg-ok'
-              : state === 'wrong'
-              ? 'w-5 bg-coral-ink'
-              : state === 'current'
-              ? 'w-7 bg-ink'
-              : 'w-5 bg-line'
-          }`}
-        />
-      ))}
-    </ol>
-  );
-}
 
 export interface DuelScoreboardProps {
   isSolo: boolean;

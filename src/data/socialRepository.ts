@@ -1,4 +1,4 @@
-import { AcademicLevelRules, EloCalculator } from '../logic/elo';
+import { EloCalculator } from '../logic/elo';
 import { LeaderboardEntry, SchoolLeaderboardEntry } from './curriculum';
 import { FriendModel } from '../context/AppStateContext';
 
@@ -61,6 +61,27 @@ export function resolveCompetitiveLeagueGroup(
 
 let cachedProfiles: FriendModel[] | null = null;
 
+/** Points par établissement, additionnés par le serveur sur tous les élèves. */
+async function fetchTopSchools(cfg: { url: string; anonKey: string }): Promise<SchoolLeaderboardEntry[]> {
+  const res = await fetch(`${cfg.url}/rest/v1/rpc/get_top_schools`, {
+    method: 'POST',
+    headers: { apikey: cfg.anonKey, Authorization: `Bearer ${cfg.anonKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_limit: 51 }),
+  }).catch(() => null);
+  const rows: unknown = res?.ok ? await res.json() : null;
+  if (!Array.isArray(rows)) return [];
+  return (rows as Record<string, unknown>[])
+    .filter((r) => String(r.school_name) !== 'Non renseigné')
+    .map((r, i) => ({
+      id: `school-${i + 1}`,
+      name: String(r.school_name),
+      points: Number(r.total_points ?? 0),
+      activeStudentsCount: Number(r.active_students ?? 0),
+      rank: i + 1,
+      city: String(r.city ?? ''),
+    }));
+}
+
 export async function fetchSupabaseProfilesAndLeaderboard(): Promise<{
   players: LeaderboardEntry[];
   schools: SchoolLeaderboardEntry[];
@@ -72,7 +93,8 @@ export async function fetchSupabaseProfilesAndLeaderboard(): Promise<{
   }
 
   try {
-    const res = await fetch(
+    const [res, schools] = await Promise.all([
+      fetch(
       `${cfg.url}/rest/v1/profiles?select=id,name,player_tag,avatar_url,avatar_seed,level_id,school_name,elo,wins,losses,win_streak,is_banned&is_banned=eq.false&order=elo.desc&limit=100`,
       {
         headers: {
@@ -81,7 +103,9 @@ export async function fetchSupabaseProfilesAndLeaderboard(): Promise<{
           Accept: 'application/json',
         },
       }
-    );
+      ),
+      fetchTopSchools(cfg),
+    ]);
 
     if (!res.ok) {
       return { players: [], schools: [], profiles: [] };
@@ -94,10 +118,6 @@ export async function fetchSupabaseProfilesAndLeaderboard(): Promise<{
 
     const players: LeaderboardEntry[] = [];
     const profiles: FriendModel[] = [];
-    const schoolMap = new Map<
-      string,
-      { name: string; points: number; count: number; city: string }
-    >();
 
     rows.forEach((raw, idx) => {
       if (!raw || typeof raw !== 'object') return;
@@ -112,7 +132,6 @@ export async function fetchSupabaseProfilesAndLeaderboard(): Promise<{
       const winRate = total > 0 ? Math.round((wins / total) * 100) : 0;
       const levelId = String(r.level_id ?? 'terminale-c');
       const schoolName = String(r.school_name ?? '').trim();
-      const city = String(r.city ?? 'Abidjan').trim();
 
       players.push({
         id,
@@ -137,127 +156,15 @@ export async function fetchSupabaseProfilesAndLeaderboard(): Promise<{
         isOnline: false,
       });
 
-      if (schoolName && schoolName !== 'Non renseigné') {
-        const existing = schoolMap.get(schoolName);
-        const pts = wins * 3 + losses;
-        if (existing) {
-          existing.points += pts;
-          existing.count += 1;
-        } else {
-          schoolMap.set(schoolName, {
-            name: schoolName,
-            points: pts,
-            count: 1,
-            city,
-          });
-        }
-      }
     });
 
     cachedProfiles = profiles;
-
-    const schools: SchoolLeaderboardEntry[] = Array.from(schoolMap.values())
-      .sort((a, b) => b.points - a.points)
-      .map((s, i) => ({
-        id: `school-${i + 1}`,
-        name: s.name,
-        points: s.points,
-        activeStudentsCount: s.count,
-        rank: i + 1,
-        city: s.city,
-      }));
 
     return { players, schools, profiles };
   } catch {
     return { players: [], schools: [], profiles: [] };
   }
 }
-
-export async function searchSupabaseProfile(
-  query: string
-): Promise<FriendModel | null> {
-  const clean = query.trim().replace(/^#/, '');
-  if (!clean) return null;
-  const upper = clean.toUpperCase();
-
-  // 1. Check cached profiles from Supabase first for instant match
-  if (cachedProfiles && cachedProfiles.length > 0) {
-    const exactTag = cachedProfiles.find(
-      (p) => p.playerTag.toUpperCase() === upper
-    );
-    if (exactTag) return exactTag;
-
-    const byName = cachedProfiles.find(
-      (p) =>
-        p.name.toUpperCase().includes(upper) ||
-        p.playerTag.toUpperCase().includes(upper)
-    );
-    if (byName) return byName;
-  }
-
-  // 2. Live query to Supabase profiles table
-  const cfg = getSupabaseConfig();
-  if (!cfg) return null;
-
-  try {
-    const encoded = encodeURIComponent(`*${clean}*`);
-    const res = await fetch(
-      `${cfg.url}/rest/v1/profiles?or=(player_tag.ilike.${encoded},name.ilike.${encoded})&is_banned=eq.false&limit=5`,
-      {
-        headers: {
-          apikey: cfg.anonKey,
-          Authorization: `Bearer ${cfg.anonKey}`,
-          Accept: 'application/json',
-        },
-      }
-    );
-
-    if (!res.ok) return null;
-    const rows = await res.json();
-    if (!Array.isArray(rows) || rows.length === 0) return null;
-
-    const r = rows[0] as Record<string, unknown>;
-    return {
-      id: String(r.id ?? `user-${Date.now()}`),
-      name: String(r.name ?? 'Élève').trim(),
-      playerTag: String(r.player_tag ?? upper).trim(),
-      elo: Number(r.elo ?? EloCalculator.initialElo),
-      levelId: AcademicLevelRules.formatLevelName(
-        String(r.level_id ?? 'terminale-c')
-      ),
-      schoolName: String(r.school_name ?? 'Non renseigné').trim(),
-      avatarUrl: r.avatar_url ? String(r.avatar_url) : undefined,
-      isOnline: false,
-    };
-  } catch {
-    // hors ligne : pas de résultat inventé
-  }
-  return null;
-}
-
-
-export const DEFAULT_INCOMING_FRIEND_REQUESTS: FriendModel[] = [
-  {
-    id: 'req-koffi-4410',
-    name: 'Koffi M.',
-    playerTag: 'NERD-4410',
-    elo: 1580,
-    levelId: 'Terminale C',
-    schoolName: 'Lycée Scientifique',
-    isOnline: false,
-    relationshipStatus: 'pending_received',
-  },
-  {
-    id: 'req-aicha-8820',
-    name: 'Aïcha B.',
-    playerTag: 'NERD-8820',
-    elo: 1840,
-    levelId: 'Terminale C',
-    schoolName: 'Lycée Sainte-Marie',
-    isOnline: false,
-    relationshipStatus: 'pending_received',
-  },
-];
 
 export function isSelfUser(params: {
   currentUserId?: string;

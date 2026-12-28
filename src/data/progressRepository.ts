@@ -57,6 +57,22 @@ export async function claimServerDailyChest(): Promise<ChestClaim | null> {
   return null;
 }
 
+/** Dates des parties enregistrées sur le compte (60 derniers jours), pour la journée et la série. */
+export async function fetchPlayedDates(userId: string): Promise<string[] | null> {
+  const sb = getSupabase();
+  if (!sb) return null;
+  const since = new Date(Date.now() - 60 * 86_400_000).toISOString();
+  const { data, error } = await sb
+    .from('quiz_history')
+    .select('played_at')
+    .eq('user_id', userId)
+    .gte('played_at', since)
+    .order('played_at', { ascending: false })
+    .limit(1000);
+  if (error || !Array.isArray(data)) return null;
+  return data.map((r) => String((r as { played_at?: unknown }).played_at ?? ''));
+}
+
 export interface WeeklyLeagueRow {
   id: string;
   name: string;

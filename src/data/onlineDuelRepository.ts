@@ -106,7 +106,7 @@ export async function submitAnswer(
   roomId: string,
   questionIndex: number,
   selectedIndex: number
-): Promise<AnswerVerdict | null> {
+): Promise<AnswerVerdict | 'network' | null> {
   const sb = getSupabase();
   if (!sb) return null;
   const send = () =>
@@ -124,7 +124,7 @@ export async function submitAnswer(
   }
   if (error || !data || typeof data !== 'object') {
     console.warn('[duel] validation serveur indisponible :', error?.message);
-    return null;
+    return 'network'; // la réponse n'est pas partie : l'élève peut la renvoyer
   }
   const d = data as Record<string, unknown>;
   if (d.error && !d.duplicate) return null;

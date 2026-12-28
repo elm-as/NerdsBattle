@@ -2,6 +2,7 @@
  * Défi par lien (/defi/CODE) : présentation, 5 questions, résultat à partager.
  * Ouvert à tous, sans compte. L'auteur joue en premier, ses amis jouent les mêmes questions.
  */
+import 'katex/dist/katex.min.css';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowRight, Home, Loader2, RotateCcw } from 'lucide-react';
@@ -10,7 +11,7 @@ import { ChallengeShare } from '../components/ChallengeShare';
 import { Delaty } from '../components/Delaty';
 import { SubjectArt } from '../components/SubjectArt';
 import { MathText } from '../components/MathText';
-import { BottomSheet } from '../components/Sheets';
+import { BottomSheet } from '../components/BottomSheet';
 import { useAppState } from '../context/AppStateContext';
 import {
   answerChallenge,
@@ -317,7 +318,7 @@ function ChallengeQuiz({
           <QuestionTimer secondsLeft={secondsLeft} total={SECONDS} frozen={answered || pending || unsent !== null} />
         </div>
         <div className="p-4 sm:p-6 space-y-4">
-          <div className="font-display text-xl sm:text-2xl font-semibold leading-snug">
+          <div role="heading" aria-level={1} className="font-display text-xl sm:text-2xl font-semibold leading-snug">
             <MathText text={question.prompt} />
           </div>
           <AnswerOptions

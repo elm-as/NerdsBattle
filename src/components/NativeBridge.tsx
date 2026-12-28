@@ -4,6 +4,7 @@ import { useAppState } from '../context/AppStateContext';
 import { getSupabase } from '../lib/supabaseClient';
 import { closeExternal, isNativeApp } from '../lib/native';
 import { initAds } from '../lib/ads';
+import { safeNextPath } from '../logic/elo';
 
 /**
  * Lien entre l'app native et le navigateur du téléphone :
@@ -30,13 +31,12 @@ export function NativeBridge() {
         if (host === 'auth-callback') {
           await closeExternal();
           const code = link.searchParams.get('code');
-          const next = link.searchParams.get('next') || '/';
           const sb = getSupabase();
           if (code && sb) {
             const { error } = await sb.auth.exchangeCodeForSession(code);
             if (error) console.warn('[app] connexion Google refusée :', error.message);
           }
-          navigate(next.startsWith('/') ? next : '/', { replace: true });
+          navigate(safeNextPath(link.searchParams.get('next')), { replace: true });
           return;
         }
 

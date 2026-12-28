@@ -429,6 +429,11 @@ export const AcademicLevelRules = {
   },
 };
 
+/** Destination interne après connexion ; `//site` ou `/\\site` mèneraient hors de l'app. */
+export function safeNextPath(next: string | null | undefined, fallback = '/'): string {
+  return next && /^\/(?![/\\])/.test(next) ? next : fallback;
+}
+
 export function resolveRouteRedirect(params: {
   isAuthenticated: boolean;
   isProfileCompleted: boolean;
@@ -477,10 +482,7 @@ export function resolveRouteRedirect(params: {
       return null;
     }
     if (pathname === '/onboarding' || pathname === '/sign-in') {
-      if (nextParam && nextParam.startsWith('/')) {
-        return nextParam;
-      }
-      return '/';
+      return safeNextPath(nextParam);
     }
 
     return null;

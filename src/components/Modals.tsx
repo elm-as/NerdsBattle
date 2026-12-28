@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Check, Loader2 } from 'lucide-react';
-import { BottomSheet } from './Sheets';
-import { Delaty } from './Delaty';
+import { BottomSheet } from './BottomSheet';
 import { isNativeApp, openExternal } from '../lib/native';
 import { haptic } from '../lib/haptics';
 import { useAppState } from '../context/AppStateContext';
@@ -110,9 +110,11 @@ export const ClassModal: React.FC<{
           <input type="text" value={school} maxLength={80} onChange={(e) => setSchool(e.target.value)} placeholder="Ex. Lycée Classique d’Abidjan" className={FIELD} />
         </label>
 
-        <button type="submit" disabled={keptSubjects.length === 0} className="nb-btn nb-btn-primary w-full disabled:opacity-50">
-          Enregistrer
-        </button>
+        <div className="sticky -bottom-7 -mx-5 px-5 py-3 bg-white">
+          <button type="submit" disabled={keptSubjects.length === 0} className="nb-btn nb-btn-primary w-full disabled:opacity-50">
+            Enregistrer
+          </button>
+        </div>
       </form>
     </BottomSheet>
   );
@@ -145,8 +147,8 @@ export const PremiumPassModal: React.FC<{
 
   const perks = [
     'Plus aucune publicité entre les duels',
-    'Mention « Soutien » sur ton profil',
-    'Un gel de série en plus chaque semaine',
+    'Lié à ton compte, même si tu changes de téléphone',
+    'Les mêmes cours et les mêmes duels que tout le monde',
   ];
 
   return (
@@ -154,7 +156,7 @@ export const PremiumPassModal: React.FC<{
       <div className="space-y-5 pt-1">
         <div className="space-y-2">
           <span className="inline-block px-3 py-1 rounded-full bg-lemon text-ink text-sm font-bold">Une seule fois, pour toujours</span>
-          <p className="text-white/70">Tu soutiens aussi l’hébergement des tournois entre lycées.</p>
+          <p className="text-white/70">Tu aides aussi à payer les serveurs de NerdsBattle.</p>
         </div>
         <ul className="space-y-3">
           {perks.map((perk) => (
@@ -194,9 +196,10 @@ export const PremiumPassModal: React.FC<{
               {isStarting ? 'Ouverture du paiement…' : 'Payer 2 500 FCFA'}
             </button>
             )}
-            {checkoutError && <p className="text-sm text-coral text-center">{checkoutError}</p>}
-            <p className="text-xs text-white/50 text-center">
-              Paiement sécurisé par SasPay, Mobile Money ou carte.
+            {checkoutError && <p role="alert" className="text-sm text-coral text-center">{checkoutError}</p>}
+            <p className="text-xs text-white/70 text-center">
+              Paiement par SasPay, Mobile Money ou carte. Le pass n’est pas remboursable :{' '}
+              <Link to="/conditions" className="underline">voir les conditions</Link>.
             </p>
           </div>
         )}

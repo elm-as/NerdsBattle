@@ -1,5 +1,44 @@
 @import "tailwindcss";
-@import "katex/dist/katex.min.css";
+
+/* Polices servies par le site : pas d'appel à Google, et l'app Android les a hors ligne. */
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-weight: 600 800;
+  font-display: swap;
+  src: url('./assets/fonts/bricolage-grotesque.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'DM Sans';
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./assets/fonts/dm-sans.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'DM Mono';
+  font-weight: 400;
+  font-display: swap;
+  src: url('./assets/fonts/dm-mono-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'DM Mono';
+  font-weight: 500;
+  font-display: swap;
+  src: url('./assets/fonts/dm-mono-500.woff2') format('woff2');
+}
+
+/* Navigation en colonne : ordinateur, ou téléphone couché (peu de hauteur). */
+@custom-variant rail {
+  @media (min-width: 64rem), (min-width: 36rem) and (max-height: 31rem) {
+    @slot;
+  }
+}
+
+/* Colonne avec les noms à côté des icônes. Déclarée après `rail` pour passer devant elle. */
+@custom-variant wide {
+  @media (min-width: 80rem) {
+    @slot;
+  }
+}
 
 @theme {
   --color-brand: #5B3DF5;
@@ -11,7 +50,7 @@
   --color-muted: #6A6680;
   --color-lemon: #FFD23F;
   --color-coral: #FF6B4A;
-  --color-coral-ink: #C2410C;
+  --color-coral-ink: #B93C0A;
   --color-ok: #13895A;
   --color-ok-soft: #E3F6EC;
   --color-coral-soft: #FFE9E4;
@@ -22,26 +61,41 @@
   --color-ink-2: #2E2A45;
   --color-ink-muted: #B9B4D6;
   --color-muted-dark: #4A4660;
-  --color-shell: #ECEBF2;
   --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
   --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
   --font-mono: 'DM Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
+  :root {
+    /* Sur Android ancien, Capacitor donne les marges dans ses propres variables. */
+    --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+    --safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+    --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+    --safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  }
 
-  html,
-  body,
-  #root {
-    width: 100%;
-    height: 100%;
+  /* Seule la fenêtre défile : ni body ni #root ne doivent avoir leur propre défilement. */
+  html {
+    overflow-x: hidden;
+    background-color: var(--color-paper);
+  }
+
+  body {
     min-height: 100dvh;
     margin: 0;
-    padding: 0;
-    overflow-x: hidden;
-    background-color: #F3F2F8;
-    color: #17142A;
+    color: var(--color-ink);
     font-family: var(--font-sans);
+  }
+
+  /* Très grand écran : on agrandit l'ensemble au lieu de laisser une petite colonne. */
+  @media (min-width: 137.5rem) {
+    html { font-size: 118.75%; }
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 2px;
   }
 
   h1, h2, h3, .font-display {
@@ -60,8 +114,6 @@
 
 .katex-display {
   margin: 0.65em 0 !important;
-  overflow-x: auto;
-  overflow-y: hidden;
 }
 
 @keyframes rankUpPop {
@@ -157,8 +209,10 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 56px;
-  padding: 0 20px;
+  min-height: 56px;
+  padding: 8px 20px;
+  text-align: center;
+  line-height: 1.2;
   border-radius: 18px;
   font-weight: 700;
   font-size: 16px;
@@ -191,6 +245,14 @@
   .nb-spin { animation: nbSpin 12s linear infinite; }
   .nb-sheet { animation: nbSheet 320ms cubic-bezier(.2,.9,.2,1) both; }
   .nb-fade { animation: nbFade 200ms ease both; }
+}
+
+/* Une adresse e-mail n'a pas d'espace : elle se coupe plutôt que de sortir de l'écran. */
+a[href^="mailto:"] { overflow-wrap: anywhere; }
+
+/* Le clavier du téléphone est ouvert : la barre d'onglets lui laisse la place. */
+@media (pointer: coarse) {
+  body:has(:is(input, textarea):focus) .nb-nav { display: none; }
 }
 
 .nb-noscroll { scrollbar-width: none; }

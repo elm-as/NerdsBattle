@@ -3,9 +3,10 @@
  * défier un ami, capsule du jour, objectif de série.
  */
 import React, { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Check, Loader2, X } from 'lucide-react';
+import { Check, Loader2 } from 'lucide-react';
+import { BottomSheet } from './BottomSheet';
+import { handleArrowKeys } from '../lib/roving';
 import { useAppState } from '../context/AppStateContext';
 import { findSubjectById } from '../data/curriculum';
 import { saveServerStreakGoal } from '../data/authRepository';
@@ -26,62 +27,6 @@ const RARITY_LOOK: Record<CapsuleRarity, { tag: string; text: string; cls: strin
   uncommon: { tag: 'PEU COMMUN', text: 'Un peu plus que d’habitude.', cls: 'bg-brand-soft text-brand-dark', rays: false },
   rare: { tag: 'RARE · 1 CHANCE SUR 10', text: 'Belle pioche aujourd’hui.', cls: 'bg-lemon text-ink', rays: true },
   legendary: { tag: 'LÉGENDAIRE · 3 %', text: 'Ça n’arrive presque jamais.', cls: 'bg-coral text-white', rays: true },
-};
-
-// ---------------------------------------------------------------------------
-// Tiroir commun
-// ---------------------------------------------------------------------------
-
-export const BottomSheet: React.FC<{
-  isOpen: boolean;
-  onClose: () => void;
-  title: string;
-  dark?: boolean;
-  children: React.ReactNode;
-}> = ({ isOpen, onClose, title, dark = false, children }) => {
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
-      <button
-        type="button"
-        aria-label="Fermer"
-        onClick={onClose}
-        className="absolute inset-0 bg-ink/50 nb-fade cursor-default"
-      />
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className={`relative w-full max-w-[480px] rounded-t-[32px] sm:rounded-[32px] px-5 pt-3 pb-7 nb-sheet ${
-          dark ? 'bg-ink text-white' : 'bg-white text-ink'
-        }`}
-      >
-        <span className={`block mx-auto w-10 h-1.5 rounded-full ${dark ? 'bg-white/20' : 'bg-line'}`} />
-        <div className="flex items-center justify-between mt-3 mb-4">
-          <h2 className="font-display font-extrabold text-2xl">{title}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fermer"
-            className={`w-11 h-11 rounded-full flex items-center justify-center cursor-pointer ${
-              dark ? 'bg-white/10' : 'bg-paper'
-            }`}
-          >
-            <X className="w-4 h-4" strokeWidth={2.4} />
-          </button>
-        </div>
-        {children}
-      </section>
-    </div>,
-    document.body
-  );
 };
 
 // ---------------------------------------------------------------------------
@@ -260,7 +205,7 @@ export const RewardChestModal: React.FC<{ isOpen: boolean; onClose: () => void }
               <div className="font-display font-extrabold text-2xl">
                 {busy
                   ? 'Ouverture…'
-                  : failed
+                  : failed && !claimed
                   ? 'La capsule n’a pas pu s’ouvrir'
                   : claimed
                   ? 'Déjà ouverte aujourd’hui'
@@ -269,7 +214,7 @@ export const RewardChestModal: React.FC<{ isOpen: boolean; onClose: () => void }
                   : `Encore ${left} duel${left > 1 ? 's' : ''}`}
               </div>
               <p className="text-ink-muted text-sm max-w-xs">
-                {failed
+                {failed && !claimed
                   ? 'Vérifie ta connexion puis touche à nouveau le cristal. Rien n’est perdu.'
                   : claimed
                   ? 'Une nouvelle capsule t’attend demain après 3 duels.'
@@ -351,7 +296,7 @@ export const StreakGoalModal: React.FC<{
     <BottomSheet isOpen={isOpen} onClose={onClose} title="Ton rythme">
       <div className="space-y-4">
         <p className="text-muted">Combien de jours par semaine veux-tu jouer ? Tu peux changer quand tu veux.</p>
-        <div className="space-y-2" role="radiogroup" aria-label="Objectif de la semaine">
+        <div className="space-y-2" role="radiogroup" aria-label="Objectif de la semaine" onKeyDown={handleArrowKeys}>
           {STREAK_GOALS.map((g) => {
             const on = g.days === goal;
             return (
@@ -360,6 +305,7 @@ export const StreakGoalModal: React.FC<{
                 type="button"
                 role="radio"
                 aria-checked={on}
+                tabIndex={on ? 0 : -1}
                 onClick={() => {
                   haptic('light');
                   setGoal(g.days);

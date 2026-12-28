@@ -2,8 +2,6 @@
  * Objectif de série choisi par l'élève : nombre de jours de jeu visés
  * par semaine. Une série choisie motive, une série imposée angoisse.
  */
-import { EloCalculator } from './elo';
-
 export type StreakGoal = 3 | 5 | 7;
 
 export const STREAK_GOALS: Array<{ days: StreakGoal; name: string; desc: string }> = [
@@ -23,11 +21,8 @@ export function saveStreakGoal(goal: StreakGoal): void {
   globalThis.localStorage?.setItem(GOAL_KEY, String(goal));
 }
 
-/** Jours joués depuis lundi, d'après la série en cours. */
-export function daysPlayedThisWeek(streakDays: number, duelsToday: number): number {
-  return EloCalculator.buildWeeklyStreakDays({ streakDays, duelsToday }).filter(
-    (d) => d.status === 'completed'
-  ).length;
+export function clearStreakGoal(): void {
+  globalThis.localStorage?.removeItem(GOAL_KEY);
 }
 
 /** Jours restants dans la semaine, aujourd'hui compris. */

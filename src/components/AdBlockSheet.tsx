@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Loader2, RotateCcw } from 'lucide-react';
-import { BottomSheet } from './Sheets';
+import { BottomSheet } from './BottomSheet';
 import { Delaty } from './Delaty';
 import { haptic } from '../lib/haptics';
 import { retryAds } from '../lib/ads';

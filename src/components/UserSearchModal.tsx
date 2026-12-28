@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useEffect, useState, useMemo } from 'react';
+import { BottomSheet } from './BottomSheet';
 import { Delaty } from './Delaty';
 import {
   X,
@@ -42,7 +42,13 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
     addFriend,
     acceptFriendRequest,
     cancelFriendRequest,
+    loadLeaderboard,
   } = useAppState();
+
+  // Les suggestions viennent du classement : on ne le demande qu'à l'ouverture.
+  useEffect(() => {
+    if (isOpen) loadLeaderboard();
+  }, [isOpen, loadLeaderboard]);
 
   const [query, setQuery] = useState(initialQuery);
   const [isSearchingRemote, setIsSearchingRemote] = useState(false);
@@ -232,23 +238,11 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
 
   const pill = 'h-10 px-4 rounded-full text-sm font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer';
 
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="user-search-modal-title">
-      <button type="button" aria-label="Fermer" onClick={onClose} className="absolute inset-0 bg-ink/50 nb-fade cursor-default" />
-      <div className="relative w-full max-w-[480px] bg-white rounded-t-[32px] sm:rounded-[32px] flex flex-col max-h-[90dvh] nb-sheet">
-        <div className="px-5 pt-3 pb-3">
-          <div className="mx-auto w-10 h-1.5 rounded-full bg-line mb-3" aria-hidden />
-          <div className="flex items-center justify-between gap-3">
-            <h2 id="user-search-modal-title" className="font-display font-extrabold text-2xl">Trouver un camarade</h2>
-            <button type="button" onClick={onClose} aria-label="Fermer la recherche" className="w-11 h-11 rounded-full bg-paper flex items-center justify-center shrink-0 cursor-pointer">
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-
-        <div className="px-5 pb-6 space-y-4 overflow-y-auto">
-          <form onSubmit={handleSearchSubmit} className="flex gap-2">
-            <div className="relative flex-1">
+  return (
+    <BottomSheet isOpen={isOpen} onClose={onClose} title="Trouver un camarade">
+        <div className="space-y-4">
+          <form onSubmit={handleSearchSubmit} className="flex flex-wrap gap-2">
+            <div className="relative flex-1 min-w-[180px]">
               <Search className="w-5 h-5 text-muted absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
@@ -278,7 +272,7 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
                 </button>
               )}
             </div>
-            <button type="submit" disabled={isSearchingRemote} className="nb-btn nb-btn-ink shrink-0 px-5">
+            <button type="submit" disabled={isSearchingRemote} className="nb-btn nb-btn-ink grow min-[380px]:grow-0 px-5">
               {isSearchingRemote ? <Loader2 className="w-5 h-5 animate-spin" aria-label="Recherche" /> : 'Chercher'}
             </button>
           </form>
@@ -403,8 +397,6 @@ export const UserSearchModal: React.FC<UserSearchModalProps> = ({
             )}
           </div>
         </div>
-      </div>
-    </div>,
-    document.body
+    </BottomSheet>
   );
 };

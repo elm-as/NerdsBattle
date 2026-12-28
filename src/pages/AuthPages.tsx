@@ -5,8 +5,10 @@ import { STREAK_GOALS, StreakGoal, readStreakGoal, saveStreakGoal } from '../log
 import { saveServerStreakGoal } from '../data/authRepository';
 import React, { useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Check, ArrowRight, ArrowLeft, Loader2 } from 'lucide-react';
+import { Check, ArrowRight, ArrowLeft, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { handleArrowKeys } from '../lib/roving';
 import { useAppState } from '../context/AppStateContext';
+import { safeNextPath } from '../logic/elo';
 import { getSubjectsForLevel } from '../data/curriculum';
 
 type AuthMode = 'signin' | 'signup' | 'forgot' | 'reset';
@@ -32,18 +34,20 @@ export const SignInPage: React.FC = () => {
     signInWithGoogle,
     sendPasswordReset,
     updatePassword,
+    signInDemoStudent,
     isOnlineAccount,
   } = useAppState();
 
   const modeParam = searchParams.get('mode');
   const initialMode: AuthMode =
     modeParam === 'signup' ? 'signup' : modeParam === 'reset' ? 'reset' : 'signin';
-  const nextPath = searchParams.get('next') || '/';
+  const nextPath = safeNextPath(searchParams.get('next'));
 
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -138,9 +142,9 @@ export const SignInPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-md mx-auto min-h-[85dvh] flex flex-col justify-center gap-6 py-4">
+    <div className="max-w-md mx-auto min-h-[80dvh] flex flex-col justify-center gap-6 py-2">
       <div className="text-center space-y-3">
-        <div className="mx-auto w-fit nb-float"><Delaty size={148} /></div>
+        <div className="mx-auto w-fit nb-float"><Delaty size={148} className="[@media(max-height:42rem)]:w-24 [@media(max-height:42rem)]:h-24" /></div>
         <div className="font-display font-extrabold text-brand tracking-tight">NerdsBattle</div>
         <h1 className="font-display font-extrabold text-3xl leading-tight">{titles[mode]}</h1>
         <p className="text-muted max-w-xs mx-auto">
@@ -191,15 +195,23 @@ export const SignInPage: React.FC = () => {
                   {mode === 'reset' ? 'Nouveau mot de passe' : 'Mot de passe'}
                 </label>
                 {mode === 'signin' && (
-                  <button type="button" onClick={() => switchMode('forgot')} className="text-sm font-semibold text-brand cursor-pointer">
+                  <button type="button" onClick={() => switchMode('forgot')} className="min-h-11 -my-2 px-2 -mr-2 text-sm font-semibold text-brand cursor-pointer">
                     Oublié ?
                   </button>
                 )}
               </div>
-              <input id="auth-password" type="password"
-                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-                value={password} disabled={busy} onChange={(e) => setPassword(e.target.value)}
-                placeholder="6 caractères minimum" className={INPUT_CLASS} />
+              <div className="relative">
+                <input id="auth-password" type={showPassword ? 'text' : 'password'}
+                  autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                  autoCapitalize="none" spellCheck={false}
+                  value={password} disabled={busy} onChange={(e) => setPassword(e.target.value)}
+                  placeholder="6 caractères minimum" className={`${INPUT_CLASS} pr-14`} />
+                <button type="button" onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                  className="absolute right-1 top-1 w-11 h-11 rounded-xl flex items-center justify-center text-muted cursor-pointer">
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
             </div>
           )}
 
@@ -226,7 +238,7 @@ export const SignInPage: React.FC = () => {
             <button type="button" onClick={() => switchMode(mode === 'signin' ? 'signup' : 'signin')} className="font-semibold text-brand cursor-pointer">
               {mode === 'signin' ? 'Pas encore de compte ? Inscris-toi' : 'Déjà inscrit ? Connecte-toi'}
             </button>
-            <button type="button" onClick={() => navigate('/')} className="block mx-auto text-sm text-muted underline underline-offset-4 cursor-pointer">
+            <button type="button" onClick={() => { signInDemoStudent(); navigate('/'); }} className="block mx-auto text-sm text-muted underline underline-offset-4 cursor-pointer">
               Essayer sans compte (progression sur ce téléphone, hors classement)
             </button>
           </>
@@ -258,7 +270,7 @@ export const OnboardingPage: React.FC = () => {
   const navigate = useNavigate();
   const { profile, completeOnboarding, isOnlineAccount } = useAppState();
 
-  const nextPath = searchParams.get('next') || '/';
+  const nextPath = safeNextPath(searchParams.get('next'));
   const [step, setStep] = useState(0);
   const [selectedLevel, setSelectedLevel] = useState('Terminale');
   const [selectedSerie, setSelectedSerie] = useState('Série C');
@@ -340,12 +352,12 @@ export const OnboardingPage: React.FC = () => {
       <div key={step} className="flex-1 space-y-5 nb-rise">
         {step === 0 && (
           <>
-            <div className="flex items-center gap-4">
+            <div className="flex max-[260px]:flex-col items-center gap-4">
               <Delaty size={112} className="shrink-0 -my-2" />
-              <p className="font-semibold text-muted">Salut, moi c’est Delaty. On règle ton espace en 4 étapes.</p>
+              <p className="min-w-0 break-words font-semibold text-muted">Salut, moi c’est Delaty. On règle ton espace en 4 étapes.</p>
             </div>
             <h1 className="font-display font-extrabold text-3xl leading-tight">Tu es en quelle classe ?</h1>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 max-[260px]:grid-cols-1 gap-2">
               {LEVELS.map((lvl) => (
                 <button key={lvl} type="button" onClick={() => { haptic('light'); setSelectedLevel(lvl); }} className={pill(selectedLevel === lvl)} aria-pressed={selectedLevel === lvl}>
                   {lvl}
@@ -431,13 +443,14 @@ export const OnboardingPage: React.FC = () => {
           <>
             <h1 className="font-display font-extrabold text-3xl leading-tight">Ton rythme</h1>
             <p className="text-muted">Combien de jours par semaine veux-tu jouer ? C’est toi qui choisis, et tu peux changer quand tu veux.</p>
-            <div className="space-y-2" role="radiogroup" aria-label="Objectif de la semaine">
+            <div className="space-y-2" role="radiogroup" aria-label="Objectif de la semaine" onKeyDown={handleArrowKeys}>
               {STREAK_GOALS.map((g) => (
                 <button
                   key={g.days}
                   type="button"
                   role="radio"
                   aria-checked={goal === g.days}
+                  tabIndex={goal === g.days ? 0 : -1}
                   onClick={() => { haptic('light'); setGoal(g.days); }}
                   className={`w-full ${pill(goal === g.days)}`}
                 >

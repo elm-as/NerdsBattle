@@ -144,9 +144,12 @@ export function createViolationRecord(
 
 /**
  * Inspects a single answer's telemetry for superhuman speed, clock drift, or synthetic click injection.
+ * `wasHidden` : l'écran a été quitté ou verrouillé pendant la question. Le chrono du navigateur
+ * s'arrête alors sur certains téléphones, ce qui n'a rien d'une triche.
  */
 export function inspectAnswerTelemetry(
-  sample: AnswerTelemetrySample
+  sample: AnswerTelemetrySample,
+  wasHidden = false
 ): AntiCheatViolation[] {
   const detected: AntiCheatViolation[] = [];
 
@@ -172,7 +175,7 @@ export function inspectAnswerTelemetry(
   }
 
   const clockDrift = Math.abs(sample.wallClockDeltaMs - sample.responseTimeMs);
-  if (clockDrift > ANTI_CHEAT_THRESHOLDS.maxClockDriftMs) {
+  if (!wasHidden && clockDrift > ANTI_CHEAT_THRESHOLDS.maxClockDriftMs) {
     detected.push(
       createViolationRecord(
         AntiCheatViolationType.clockTamper,
@@ -200,6 +203,9 @@ export function detectRoboticCadence(samples: AnswerTelemetrySample[]): boolean 
   return stdDev < ANTI_CHEAT_THRESHOLDS.minRoboticStdDevMs && mean < 1500;
 }
 
+/** Adversaire automatique : le rejouer est l'usage normal, pas un arrangement entre élèves. */
+export const AUTOMATIC_OPPONENT = 'Delaty';
+
 /**
  * Calculates anti-boosting multiplier when a player repeatedly faces the same opponent in recent duels.
  */
@@ -213,7 +219,7 @@ export function calculateRepeatOpponentMultiplier(
   }
 
   const normalizedTarget = opponentName.trim().toLowerCase();
-  if (!normalizedTarget || normalizedTarget === 'adversaire classé') {
+  if (!normalizedTarget || normalizedTarget === AUTOMATIC_OPPONENT.toLowerCase()) {
     return { repeatCount: 0, multiplier: 1 };
   }
 

@@ -6,6 +6,22 @@ function readEnv(): Record<string, string | undefined> {
   return ((import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {});
 }
 
+const TIMEOUT_MS = 20_000;
+
+/** Un réseau mobile faible laisse parfois une requête en suspens : au-delà de 20 s, on la compte perdue. */
+const fetchWithTimeout: typeof fetch = async (input, init) => {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  init?.signal?.addEventListener('abort', abort);
+  const timer = setTimeout(abort, TIMEOUT_MS);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+    init?.signal?.removeEventListener('abort', abort);
+  }
+};
+
 /** Client Supabase unique (session persistée, PKCE pour Google) ; `null` sans configuration. */
 export function getSupabase(): SupabaseClient | null {
   if (client !== undefined) return client;
@@ -21,6 +37,7 @@ export function getSupabase(): SupabaseClient | null {
             detectSessionInUrl: true,
             flowType: 'pkce',
           },
+          global: { fetch: fetchWithTimeout },
         })
       : null;
   return client;

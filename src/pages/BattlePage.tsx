@@ -1,20 +1,15 @@
-import { BottomSheet } from '../components/Sheets';
+import 'katex/dist/katex.min.css';
+import { BottomSheet } from '../components/BottomSheet';
 import { Delaty } from '../components/Delaty';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
-  Clock,
-  CheckCircle2,
-  XCircle,
   ArrowRight,
   RotateCcw,
   Home,
-  Flag,
   ShieldCheck,
   ShieldAlert,
-  Lock,
   Loader2,
-  Wifi,
 } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
 import {
@@ -57,14 +52,12 @@ import {
   ResultHero,
   QuestionTimer,
 } from '../components/BattleScreens';
-import { StudentAvatar } from '../components/StudentAvatar';
 import { SubjectArt } from '../components/SubjectArt';
 import { CapsuleGem } from '../components/CapsuleGem';
 import { haptic } from '../lib/haptics';
 import { adIsDue, adsLookBlocked, showInterstitialIfReady } from '../lib/ads';
 import { AdBlockSheet } from '../components/AdBlockSheet';
 import {
-  RankCrest,
   RankUpCelebrationModal,
 } from '../components/RankCrest';
 
@@ -174,7 +167,11 @@ export const BattlePage: React.FC = () => {
   const telemetryRef = useRef<AnswerTelemetrySample[]>([]);
   telemetryRef.current = telemetry;
 
+  /** Écran quitté ou verrouillé pendant la question en cours. */
+  const wasHiddenRef = useRef(false);
+
   const resetQuestionClocks = useCallback(() => {
+    wasHiddenRef.current = document.hidden;
     questionStartPerfRef.current = performance.now();
     questionStartWallRef.current = Date.now();
   }, []);
@@ -188,6 +185,8 @@ export const BattlePage: React.FC = () => {
       serverElo?: { eloDelta: number; newElo: number };
     }) => {
       if (hasRecordedRef.current) return;
+      setShowQuitConfirm(false);
+      setShowShieldModal(false);
       hasRecordedRef.current = true;
       const prevElo = playerEloRef.current;
       const summary = recordBattleResult({
@@ -404,6 +403,7 @@ export const BattlePage: React.FC = () => {
     if (status !== BattleStatus.active) return;
 
     const handleVisibilityChange = () => {
+      if (document.hidden) wasHiddenRef.current = true;
       if (document.hidden && selectedAnswer === null) {
         registerAntiCheatViolation(AntiCheatViolationType.tabSwitch);
       }
@@ -470,7 +470,7 @@ export const BattlePage: React.FC = () => {
       setTelemetry(nextTelemetry);
 
       // Contrôle comportemental en direct (vitesse, horloge, événements synthétiques)
-      const answerViolations = inspectAnswerTelemetry(sample);
+      const answerViolations = inspectAnswerTelemetry(sample, wasHiddenRef.current);
       if (answerViolations.length > 0) {
         const mergedViolations = [...violationsRef.current, ...answerViolations];
         violationsRef.current = mergedViolations;
@@ -531,72 +531,79 @@ export const BattlePage: React.FC = () => {
     [questions, currentIndex, commitAnswer]
   );
 
+  /** Duel en ligne : la bonne réponse n'est connue que du serveur, qui valide et horodate. */
+  const sendOnlineAnswer = useCallback(
+    (optionIndex: number, sample: AnswerTelemetrySample) => {
+      const room = onlineRoomRef.current;
+      const question = questions[currentIndex];
+      if (!room || !question) return;
+      const questionIndex = currentIndex;
+      setVerdictPending(true);
+      setUnsent(null);
+      void submitAnswer(room.roomId, questionIndex, optionIndex).then((verdict) => {
+        if (onlineRoomRef.current?.roomId !== room.roomId || room.settled) return; // duel quitté ou fini entre-temps
+        setVerdictPending(false);
+        if (verdict === 'network') {
+          setUnsent({ optionIndex, sample });
+          return;
+        }
+        // Déjà enregistrée : la première tentative était arrivée, le score le confirme.
+        const myScore = verdict && (room.role === 'host' ? verdict.hostScore : verdict.guestScore);
+        const isCorrect = verdict?.duplicate
+          ? Number(myScore) > playerScoreRef.current
+          : verdict?.isCorrect ?? false;
+        const revealed: QuizQuestion = {
+          ...question,
+          correctIndex: verdict?.duplicate && isCorrect ? optionIndex : verdict ? verdict.correctIndex : -1,
+          explanation: verdict
+            ? verdict.explanation
+            : 'Correction indisponible : le serveur n’a pas accepté cette réponse.',
+        };
+        setQuestions((prev) => prev.map((q, i) => (i === questionIndex ? revealed : q)));
+        channelRef.current?.announceAnswer(questionIndex, isCorrect);
+        commitAnswer({ optionIndex, isCorrect, question: revealed, sample: { ...sample, correct: isCorrect } });
+      });
+    },
+    [questions, currentIndex, commitAnswer]
+  );
+  const sendAnswer = isOnlineMatch ? sendOnlineAnswer : sendQuizAnswer;
+
   const handleSelectAnswer = useCallback(
     (optionIndex: number, isTrustedEvent: boolean = true) => {
-      haptic('light');
       if (
         status !== BattleStatus.active ||
         isCurrentAnswered ||
         verdictPending ||
         unsent ||
         awaitingOpponent ||
-        !currentQuestion
+        !currentQuestion ||
+        optionIndex >= currentQuestion.options.length
       ) {
         return;
       }
+      haptic('light');
 
       const responseTimeMs = Math.max(1, Math.round(performance.now() - questionStartPerfRef.current));
       const wallClockDeltaMs = Math.max(1, Date.now() - questionStartWallRef.current);
-      const questionIndex = currentIndex;
-      const makeSample = (correct: boolean): AnswerTelemetrySample => ({
+      sendAnswer(optionIndex, {
         questionId: currentQuestion.id,
-        questionIndex,
+        questionIndex: currentIndex,
         chosenIndex: optionIndex,
-        correct,
+        correct: false,
         responseTimeMs,
         wallClockDeltaMs,
         isTrustedEvent,
       });
-
-      const room = onlineRoomRef.current;
-      if (isOnlineMatch && room) {
-        // En ligne : la bonne réponse n'est connue que du serveur, qui valide et horodate.
-        setVerdictPending(true);
-        void submitAnswer(room.roomId, questionIndex, optionIndex).then((verdict) => {
-          setVerdictPending(false);
-          if (onlineRoomRef.current?.roomId !== room.roomId) return; // duel quitté entre-temps
-          // Déjà enregistrée : la première tentative était arrivée, le score le confirme.
-          const myScore = verdict && (room.role === 'host' ? verdict.hostScore : verdict.guestScore);
-          const isCorrect = verdict?.duplicate
-            ? Number(myScore) > playerScoreRef.current
-            : verdict?.isCorrect ?? false;
-          const revealed: QuizQuestion = {
-            ...currentQuestion,
-            correctIndex: verdict?.duplicate && isCorrect ? optionIndex : verdict ? verdict.correctIndex : -1,
-            explanation: verdict
-              ? verdict.explanation
-              : 'Correction indisponible : la connexion au serveur a été perdue.',
-          };
-          setQuestions((prev) => prev.map((q, i) => (i === questionIndex ? revealed : q)));
-          channelRef.current?.announceAnswer(questionIndex, isCorrect);
-          commitAnswer({ optionIndex, isCorrect, question: revealed, sample: makeSample(isCorrect) });
-        });
-        return;
-      }
-
-      sendQuizAnswer(optionIndex, makeSample(false));
     },
     [
       status,
       isCurrentAnswered,
       verdictPending,
       unsent,
-      sendQuizAnswer,
+      sendAnswer,
       awaitingOpponent,
       currentQuestion,
       currentIndex,
-      isOnlineMatch,
-      commitAnswer,
     ]
   );
 
@@ -830,21 +837,25 @@ export const BattlePage: React.FC = () => {
   // Keyboard shortcuts (1-4 or A-D to answer, Enter to advance)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (status !== BattleStatus.active) return;
+      if (status !== BattleStatus.active || showQuitConfirm || showShieldModal) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       if (!isCurrentAnswered) {
-        if (['1', 'a', 'A'].includes(e.key)) handleSelectAnswer(0, e.isTrusted);
-        if (['2', 'b', 'B'].includes(e.key)) handleSelectAnswer(1, e.isTrusted);
-        if (['3', 'c', 'C'].includes(e.key)) handleSelectAnswer(2, e.isTrusted);
-        if (['4', 'd', 'D'].includes(e.key)) handleSelectAnswer(3, e.isTrusted);
+        const key = e.key.toLowerCase();
+        const choice = Math.max('1234'.indexOf(key), 'abcd'.indexOf(key));
+        if (key.length === 1 && choice >= 0) handleSelectAnswer(choice, e.isTrusted);
       } else if (e.key === 'Enter' || e.key === ' ') {
+        // Un bouton a le focus : la touche l'actionne déjà.
+        if ((e.target as HTMLElement | null)?.closest?.('button:not(:disabled), a')) return;
         e.preventDefault();
         handleAdvanceQuestion();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [status, isCurrentAnswered, handleSelectAnswer, handleAdvanceQuestion]);
+  }, [status, isCurrentAnswered, showQuitConfirm, showShieldModal, handleSelectAnswer, handleAdvanceQuestion]);
 
+  /** Sans compte, l'app calcule l'Elo. Avec un compte, seul le serveur le fait. */
+  const clientScoresElo = mode !== BattleMode.solo && !isOnlineAccount;
   const totalStrikes = violations.reduce((sum, v) => sum + v.strikeWeight, 0);
   const liveIntegrityPercent = Math.max(0, 100 - totalStrikes * 28);
 
@@ -1094,10 +1105,8 @@ export const BattlePage: React.FC = () => {
         e.preventDefault();
         registerAntiCheatViolation(AntiCheatViolationType.clipboardAttempt);
       }}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        registerAntiCheatViolation(AntiCheatViolationType.clipboardAttempt);
-      }}
+      // Appui long sur téléphone : on bloque le menu, sans compter d'alerte.
+      onContextMenu={(e) => e.preventDefault()}
     >
       {matchNotice && !isOnlineMatch && (
         <div
@@ -1141,7 +1150,7 @@ export const BattlePage: React.FC = () => {
             </span>
           </div>
           <span className="font-mono font-bold shrink-0">
-            {totalStrikes === 1 ? '-50% Elo' : totalStrikes >= 2 ? '0 Elo' : ''}
+            {!clientScoresElo ? '' : totalStrikes === 1 ? '-50 % Elo' : totalStrikes >= 2 ? '0 Elo' : ''}
           </span>
         </div>
       )}
@@ -1185,7 +1194,7 @@ export const BattlePage: React.FC = () => {
 
         {/* Question Prompt & Scrambled Options */}
         <div className="p-4 sm:p-6 space-y-4">
-          <div className="font-display text-xl sm:text-2xl font-semibold text-ink leading-snug">
+          <div role="heading" aria-level={1} className="font-display text-xl sm:text-2xl font-semibold text-ink leading-snug">
             <MathText text={currentQuestion.prompt} />
           </div>
 
@@ -1207,7 +1216,7 @@ export const BattlePage: React.FC = () => {
         {unsent && (
           <div role="alert" className="px-4 sm:px-6 pb-5 space-y-3">
             <p className="text-sm font-semibold text-coral-ink">Ta réponse n’est pas partie. Vérifie ton réseau : le chrono est arrêté.</p>
-            <button type="button" onClick={() => sendQuizAnswer(unsent.optionIndex, unsent.sample)} className="nb-btn nb-btn-ink w-full">
+            <button type="button" onClick={() => sendAnswer(unsent.optionIndex, unsent.sample)} className="nb-btn nb-btn-ink w-full">
               <RotateCcw className="w-4 h-4" /> Renvoyer ma réponse
             </button>
           </div>
@@ -1269,9 +1278,17 @@ export const BattlePage: React.FC = () => {
               : `${totalStrikes} alerte${totalStrikes > 1 ? 's' : ''} sur ${ANTI_CHEAT_THRESHOLDS.maxStrikesBeforeDisqualification}.`}
           </div>
           <div className="text-sm text-muted space-y-1">
-            <div>1 alerte : tes gains d’Elo sont divisés par deux.</div>
-            <div>2 alertes : tu ne gagnes plus d’Elo sur ce duel.</div>
-            <div>{ANTI_CHEAT_THRESHOLDS.maxStrikesBeforeDisqualification} alertes : défaite par forfait, avec pénalité.</div>
+            {clientScoresElo && (
+              <>
+                <div>1 alerte : tes gains d’Elo sont divisés par deux.</div>
+                <div>2 alertes : tu ne gagnes plus d’Elo sur ce duel.</div>
+              </>
+            )}
+            {mode === BattleMode.solo ? (
+              <div>En entraînement, les alertes ne changent pas ton résultat.</div>
+            ) : (
+              <div>{ANTI_CHEAT_THRESHOLDS.maxStrikesBeforeDisqualification} alertes : défaite par forfait.</div>
+            )}
           </div>
           <button type="button" onClick={() => setShowShieldModal(false)} className="nb-btn nb-btn-ink w-full">
             Compris

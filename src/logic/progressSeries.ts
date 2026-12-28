@@ -1,5 +1,6 @@
 /** Séries de progression (courbe d'Elo, jours joués) calculées à partir de l'historique. */
-import type { DuelHistoryRecord, RetentionState } from '../context/AppStateContext';
+import type { DuelHistoryRecord } from '../context/AppStateContext';
+import type { RetentionState } from './retention';
 import { BattleMode, EloCalculator } from './elo';
 
 export interface EloEvolutionPoint {
@@ -36,7 +37,7 @@ export function buildDashboardSeries(params: {
   currentElo: number;
   totalXp: number;
   recentDuels: DuelHistoryRecord[];
-  retention: RetentionState;
+  retention: Pick<RetentionState, 'streakDays' | 'duelsToday'>;
   todayDayOfWeek?: number;
 }): DashboardSeriesData {
   const {
