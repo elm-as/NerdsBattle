@@ -1,4 +1,4 @@
-# Migrations Supabase — NerdsBattle Mobile
+# Migrations Supabase : NerdsBattle
 
 Ce dossier versionne les migrations SQL de sécurité, anti-triche, matchmaking et RLS pour le backend partagé NerdsBattle.
 
