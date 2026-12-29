@@ -7,8 +7,8 @@ android {
         applicationId "com.nerdsbattle.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "1.1"
         // Identifiant d'application AdMob de NerdsBattle (public).
         manifestPlaceholders = [admobAppId: (project.findProperty('ADMOB_APP_ID') ?: 'ca-app-pub-1716735593184433~5466516762')]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
